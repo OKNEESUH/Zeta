@@ -1,0 +1,19 @@
+{
+  "name": "@zeta/api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "fastify": "^5.12.8",
+    "@zeta/source-contract": "workspace:*",
+    "@zeta/source-host": "workspace:*",
+    "@zeta/browser-worker": "workspace:*",
+    "@zeta/domain-model": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6"
+  }
+}

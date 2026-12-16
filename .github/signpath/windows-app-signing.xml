@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  第一阶段签名：应用目录（app-signing.zip 根目录下的程序文件）。
+  工作流先校验签名，再把这些已签名的文件组合成安装程序与便携包。
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file path="Zeta.exe" product-name="Zeta" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+    <pe-file path="Zeta.dll" product-name="Zeta" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+    <pe-file path="Park.Core.dll" product-name="Zeta" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+    <pe-file path="Park.Engine.dll" product-name="Zeta" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+    <pe-file path="Park.Library.dll" product-name="Zeta" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+    <pe-file path="park_ffi.dll">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>
