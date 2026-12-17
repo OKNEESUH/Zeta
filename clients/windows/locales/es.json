@@ -90,7 +90,12 @@
   "页面预览": "Vista previa de página",
   "打开相册": "Abrir álbum de fotos",
   "媒体": "Contenido multimedia",
-  "内容分类": "Clasificación de contenidos"
-,
-  "已在浏览器中打开登录页，请完成登录；软件会自动识别": "Página de inicio de sesión abierta en el navegador. Inicia sesión; la app lo detectará automáticamente"
+  "内容分类": "Clasificación de contenidos",
+  "已在浏览器中打开登录页，请完成登录；软件会自动识别": "Página de inicio de sesión abierta en el navegador. Inicia sesión; la app lo detectará automáticamente",
+  "下载并更新": "Descargar y actualizar",
+  "确认后将下载并校验新版程序文件，然后退出应用、覆盖现有程序并自动重启；用户数据和设置会保留。": "Al confirmar se descargarán y verificarán los nuevos archivos del programa; después la aplicación se cerrará, sobrescribirá los archivos existentes y se reiniciará automáticamente. Tus datos y ajustes se conservan.",
+  "正在下载并校验新版程序文件…": "Descargando y verificando los nuevos archivos del programa…",
+  "正在退出并准备覆盖更新…": "Cerrando y preparando la actualización…",
+  "更新包校验失败，请重新下载": "Error al verificar el paquete de actualización. Vuelve a descargarlo",
+  "无法下载或应用更新，请重试或前往官方发布页": "No se pudo descargar o aplicar la actualización. Inténtalo de nuevo o abre la página oficial de versiones"
 }

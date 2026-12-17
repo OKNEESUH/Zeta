@@ -90,7 +90,12 @@
   "页面预览": "Page preview",
   "打开相册": "Open photo album",
   "媒体": "Media",
-  "内容分类": "Content classification"
-,
-  "已在浏览器中打开登录页，请完成登录；软件会自动识别": "Login page opened in your browser. Please sign in; the app will detect it automatically"
+  "内容分类": "Content classification",
+  "已在浏览器中打开登录页，请完成登录；软件会自动识别": "Login page opened in your browser. Please sign in; the app will detect it automatically",
+  "下载并更新": "Download and update",
+  "确认后将下载并校验新版程序文件，然后退出应用、覆盖现有程序并自动重启；用户数据和设置会保留。": "After you confirm, the new program files will be downloaded and verified, then the app will exit, overwrite the existing files, and restart automatically. Your data and settings are kept.",
+  "正在下载并校验新版程序文件…": "Downloading and verifying the new program files…",
+  "正在退出并准备覆盖更新…": "Closing and preparing to apply the update…",
+  "更新包校验失败，请重新下载": "Update package verification failed. Please download again",
+  "无法下载或应用更新，请重试或前往官方发布页": "Could not download or apply the update. Try again or open the official release page"
 }

@@ -1208,7 +1208,7 @@ public static class LibraryAndSettingsViews
         var updateStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = c.OnSurfaceVariant, Visibility = Visibility.Collapsed };
         var updateNotes = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = c.OnSurfaceVariant, FontSize = 12.5, Visibility = Visibility.Collapsed };
         var updateProgress = new ProgressBar { Minimum = 0, Maximum = 1, Value = 0, Visibility = Visibility.Collapsed };
-        var installUpdateBtn = ParkKit.PrimaryButton(L.Tr("下载并安装"), "\uE896");
+        var installUpdateBtn = ParkKit.PrimaryButton(L.Tr("下载并更新"), "\uE896");
         var openReleaseBtn = ParkKit.TonalButton(L.Tr("官方发布页"), "\uE774", onClick: AppUpdateService.OpenReleasePage);
         var updateActions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
         updateActions.Children.Add(installUpdateBtn);
@@ -1283,8 +1283,8 @@ public static class LibraryAndSettingsViews
             {
                 XamlRoot = body.XamlRoot,
                 Title = L.Tr("软件更新"),
-                Content = L.Tr("确认后下载并校验安装包，打开系统安装程序并退出应用；请按安装程序提示完成升级。"),
-                PrimaryButtonText = L.Tr("下载并安装"),
+                Content = L.Tr("确认后将下载并校验新版程序文件，然后退出应用、覆盖现有程序并自动重启；用户数据和设置会保留。"),
+                PrimaryButtonText = L.Tr("下载并更新"),
                 CloseButtonText = L.Tr("取消"),
                 DefaultButton = ContentDialogButton.Primary,
             };
@@ -1293,34 +1293,25 @@ public static class LibraryAndSettingsViews
             updateCheckButton.IsEnabled = false;
             installUpdateBtn.IsEnabled = false;
             openReleaseBtn.IsEnabled = false;
-            updateStatus.Text = L.Tr("正在下载并校验安装包…");
+            updateStatus.Text = L.Tr("正在下载并校验新版程序文件…");
             updateStatus.Visibility = Visibility.Visible;
             updateProgress.Value = 0;
             updateProgress.Visibility = Visibility.Visible;
             try
             {
-                var installerPath = await AppUpdateService.DownloadInstallerAsync(release,
+                await AppUpdateService.PrepareUpdateAsync(release,
                     progress => body.DispatcherQueue.TryEnqueue(() => updateProgress.Value = progress));
-                updateStatus.Text = L.Tr("正在打开安装程序…");
-                try
-                {
-                    AppUpdateService.LaunchInstaller(installerPath);
-                }
-                catch (Exception)
-                {
-                    updateProgress.Visibility = Visibility.Collapsed;
-                    updateStatus.Text = L.Tr("无法打开安装程序，请重试或前往官方发布页下载");
-                    return;
-                }
-                hostWindow.Close();
+                updateProgress.Value = 1;
+                updateStatus.Text = L.Tr("正在退出并准备覆盖更新…");
+                MainWindow.CloseAllForUpdate();
             }
             catch (Exception ex)
             {
                 updateProgress.Visibility = Visibility.Collapsed;
                 updateStatus.Visibility = Visibility.Visible;
                 updateStatus.Text = ex is System.IO.InvalidDataException
-                    ? L.Tr("安装包校验失败，请重新下载")
-                    : L.Tr("无法下载或安装更新，请重试或前往官方发布页");
+                    ? L.Tr("更新包校验失败，请重新下载")
+                    : L.Tr("无法下载或应用更新，请重试或前往官方发布页");
             }
             finally
             {

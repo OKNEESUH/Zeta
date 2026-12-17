@@ -1090,6 +1090,15 @@ public sealed class MainWindow : Window
         });
     }
 
+    /// <summary>关闭所有主窗口，让进程在完成收尾后退出；用于覆盖更新前由独立更新脚本接手重启。</summary>
+    internal static void CloseAllForUpdate()
+    {
+        foreach (var window in OpenWindows.ToArray())
+        {
+            window.Close();
+        }
+    }
+
     private async void OnAppWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
         if (_allowClose) return;
