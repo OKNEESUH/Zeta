@@ -1,49 +1,12 @@
-# 平台说明
+# 平台说明与安装
 
-安装前先确认目标平台和包型；下载入口见[项目首页](../README.md)。
+Zeta 目前仅提供 Windows x64 客户端。最新 Release（v0.0.5）包含以下 4 个资产，均为未签名（unsigned）版本：
 
-Zeta 提供 Windows、Android、iOS 与 Web 客户端，各端功能与体验以实际版本为准，macOS 原生客户端仍在开发中。
+| 资产 | 说明 |
+| --- | --- |
+| `Zeta-0.0.5-5-windows-x64-setup-unsigned.exe` | 安装程序，按提示安装，可同时安装随包内置的 Brave 浏览器 |
+| `Zeta-0.0.5-5-windows-x64-setup-unsigned.exe.sha256` | 安装程序的 SHA-256 校验文件 |
+| `Zeta-0.0.5-5-windows-x64-portable-unsigned.zip` | 便携版，解压到任意目录后运行 `Zeta.exe` |
+| `Zeta-0.0.5-5-windows-x64-portable-unsigned.zip.sha256` | 便携版的 SHA-256 校验文件 |
 
-<a id="android"></a>
-
-## Android 手机
-
-Android 7.0 及以上可安装 APK，多数手机选 `arm64-v8a`。覆盖升级会保留原应用数据。
-
-## Android 平板
-
-与手机使用同一套 APK，按设备架构选择即可。平板的大屏布局和操作方式仍在验证中。
-
-<a id="ios"></a>
-
-## iPhone
-
-iOS 15 及以上可使用阅读、收藏、翻译、酒馆和备份，也支持应用锁、相册保存、分享、通知及音声后台播放。
-
-IPA 必须签名后安装。文件名含 `unsigned` 的包供侧载工具重新签名；已签名包的安装资格取决于描述文件，App Store 类型的包不能直接侧载。覆盖安装应保持 Bundle ID 与签名身份，避免失去原有数据或钥匙串访问权限。当前不提供 iOS 应用内自动安装更新。
-
-iOS 与 Android 的主要差异：
-
-- 系统可暂停或终止后台下载、录制与翻译；长任务建议保持前台。后台订阅由系统安排，不保证按设定间隔执行；应用被强制退出后可能不再执行。
-- HLS 离线资源保留为本地播放清单与分段，不提供 Android 的 TS 转 MP4 封装。
-- HTML 在线游戏需要 iOS 17 及以上以隔离每个作品的存档；不支持 Flash。虚拟按键仅作用于当前主文档，依赖真实键盘或跨域框架输入的游戏可能无法响应。
-- 不支持通用防截屏、音量键翻页或手动选择屏幕刷新率；应用锁会遮盖任务切换器快照。
-- 部分站点的登录或验证可能无法在 iOS 完成。播放与下载也取决于系统支持的媒体格式。
-
-## iPad
-
-iPadOS 15 及以上可试用，与 iPhone 共用 IPA。安装签名、后台任务和媒体格式的限制见 [iPhone 一节](#ios)。
-
-## macOS
-
-macOS 12 及以上可试用通用 ZIP，支持 Apple 芯片与 Intel。体验包采用临时签名，尚未通过 Apple 公证。
-
-## Windows
-
-按设备架构选择 x64 或 ARM64 安装程序或便携 ZIP。便携包解压后运行。正式发布产物使用 SignPath.io 的开源代码签名（证书由 SignPath Foundation 提供），可用 `Get-AuthenticodeSignature` 验证签名；文件名含 `unsigned` 的产物未签名，仅用于测试。签名说明见[代码签名政策](../CODE_SIGNING.md)。Windows 备份包含阅读标注、酒馆资源和会话。站点登录状态可选；恢复后请核对原文位置及会话，保留原备份。
-
-## Web
-
-每个实例供一人通过桌面或手机浏览器使用，可在本机运行或通过 Docker 部署。远程访问需要 HTTPS 和实例凭据。部署与镜像架构见[Web 部署](../clients/web/DEPLOYMENT.md)。
-
-Web 数据与其他客户端独立，没有自动同步。Web 支持 JSON 和 `.parkbak`；与 Android 交换时可迁移收藏、进度、历史、标注、订阅目标和酒馆数据。请核对恢复报告中的平台专用项目。下载文件需单独保存。
+使用前请用对应的 `.sha256` 文件核对下载文件的 SHA-256。当前资产未经代码签名，Windows SmartScreen 可能在首次运行时给出提示；签名流程见[代码签名政策](../CODE_SIGNING.md)。

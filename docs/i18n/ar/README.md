@@ -45,10 +45,14 @@
 
 **[تنزيل أحدث إصدار](https://github.com/OKNEESUH/Zeta/releases/latest)**
 
-Zeta تطبيق سطح مكتب لنظام Windows (x64 / ARM64):
+يحتوي أحدث إصدار (v0.0.5) حاليًا على هذه الملفات الأربعة الخاصة بـ Windows x64 فقط، وكلها غير موقّعة (unsigned):
 
-- **المثبِّت (setup.exe)**: اتبع الإرشادات، ويمكن تثبيت متصفح Brave المضمّن معه في الوقت نفسه.
-- **النسخة المحمولة (portable.zip)**: فُكّ الضغط في أي مجلد ثم شغّل `Zeta.exe`.
+| الملف | الوصف |
+| --- | --- |
+| `Zeta-0.0.5-5-windows-x64-setup-unsigned.exe` | المثبِّت: اتبع الإرشادات، ويمكنك أيضًا تثبيت متصفح Brave المضمّن |
+| `Zeta-0.0.5-5-windows-x64-setup-unsigned.exe.sha256` | ملف تجزئة SHA-256 الخاص بالمثبِّت |
+| `Zeta-0.0.5-5-windows-x64-portable-unsigned.zip` | النسخة المحمولة: فُكّ الضغط في أي مجلد ثم شغّل `Zeta.exe` |
+| `Zeta-0.0.5-5-windows-x64-portable-unsigned.zip.sha256` | ملف تجزئة SHA-256 الخاص بالنسخة المحمولة |
 
 [المنصات وطريقة التثبيت](PLATFORMS.md) · [سياسة توقيع الشيفرة](../../../CODE_SIGNING.md) · [سياسة الخصوصية](../../../PRIVACY.md)
 

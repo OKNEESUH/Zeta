@@ -45,10 +45,14 @@
 
 **[최신 버전 다운로드](https://github.com/OKNEESUH/Zeta/releases/latest)**
 
-Zeta는 Windows 데스크톱 클라이언트(x64 / ARM64)입니다.
+최신 릴리스(v0.0.5)에는 현재 다음 4개의 Windows x64 에셋만 포함되어 있으며, 모두 서명되지 않았습니다(unsigned).
 
-- **설치 프로그램(setup.exe)**: 안내에 따라 설치하며, 함께 포함된 Brave 브라우저를 동시에 설치할 수 있습니다.
-- **포터블(portable.zip)**: 원하는 폴더에 압축을 풀고 `Zeta.exe`를 실행하세요.
+| 에셋 | 설명 |
+| --- | --- |
+| `Zeta-0.0.5-5-windows-x64-setup-unsigned.exe` | 설치 프로그램. 안내에 따라 설치하며, 함께 포함된 Brave 브라우저도 동시에 설치할 수 있습니다 |
+| `Zeta-0.0.5-5-windows-x64-setup-unsigned.exe.sha256` | 설치 프로그램의 SHA-256 체크섬 파일 |
+| `Zeta-0.0.5-5-windows-x64-portable-unsigned.zip` | 포터블 버전. 원하는 폴더에 압축을 풀고 `Zeta.exe`를 실행하세요 |
+| `Zeta-0.0.5-5-windows-x64-portable-unsigned.zip.sha256` | 포터블 버전의 SHA-256 체크섬 파일 |
 
 [플랫폼 안내 및 설치 방법](PLATFORMS.md) · [코드 서명 정책](../../../CODE_SIGNING.md) · [개인정보 처리방침](../../../PRIVACY.md)
 

@@ -45,10 +45,14 @@ Configura el inicio de sesión en Sitios y el proxy en Ajustes → Red. Algunos 
 
 **[Descargar la última versión](https://github.com/OKNEESUH/Zeta/releases/latest)**
 
-Zeta es un cliente de escritorio para Windows (x64 / ARM64):
+La última versión (v0.0.5) contiene actualmente estos 4 recursos para Windows x64, todos sin firmar (unsigned):
 
-- **Instalador (setup.exe)**: sigue las instrucciones; permite instalar a la vez el navegador Brave incluido.
-- **Portable (portable.zip)**: descomprime en cualquier carpeta y ejecuta `Zeta.exe`.
+| Recurso | Descripción |
+| --- | --- |
+| `Zeta-0.0.5-5-windows-x64-setup-unsigned.exe` | Instalador: sigue las instrucciones; también puedes instalar el navegador Brave incluido |
+| `Zeta-0.0.5-5-windows-x64-setup-unsigned.exe.sha256` | Archivo de suma de comprobación SHA-256 del instalador |
+| `Zeta-0.0.5-5-windows-x64-portable-unsigned.zip` | Portátil: descomprime en cualquier carpeta y ejecuta `Zeta.exe` |
+| `Zeta-0.0.5-5-windows-x64-portable-unsigned.zip.sha256` | Archivo de suma de comprobación SHA-256 de la versión portátil |
 
 [Plataformas e instalación](PLATFORMS.md) · [Política de firma de código](../../../CODE_SIGNING.md) · [Política de privacidad](../../../PRIVACY.md)
 

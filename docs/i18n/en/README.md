@@ -45,10 +45,14 @@ Configure sign-in under Sites and proxies under Settings → Network. Some sites
 
 **[Download the latest release](https://github.com/OKNEESUH/Zeta/releases/latest)**
 
-Zeta is a Windows desktop client (x64 / ARM64):
+The latest release (v0.0.5) currently contains these 4 Windows x64 assets, all unsigned:
 
-- **Installer (setup.exe)**: follow the prompts; optionally install the bundled Brave browser at the same time.
-- **Portable (portable.zip)**: extract anywhere and run `Zeta.exe`.
+| Asset | Description |
+| --- | --- |
+| `Zeta-0.0.5-5-windows-x64-setup-unsigned.exe` | Installer: follow the prompts; you can also install the bundled Brave browser |
+| `Zeta-0.0.5-5-windows-x64-setup-unsigned.exe.sha256` | SHA-256 checksum file for the installer |
+| `Zeta-0.0.5-5-windows-x64-portable-unsigned.zip` | Portable: extract anywhere and run `Zeta.exe` |
+| `Zeta-0.0.5-5-windows-x64-portable-unsigned.zip.sha256` | SHA-256 checksum file for the portable version |
 
 [Platform notes and installation](PLATFORMS.md) · [Code signing policy](../../../CODE_SIGNING.md) · [Privacy policy](../../../PRIVACY.md)
 

@@ -45,10 +45,14 @@
 
 **[最新版をダウンロード](https://github.com/OKNEESUH/Zeta/releases/latest)**
 
-Zeta は Windows デスクトップクライアント（x64 / ARM64）です：
+最新リリース（v0.0.5）には、現在次の 4 つの Windows x64 向けアセットのみが含まれています（すべて未署名）。
 
-- **インストーラー（setup.exe）**：指示に従ってインストール。同梱の Brave ブラウザも同時にインストールできます。
-- **ポータブル版（portable.zip）**：任意のフォルダに展開し、`Zeta.exe` を実行します。
+| アセット | 説明 |
+| --- | --- |
+| `Zeta-0.0.5-5-windows-x64-setup-unsigned.exe` | インストーラー。指示に従ってインストールし、同梱の Brave ブラウザも同時にインストールできます |
+| `Zeta-0.0.5-5-windows-x64-setup-unsigned.exe.sha256` | インストーラーの SHA-256 チェックサムファイル |
+| `Zeta-0.0.5-5-windows-x64-portable-unsigned.zip` | ポータブル版。任意のフォルダに展開し、`Zeta.exe` を実行します |
+| `Zeta-0.0.5-5-windows-x64-portable-unsigned.zip.sha256` | ポータブル版の SHA-256 チェックサムファイル |
 
 [プラットフォームとインストール方法](PLATFORMS.md) · [コード署名ポリシー](../../../CODE_SIGNING.md) · [プライバシーポリシー](../../../PRIVACY.md)
 

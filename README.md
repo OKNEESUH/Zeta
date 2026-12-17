@@ -45,10 +45,14 @@
 
 **[下载最新版本](https://github.com/OKNEESUH/Zeta/releases/latest)**
 
-Zeta 提供 Windows 桌面客户端（x64 / ARM64）：
+最新 Release（v0.0.5）目前包含以下 4 个 Windows x64 资产，均未签名（unsigned）：
 
-- **安装程序（setup.exe）**：按提示安装，可同时安装随包内置的 Brave 浏览器。
-- **便携版（portable.zip）**：解压到任意目录后直接运行 `Zeta.exe`。
+| 资产 | 说明 |
+| --- | --- |
+| `Zeta-0.0.5-5-windows-x64-setup-unsigned.exe` | 安装程序，按提示安装，可同时安装随包内置的 Brave 浏览器 |
+| `Zeta-0.0.5-5-windows-x64-setup-unsigned.exe.sha256` | 安装程序的 SHA-256 校验文件 |
+| `Zeta-0.0.5-5-windows-x64-portable-unsigned.zip` | 便携版，解压到任意目录后运行 `Zeta.exe` |
+| `Zeta-0.0.5-5-windows-x64-portable-unsigned.zip.sha256` | 便携版的 SHA-256 校验文件 |
 
 [平台说明与安装方法](docs/PLATFORMS.md) · [代码签名政策](CODE_SIGNING.md) · [隐私政策](PRIVACY.md)
 
