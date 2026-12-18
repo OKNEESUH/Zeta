@@ -34,7 +34,6 @@
 | 直播 | Stripchat 亚洲直播 · CAM4 · SOOP · XloveCam · SinParty |
 | 创作社区 | Pixiv · 红迪 · 推特（X） · myfans.jp · pixivFANBOX · 电报 |
 | 小说 | 禁忌书屋 · 色文网 · CA情色小说 · 69成人小说网 · Literotica · Lush Stories · StoriesOnline |
-| 酒馆 | Chub AI · Character Tavern · RisuRealm |
 | 游戏资源 | 鲲 Galgame · GalgameX · 次元茶馆 |
 
 Android 上，从 Pornhub 视频详情点作者可浏览完整视频列表。「播放全部」收齐分页后按原站顺序播放。应用会在本机保存列表和进度，可从作者页或书架继续。
@@ -73,4 +72,3 @@ ASMRHoney 支持视频合集、嵌套合集及图片附件。
 仅展示来源提供的信息，不保证每部作品都有预览图或磁链。磁链需要支持磁链的外部应用处理；本应用不直接下载种子内容。JavBus 可能需要 VPN 或代理，并可能要求在应用内完成地区年龄验证。
 
 可在详情页切换 JavBus / JavDB；来源提供评分时一并显示。
-
