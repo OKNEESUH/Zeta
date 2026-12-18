@@ -3,36 +3,6 @@
     "apiVersion":  2,
     "sources":  [
                     {
-                        "key":  "chub",
-                        "name":  "Chub AI",
-                        "version":  "0.0.4",
-                        "minAppVersion":  "0.14.0",
-                        "type":  "tavern",
-                        "category":  "tavern",
-                        "file":  "chub.js",
-                        "description":  "角色卡与世界书"
-                    },
-                    {
-                        "key":  "character_tavern",
-                        "name":  "Character Tavern",
-                        "version":  "0.0.4",
-                        "minAppVersion":  "0.14.0",
-                        "type":  "tavern",
-                        "category":  "tavern",
-                        "file":  "character_tavern.js",
-                        "description":  "角色卡"
-                    },
-                    {
-                        "key":  "risu_realm",
-                        "name":  "RisuRealm",
-                        "version":  "0.0.4",
-                        "minAppVersion":  "0.14.0",
-                        "type":  "tavern",
-                        "category":  "tavern",
-                        "file":  "risu_realm.js",
-                        "description":  "匿名角色卡与世界书"
-                    },
-                    {
                         "key":  "hentaiasmr",
                         "name":  "Hentai ASMR",
                         "version":  "0.0.6",
@@ -515,7 +485,7 @@
                     {
                         "key":  "redgifs",
                         "name":  "RedGifs",
-                        "version":  "0.0.7",
+                        "version":  "0.0.8",
                         "type":  "video",
                         "category":  "shortvideo",
                         "file":  "redgifs.js",

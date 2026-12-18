@@ -43,6 +43,9 @@ public sealed record AlbumPage(IReadOnlyList<JsonObject> Items, int Page, string
 /// </summary>
 public sealed partial class SourceManager
 {
+    // 酒馆分区已按要求下线：即使旧资源清单或缓存中仍带有这些来源，也不加载到 Windows 端。
+    private static readonly string[] RetiredSourceKeys = ["chub", "character_tavern", "risu_realm"];
+
     private readonly WebViewJsEngine _js;
     private readonly ParkHttpService _http;
     private readonly SourceCookieStore _cookies;
@@ -98,10 +101,21 @@ public sealed partial class SourceManager
 
         var cachePath = Path.Combine(AppPaths.DataRoot, "source_manifests.json");
         JsonObject cachedManifests = [];
+        var cacheDirty = false;
         if (File.Exists(cachePath))
         {
             try { cachedManifests = JsonNode.Parse(await File.ReadAllTextAsync(cachePath, ct).ConfigureAwait(false)) as JsonObject ?? []; }
             catch { cachedManifests = []; }
+        }
+        foreach (var retiredKey in RetiredSourceKeys)
+        {
+            var prefix = retiredKey + ":";
+            foreach (var staleKey in cachedManifests.Select(kv => kv.Key)
+                         .Where(key => key.StartsWith(prefix, StringComparison.Ordinal)).ToList())
+            {
+                cachedManifests.Remove(staleKey);
+                cacheDirty = true;
+            }
         }
 
         var runtimeHash = await _js.GetRuntimeHashAsync(ct).ConfigureAwait(false);
@@ -112,12 +126,17 @@ public sealed partial class SourceManager
 
         if (sourcesArr.ValueKind != JsonValueKind.Array) return;
 
-        var cacheDirty = false;
         _bundledOrder.Clear();
         foreach (var entry in sourcesArr.EnumerateArray())
         {
             var key = entry.GetProperty("key").GetString() ?? string.Empty;
             if (string.IsNullOrEmpty(key)) continue;
+            var type = entry.TryGetProperty("type", out var typeEl) ? typeEl.GetString() : null;
+            var category = entry.TryGetProperty("category", out var categoryEl) ? categoryEl.GetString() : null;
+            if (string.Equals(type, "tavern", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(category, "tavern", StringComparison.OrdinalIgnoreCase) ||
+                RetiredSourceKeys.Contains(key, StringComparer.Ordinal))
+                continue;
 
             var fileRel = entry.TryGetProperty("file", out var fEl) ? fEl.GetString() : $"{key}.js";
             var scriptPath = Path.Combine(sourcesDir, fileRel ?? $"{key}.js");

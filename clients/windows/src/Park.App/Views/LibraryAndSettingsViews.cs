@@ -48,9 +48,10 @@ public static class LibraryAndSettingsViews
         var mediaFilter = new ComboBox { Header = L.Tr("媒体类型") };
         mediaFilter.Items.Add(new ComboBoxItem { Content = L.Tr("全部") });
         foreach (var (kind, label) in new[] { ("comic", "漫画"), ("video", "视频"), ("voice", "音声"), ("novel", "小说"),
-                     ("tavern", "酒馆"), ("game", "游戏"), ("article", "吃瓜"), ("mixed", "混合"), ("unknown", "未知") })
+                     ("game", "游戏"), ("article", "吃瓜"), ("mixed", "混合"), ("unknown", "未知") })
             mediaFilter.Items.Add(new ComboBoxItem { Content = L.Tr(label), Tag = kind });
-        mediaFilter.SelectedItem = mediaFilter.Items.OfType<ComboBoxItem>().First(item => Equals(item.Tag, hostWindow.DownloadMediaFilter));
+        mediaFilter.SelectedItem = mediaFilter.Items.OfType<ComboBoxItem>().FirstOrDefault(item => Equals(item.Tag, hostWindow.DownloadMediaFilter))
+                                   ?? mediaFilter.Items[0];
         tools.Children.Add(mediaFilter);
         var statusFilter = new ComboBox { Header = L.Tr("下载状态") };
         statusFilter.Items.Add(new ComboBoxItem { Content = L.Tr("全部") });
@@ -209,11 +210,13 @@ public static class LibraryAndSettingsViews
         {
             var state = (statusFilter.SelectedItem as ComboBoxItem)?.Tag as DownloadStatus?;
             var kind = (mediaFilter.SelectedItem as ComboBoxItem)?.Tag as string;
-            var tasks = manager.Snapshot().Where(t => (state is null || state == t.Status) && (kind is null || kind == t.Work.MediaKind)).ToList();
+            var tasks = manager.Snapshot().Where(t => !string.Equals(t.Work.MediaKind, "tavern", StringComparison.OrdinalIgnoreCase) &&
+                                                     (state is null || state == t.Status) && (kind is null || kind == t.Work.MediaKind)).ToList();
             selected.IntersectWith(tasks.Select(task => task.Uid));
             removeSelected.IsEnabled = !showingDialog && selected.Count > 0;
             var damaged = manager.InvalidRecords().Where(_ => state is null or DownloadStatus.Failed).ToList();
-            var movies = manager.StoredMovies.Where(m => (state is null || state == m.Status) && (kind is null || kind == "video")).ToList();
+            var movies = manager.StoredMovies.Where(m => !string.Equals(m.Work.MediaKind, "tavern", StringComparison.OrdinalIgnoreCase) &&
+                                                        (state is null || state == m.Status) && (kind is null || kind == "video")).ToList();
             // 只有列表结构（任务/视频/损坏记录集合及状态）变化时才重建界面；
             // 图片/视频下载过程中仅有计数与进度变化时原地刷新文本与进度条，避免整页重建导致的窗口抖动。
             var signature = string.Join("|", tasks.Select(t => $"{t.Uid}:{t.Status}"))
