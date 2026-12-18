@@ -36,6 +36,11 @@ const browseFilters = [
       ],
     },
   ];
+const feedGenre = Object.assign({}, browseFilters[0], { default: '@setting' });
+const feedSort = Object.assign({}, browseFilters[1], {
+  values: browseFilters[1].values.filter((v) => v.value !== ''),
+});
+const feedSortDefault = (value) => Object.assign({}, feedSort, { default: value });
 Park.register({
   i18n: {
     "zh-Hant": {"2D動畫": "2D動畫", "AI生成": "AI生成", "Hanime1 影片 {value0} 不存在或需要登录": "Hanime1 影片 {value0} 不存在或需要登入", "Hanime1 返回 HTTP {value0}": "Hanime1 返回 HTTP {value0}", "好评最多": "好評最多", "时长最长": "時長最長", "時長最長": "時長最長", "最新上传": "最新上傳", "最新上傳": "最新上傳", "本日排行": "本日排行", "本月排行": "本月排行", "本週排行": "本週排行", "没有找到可用的视频源（可能需要登录）": "沒有找到可用的影片源（可能需要登入）", "泡麵番": "泡麵番", "相关度": "相關度", "裏番": "裡番", "觀看次數": "觀看次數", "观看最多": "觀看最多", "讚好比例": "讚好比例", "里番、泡面番与 3D 动画，支持多清晰度在线播放与下载": "裡番、泡麵番與 3D 動畫，支援多清晰度線上播放與下載", "默认类型": "預設型別"},
@@ -48,7 +53,7 @@ Park.register({
   },
   key: 'hanime1',
   name: 'Hanime1',
-  version: '0.0.12', minAppVersion: '0.13.6',
+  version: '0.0.13', minAppVersion: '0.13.6',
   type: 'video',
   category: 'anime',
   color: '#E5355F',
@@ -91,25 +96,9 @@ Park.register({
   defaultFeed: 'ranking',
   feeds: [
     {key: 'category', label: '分类', options: browseFilters.filter(option => option.type !== 'number')},
-    { key: 'latest', label: '最新上市' },
-    {
-      key: 'ranking',
-      label: '排行榜',
-      options: [
-        {
-          key: 'period',
-          label: '周期',
-          default: '本週排行',
-          values: [
-            { value: '本日排行', label: '日榜' },
-            { value: '本週排行', label: '周榜' },
-            { value: '本月排行', label: '月榜' },
-            { value: '觀看次數', label: '总榜' },
-          ],
-        },
-      ],
-    },
-    { key: 'uploads', label: '最新上传' },
+    { key: 'latest', label: '最新上市', options: [feedGenre, feedSortDefault('最新上市')] },
+    { key: 'ranking', label: '排行榜', options: [feedGenre, feedSortDefault('本週排行')] },
+    { key: 'uploads', label: '最新上传', options: [feedGenre, feedSortDefault('最新上傳')] },
   ],
 
   searchHint: '搜索作品名、标签或作者',
@@ -178,12 +167,14 @@ Park.register({
   },
 
   async feed(key, req) {
-    if (key === 'category') return this.search({keyword: '', page: req.page, cursor: req.cursor, filters: req.options || {}});
+    const options = req.options || {};
+    if (key === 'category') return this.search({keyword: '', page: req.page, cursor: req.cursor, filters: options});
     const page = Math.max(1, req.page || 1);
-    const genre = this.genre();
-    if (key === 'ranking') return this.searchPage({ genre, sort: (req.options && req.options.period) || '本週排行' }, page);
-    if (key === 'uploads') return this.searchPage({ genre, sort: '最新上傳' }, page);
-    return this.searchPage({ genre, sort: '最新上市' }, page);
+    const genre = this.genre(options.genre);
+    const sort = String(options.sort || '');
+    if (key === 'ranking') return this.searchPage({ genre, sort: sort || '本週排行' }, page);
+    if (key === 'uploads') return this.searchPage({ genre, sort: sort || '最新上傳' }, page);
+    return this.searchPage({ genre, sort: sort || '最新上市' }, page);
   },
 
   async search(req) {

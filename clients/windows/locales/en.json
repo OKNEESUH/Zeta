@@ -97,5 +97,9 @@
   "正在下载并校验新版程序文件…": "Downloading and verifying the new program files…",
   "正在退出并准备覆盖更新…": "Closing and preparing to apply the update…",
   "更新包校验失败，请重新下载": "Update package verification failed. Please download again",
-  "无法下载或应用更新，请重试或前往官方发布页": "Could not download or apply the update. Try again or open the official release page"
+  "无法下载或应用更新，请重试或前往官方发布页": "Could not download or apply the update. Try again or open the official release page",
+  "正在加载选项": "Loading options",
+  "请先选择上级条件或输入关键词": "Please select the upper level condition or enter keywords first",
+  "选项加载失败": "Options loading failed",
+  "不限制": "No limit"
 }

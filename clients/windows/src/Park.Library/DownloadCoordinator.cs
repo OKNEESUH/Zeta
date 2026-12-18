@@ -54,8 +54,22 @@ public sealed partial class DownloadCoordinator
     private readonly List<DownloadTaskItem> _tasks = [];
     private readonly Dictionary<string, string> _invalid = new(StringComparer.Ordinal);
     private IReadOnlyList<StoredMovie> _movies = [];
-    public sealed record StoredMovie(WorkItem Work, DownloadStatus Status, IReadOnlyList<ChapterInfo> Available, ChapterInfo? Next);
-    public IReadOnlyList<StoredMovie> StoredMovies { get { lock (_lock) return _movies; } }
+    public sealed record StoredMovie(WorkItem Work, DownloadStatus Status, IReadOnlyList<ChapterInfo> Available, ChapterInfo? Next,
+        int CompletedUnits = 0, int TotalUnits = 0, double Progress = 0.0, string? Error = null);
+    private readonly Dictionary<string, double> _videoProgress = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, long> _videoProgressAt = new(StringComparer.Ordinal);
+    public IReadOnlyList<StoredMovie> StoredMovies
+    {
+        get
+        {
+            lock (_lock)
+            {
+                if (_videoProgress.Count == 0) return _movies;
+                return _movies.Select(m => _videoProgress.TryGetValue(m.Work.Uid, out var progress)
+                    ? m with { Progress = progress } : m).ToArray();
+            }
+        }
+    }
     private readonly SemaphoreSlim _recovering = new(1, 1);
     private readonly HashSet<string> _activeSites = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _activeTasksPerSite = new(StringComparer.Ordinal);
@@ -68,7 +82,7 @@ public sealed partial class DownloadCoordinator
     public Func<DownloadTaskItem, int, CancellationToken, Task>? ExecuteAdapter { get; set; }
 
     /// <summary>视频任务执行器（Park.App 侧实现：经回环 HLS 下载并改写 download_tasks）。</summary>
-    public Func<StoredMovie, CancellationToken, Task>? ExecuteVideoAdapter { get; set; }
+    public Func<StoredMovie, Action<double>, CancellationToken, Task>? ExecuteVideoAdapter { get; set; }
 
     public DownloadCoordinator(ParkDatabase db)
     {
@@ -88,7 +102,7 @@ public sealed partial class DownloadCoordinator
         await _db.Progress.ChooseEpisodeLineAsync(new(movie.Work.Source, movie.Work.Id, chapter.Id), lines, index).ConfigureAwait(false);
         // 共享事务将待重试状态改为排队，运行中的任务保留原状态。只更新此次操作的任务。
         lock (_lock)
-            _movies = _movies.Select(m => m == movie && m.Status != DownloadStatus.Running
+            _movies = _movies.Select(m => m.Work.Uid == movie.Work.Uid && m.Status != DownloadStatus.Running
                 ? m with { Status = DownloadStatus.Queued } : m).ToArray();
         TasksChanged?.Invoke();
     }
@@ -130,7 +144,12 @@ public sealed partial class DownloadCoordinator
                     else completed.ExceptWith(removed);
                 }
                 var next = removing || movieStatus == (int)DownloadStatus.Completed ? null : chapters.FirstOrDefault(c => !completed.Contains(c.Id));
-                movie = new StoredMovie(stored, (DownloadStatus)movieStatus, chapters.Where(c => completed.Contains(c.Id)).ToArray(), next);
+                var available = chapters.Where(c => completed.Contains(c.Id)).ToArray();
+                var error = root.TryGetProperty("error", out var errorElement) && errorElement.ValueKind == JsonValueKind.String
+                    ? errorElement.GetString() : null;
+                var movieProgress = chapters.Count > 0 ? Math.Min(1.0, (double)available.Length / chapters.Count) : 0.0;
+                movie = new StoredMovie(stored, (DownloadStatus)movieStatus, available, next,
+                    available.Length, chapters.Count, movieProgress, error);
                 return null;
             }
             if (root.GetProperty("work").Deserialize<System.Text.Json.Nodes.JsonObject>() is not { } workData) return null;
@@ -180,6 +199,11 @@ public sealed partial class DownloadCoordinator
             _tasks.AddRange(loaded);
             _invalid.Clear();
             foreach (var entry in invalid) _invalid.Add(entry.Key, entry.Value);
+            foreach (var key in _videoProgress.Keys.Where(key => !_activeVideos.Contains(key)).ToArray())
+            {
+                _videoProgress.Remove(key);
+                _videoProgressAt.Remove(key);
+            }
         }
         foreach (var pending in loaded.Where(t => t.Status == DownloadStatus.Cancelling))
         {
@@ -189,6 +213,7 @@ public sealed partial class DownloadCoordinator
             catch (UnauthorizedAccessException) { /* 下载目录可能暂时不可访问。 */ }
         }
         PumpQueue();
+        TasksChanged?.Invoke();
     }
 
     public async Task RecoverRecordAsync(string uid, bool remove, CancellationToken ct = default)
@@ -556,17 +581,33 @@ public sealed partial class DownloadCoordinator
 
     private async Task RunVideoMovieAsync(StoredMovie movie, CancellationTokenSource cts)
     {
+        var uid = movie.Work.Uid;
+        lock (_lock)
+        {
+            _movies = _movies.Select(m => m.Work.Uid == uid ? m with { Status = DownloadStatus.Running } : m).ToArray();
+            _videoProgress[uid] = movie.Progress;
+            _videoProgressAt.Remove(uid);
+        }
+        TasksChanged?.Invoke();
         try
         {
-            if (ExecuteVideoAdapter is { } adapter) await adapter(movie, cts.Token).ConfigureAwait(false);
+            if (ExecuteVideoAdapter is { } adapter)
+                await adapter(movie, progress => ReportVideoProgress(uid, progress), cts.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) { }
         catch (Exception) { }
         finally
         {
-            lock (_lock) { _activeVideos.Remove(movie.Work.Uid); ReleaseSite(movie.Work.Source); }
+            lock (_lock)
+            {
+                _activeVideos.Remove(uid);
+                _videoProgress.Remove(uid);
+                _videoProgressAt.Remove(uid);
+                ReleaseSite(movie.Work.Source);
+            }
             cts.Dispose();
             try { await LoadFromDatabaseAsync().ConfigureAwait(false); } catch (Exception) { }
+            TasksChanged?.Invoke();
         }
     }
 
@@ -646,6 +687,25 @@ public sealed partial class DownloadCoordinator
     }
 
     public void NotifyProgress() => TasksChanged?.Invoke();
+
+    /// <summary>视频下载器上报整部视频的下载进度（0..1，含当前章节的分片进度）；同一作品 150ms 内至多通知界面一次。</summary>
+    public void ReportVideoProgress(string movieUid, double progress)
+    {
+        if (!double.IsFinite(progress)) return;
+        progress = Math.Clamp(progress, 0.0, 1.0);
+        var now = Environment.TickCount64;
+        var notify = false;
+        lock (_lock)
+        {
+            _videoProgress[movieUid] = progress;
+            if (!_videoProgressAt.TryGetValue(movieUid, out var last) || now - last >= 150)
+            {
+                _videoProgressAt[movieUid] = now;
+                notify = true;
+            }
+        }
+        if (notify) TasksChanged?.Invoke();
+    }
 
     private Task PersistTaskAsync(DownloadTaskItem item, CancellationToken ct = default)
     {

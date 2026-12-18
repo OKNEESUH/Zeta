@@ -196,17 +196,51 @@ public static class LibraryAndSettingsViews
             }
         }
 
+        var taskRows = new List<(DownloadTaskItem Task, TextBlock Label, ProgressBar Bar)>();
+        var movieRows = new List<(string Uid, TextBlock Label, ProgressBar Bar)>();
+        string? renderedSignature = null;
+        string MovieLabel(DownloadCoordinator.StoredMovie movie)
+        {
+            var label = StateLabel(movie.Status);
+            return movie.TotalUnits > 0 ? $"{label} · {movie.CompletedUnits}/{movie.TotalUnits}" : label;
+        }
+
         void RenderTasks()
         {
-            if (listHost.Children.OfType<ListView>().FirstOrDefault() is { } previous)
-                previous.SelectionChanged -= SelectionChanged;
-            listHost.Children.Clear();
             var state = (statusFilter.SelectedItem as ComboBoxItem)?.Tag as DownloadStatus?;
             var kind = (mediaFilter.SelectedItem as ComboBoxItem)?.Tag as string;
             var tasks = manager.Snapshot().Where(t => (state is null || state == t.Status) && (kind is null || kind == t.Work.MediaKind)).ToList();
             selected.IntersectWith(tasks.Select(task => task.Uid));
             removeSelected.IsEnabled = !showingDialog && selected.Count > 0;
             var damaged = manager.InvalidRecords().Where(_ => state is null or DownloadStatus.Failed).ToList();
+            var movies = manager.StoredMovies.Where(m => (state is null || state == m.Status) && (kind is null || kind == "video")).ToList();
+            // 只有列表结构（任务/视频/损坏记录集合及状态）变化时才重建界面；
+            // 图片/视频下载过程中仅有计数与进度变化时原地刷新文本与进度条，避免整页重建导致的窗口抖动。
+            var signature = string.Join("|", tasks.Select(t => $"{t.Uid}:{t.Status}"))
+                + "||" + string.Join("|", movies.Select(m => $"{m.Work.Uid}:{m.Status}:{m.Available.Count}:{m.Next?.Id}"))
+                + "||" + string.Join("|", damaged.Select(d => d.Key));
+            if (signature == renderedSignature)
+            {
+                foreach (var row in taskRows)
+                {
+                    row.Label.Text = $"{StateLabel(row.Task.Status)} · {row.Task.CompletedUnits}/{row.Task.TotalUnits}";
+                    row.Bar.Value = row.Task.ProgressRatio;
+                }
+                foreach (var row in movieRows)
+                {
+                    var movie = movies.FirstOrDefault(m => m.Work.Uid == row.Uid);
+                    if (movie is null) continue;
+                    row.Label.Text = MovieLabel(movie);
+                    row.Bar.Value = movie.Progress;
+                }
+                return;
+            }
+            renderedSignature = signature;
+            taskRows.Clear();
+            movieRows.Clear();
+            if (listHost.Children.OfType<ListView>().FirstOrDefault() is { } previous)
+                previous.SelectionChanged -= SelectionChanged;
+            listHost.Children.Clear();
             foreach (var record in damaged)
             {
                 var panel = new StackPanel { Spacing = 6 };
@@ -244,11 +278,36 @@ public static class LibraryAndSettingsViews
                 panel.Children.Add(actions);
                 listHost.Children.Add(panel);
             }
-            var movies = manager.StoredMovies.Where(m => (state is null || state == m.Status) && (kind is null || kind == "video")).ToList();
             foreach (var movie in movies)
             {
                 var chapters = new StackPanel { Spacing = 6 };
                 var detail = new WorkDetail(movie.Work, "", "", [], movie.Available, "", [], [], [], []);
+                var movieProgress = new Grid { ColumnSpacing = 14 };
+                movieProgress.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                movieProgress.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(180) });
+                var movieLabel = new TextBlock
+                {
+                    Text = MovieLabel(movie),
+                    FontFamily = ParkTheme.MonoFont,
+                    FontSize = 12,
+                    Foreground = c.OnSurfaceVariant,
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
+                var movieBar = new ProgressBar
+                {
+                    Minimum = 0,
+                    Maximum = 1,
+                    Value = movie.Progress,
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
+                Grid.SetColumn(movieBar, 1);
+                movieProgress.Children.Add(movieLabel);
+                movieProgress.Children.Add(movieBar);
+                chapters.Children.Add(movieProgress);
+                movieRows.Add((movie.Work.Uid, movieLabel, movieBar));
+                if (movie.Status == DownloadStatus.Failed && !string.IsNullOrWhiteSpace(movie.Error))
+                    chapters.Children.Add(new TextBlock { Text = movie.Error, TextWrapping = TextWrapping.Wrap,
+                        FontSize = 12, Foreground = c.OnSurfaceVariant });
                 foreach (var chapter in movie.Available)
                 {
                     var play = ParkKit.TonalButton(chapter.Title);
@@ -285,7 +344,6 @@ public static class LibraryAndSettingsViews
                     row.Children.Add(share);
                     chapters.Children.Add(row);
                 }
-                if (movie.Available.Count == 0) chapters.Children.Add(new TextBlock { Text = StateLabel(movie.Status) });
                 if (movie.Next is { } pendingChapter)
                 {
                     var choose = ParkKit.TonalButton(L.Tr("选择下载线路"));
@@ -345,13 +403,14 @@ public static class LibraryAndSettingsViews
                 };
                 titleLink.Click += (_, _) => callbacks.OpenWork(t.Work, false);
                 info.Children.Add(titleLink);
-                info.Children.Add(new TextBlock
+                var statusLabel = new TextBlock
                 {
                     Text = $"{StateLabel(t.Status)} · {t.CompletedUnits}/{t.TotalUnits}",
                     FontFamily = ParkTheme.MonoFont,
                     FontSize = 12,
                     Foreground = c.OnSurfaceVariant,
-                });
+                };
+                info.Children.Add(statusLabel);
                 g.Children.Add(info);
 
                 var pb = new ProgressBar
@@ -363,6 +422,7 @@ public static class LibraryAndSettingsViews
                 };
                 Grid.SetColumn(pb, 1);
                 g.Children.Add(pb);
+                taskRows.Add((t, statusLabel, pb));
 
                 var btns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
                 var captured = t;

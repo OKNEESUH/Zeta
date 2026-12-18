@@ -562,6 +562,21 @@ public static class WorkDetailAndReadersViews
                         outer.Children.Add(relScroll);
                     }
 
+                    // 相关推荐兜底：详情没有相关作品且源未声明相关能力时，用首个标签搜索同源同类作品。
+                    StackPanel? recommendRow = null;
+                    var recommendPanel = new StackPanel { Spacing = 8, Visibility = Visibility.Collapsed };
+                    if (detail.Related.Count == 0 && !detail.HasRelated)
+                    {
+                        recommendPanel.Children.Add(ParkKit.SerifHeader(L.Tr("相关推荐"), 20));
+                        recommendRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+                        recommendPanel.Children.Add(new ScrollViewer
+                        {
+                            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                            Content = recommendRow,
+                        });
+                    }
+
                     FrameworkElement ContentLink(string address, string label, Button? control = null, TextBlock? feedback = null)
                     {
                         var button = control ?? ParkKit.TonalButton(label);
@@ -597,6 +612,28 @@ public static class WorkDetailAndReadersViews
                         SiteReview.ShowAsync(stageHost, hostWindow, page, replay, token, initialWork.Source);
                     if (detail.HasComments) outer.Children.Add(WorkDetailSection.Create(detail, srcRec?.Manifest, true, callbacks, ReviewSection, (address, label) => ContentLink(address, label)));
                     if (detail.HasRelated) outer.Children.Add(WorkDetailSection.Create(detail, srcRec?.Manifest, false, callbacks, ReviewSection, (address, label) => ContentLink(address, label)));
+                    if (recommendRow is not null)
+                    {
+                        var row = recommendRow;
+                        outer.Children.Add(recommendPanel);
+                        var detailLifetime = new CancellationTokenSource();
+                        scroll.Unloaded += (_, _) => detailLifetime.Cancel();
+                        _ = LoadRecommendationsAsync();
+
+                        async Task LoadRecommendationsAsync()
+                        {
+                            var items = await LoadRelatedWorksAsync(detail, (uri, replay, ct) =>
+                                SiteReview.ShowAsync(stageHost, hostWindow, uri, replay, ct, initialWork.Source), detailLifetime.Token);
+                            if (detailLifetime.IsCancellationRequested || items.Count == 0) return;
+                            stageHost.DispatcherQueue.TryEnqueue(() =>
+                            {
+                                if (detailLifetime.IsCancellationRequested) return;
+                                foreach (var item in items.Take(24))
+                                    row.Children.Add(WorkCardBuilder.CreateCard(item, callbacks, width: 162));
+                                if (row.Children.Count > 0) recommendPanel.Visibility = Visibility.Visible;
+                            });
+                        }
+                    }
                     scroll.Content = outer;
                     stageHost.Children.Add(scroll);
                 });
@@ -1500,6 +1537,37 @@ public static class WorkDetailAndReadersViews
         return outer;
     }
 
+    /// <summary>
+    /// 相关推荐数据：优先详情自带的相关作品；没有时用第一个标签搜索同源同类作品。
+    /// </summary>
+    private static async Task<IReadOnlyList<WorkItem>> LoadRelatedWorksAsync(
+        WorkDetail detail,
+        Func<Uri, bool, CancellationToken, Task<bool>>? review,
+        CancellationToken token)
+    {
+        var blocker = AppHost.Instance.CurrentBlockEngine;
+        var items = detail.Related.Where(work => !blocker.IsBlocked(work)).ToList();
+        if (items.Count > 0) return items;
+        if (AppHost.Instance.Sources.GetSource(detail.Item.Source)?.Manifest.Capabilities.Search != true) return items;
+        var tag = detail.TagGroups.SelectMany(group => group.Tags)
+            .FirstOrDefault(tag => !string.IsNullOrWhiteSpace(tag.Keyword) || tag.Filters?.Count > 0);
+        if (tag is null) return items;
+        try
+        {
+            var page = await AppHost.Instance.Sources.SearchSourceAsync(detail.Item.Source, tag.Keyword ?? "", 1, null,
+                tag.Filters, token, review is null ? null : (uri, replay, ct) => review(uri, replay, ct));
+            return page.Items
+                .Where(work => !(work.Source == detail.Item.Source && work.Id == detail.Item.Id) && !blocker.IsBlocked(work))
+                .ToList();
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { return items; }
+        catch (Exception error)
+        {
+            Park.Core.Diagnostics.AppLog.Instance.Error(error, site: detail.Item.Source, action: "search");
+            return items;
+        }
+    }
+
     public static FrameworkElement CreateMediaPlayerView(
         WorkDetail detail,
         string episodeId,
@@ -1512,6 +1580,12 @@ public static class WorkDetailAndReadersViews
         rootGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         rootGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(280) });
 
+        var leftScroll = new ScrollViewer
+        {
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+        };
+        var leftStack = new StackPanel { Spacing = 14 };
         var stageCol = new Grid { RowSpacing = 12 };
         stageCol.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         stageCol.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -1567,7 +1641,113 @@ public static class WorkDetailAndReadersViews
             Grid.SetRow(uploadedMeta, 2);
             stageCol.Children.Add(uploadedMeta);
         }
-        rootGrid.Children.Add(stageCol);
+        leftStack.Children.Add(stageCol);
+        leftScroll.Content = leftStack;
+        leftScroll.SizeChanged += (_, _) =>
+        {
+            if (leftScroll.ActualHeight > 0)
+                stageCol.Height = Math.Max(320, leftScroll.ActualHeight - 2);
+        };
+        rootGrid.Children.Add(leftScroll);
+
+        // 播放页下方：标签（点击即按该标签筛选）与相关推荐
+        var callbacks = hostWindow.CreateCallbacks();
+        var sourceRecord = AppHost.Instance.Sources.GetSource(detail.Item.Source);
+        if (detail.TagGroups.Count > 0)
+        {
+            var tagsPanel = new StackPanel { Spacing = 6 };
+            tagsPanel.Children.Add(ParkKit.SerifHeader(L.Tr("标签"), 18));
+            var tagStatus = new TextBlock { Visibility = Visibility.Collapsed, TextWrapping = TextWrapping.Wrap };
+            var tagChips = new List<(Button Button, string Namespace, TagEntry Tag)>();
+            foreach (var group in detail.TagGroups)
+            {
+                var tagRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+                tagRow.Children.Add(new TextBlock
+                {
+                    Text = $"{L.TranslatePlugin(sourceRecord?.Manifest.I18n, group.Label)}:",
+                    FontSize = 12.5,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = c.OnSurfaceVariant,
+                    VerticalAlignment = VerticalAlignment.Center,
+                });
+                var wrap = new GridView { SelectionMode = ListViewSelectionMode.None, IsItemClickEnabled = false };
+                foreach (var tag in group.Tags)
+                {
+                    var chip = ParkKit.TonalButton(tag.Name, onClick: () =>
+                        callbacks.SearchTagInSource?.Invoke(detail.Item.Source, tag.Keyword, tag.Filters));
+                    DetailTagMenu.Attach(chip, tagStatus, detail.Item.Source, tag, group.Namespace, tag.Name, detail.CanSubscribe);
+                    chip.MinHeight = 28;
+                    chip.Padding = new Thickness(10, 3, 10, 3);
+                    wrap.Items.Add(chip);
+                    tagChips.Add((chip, group.Namespace, tag));
+                }
+                tagsPanel.Children.Add(tagRow);
+                tagsPanel.Children.Add(wrap);
+            }
+            tagsPanel.Children.Add(tagStatus);
+            if (DictionarySettings.Offered(detail.Item.Source, L.CurrentLocale))
+            {
+                var locale = L.CurrentLocale;
+                void OpenDictionary() => hostWindow.NavigatePrimary(() =>
+                {
+                    var panel = new StackPanel { Spacing = 12, Padding = new Thickness(24) };
+                    panel.Children.Add(new TextBlock { Text = L.Tr("翻译包管理"), FontSize = 22, FontWeight = FontWeights.SemiBold });
+                    panel.Children.Add(new DictionarySettings(detail.Item.Source, locale));
+                    return new ScrollViewer { Content = panel };
+                }, true, rootGrid);
+                tagsPanel.Children.Add(new DictionaryReminder(detail.Item.Source, locale, OpenDictionary,
+                    () => RefreshTagLabelsAsync()));
+            }
+            leftStack.Children.Add(tagsPanel);
+            _ = RefreshTagLabelsAsync();
+
+            async Task RefreshTagLabelsAsync()
+            {
+                try
+                {
+                    var labels = await DetailTagMenu.ReadLabelsAsync(detail);
+                    if (labels.Count == 0) return;
+                    rootGrid.DispatcherQueue.TryEnqueue(() =>
+                    {
+                        foreach (var (button, ns, tag) in tagChips)
+                        {
+                            if (labels.GetValueOrDefault((ns, tag.Name)) is not { Length: > 0 } translated) continue;
+                            ParkKit.SetTonalButtonLabel(button, translated);
+                            DetailTagMenu.Attach(button, tagStatus, detail.Item.Source, tag, ns, translated, detail.CanSubscribe);
+                        }
+                    });
+                }
+                catch (Exception) { }
+            }
+        }
+
+        var relatedCancellation = new CancellationTokenSource();
+        var relatedPanel = new StackPanel { Spacing = 8 };
+        relatedPanel.Children.Add(ParkKit.SerifHeader(L.Tr("相关推荐"), 20));
+        var relatedRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        relatedPanel.Children.Add(new ScrollViewer
+        {
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Content = relatedRow,
+        });
+        relatedPanel.Visibility = Visibility.Collapsed;
+        leftStack.Children.Add(relatedPanel);
+        _ = LoadPlayerRecommendationsAsync();
+
+        async Task LoadPlayerRecommendationsAsync()
+        {
+            var items = await LoadRelatedWorksAsync(detail, (uri, replay, ct) =>
+                SiteReview.ShowAsync(rootGrid, hostWindow, uri, replay, ct, detail.Item.Source), relatedCancellation.Token);
+            if (relatedCancellation.IsCancellationRequested || items.Count == 0) return;
+            rootGrid.DispatcherQueue.TryEnqueue(() =>
+            {
+                if (relatedCancellation.IsCancellationRequested) return;
+                foreach (var item in items.Take(24))
+                    relatedRow.Children.Add(WorkCardBuilder.CreateCard(item, callbacks, width: 162));
+                if (relatedRow.Children.Count > 0) relatedPanel.Visibility = Visibility.Visible;
+            });
+        }
 
         // Right Episode Sidebar
         var epRows = detail.EffectiveChapters.Select(ep =>
@@ -1767,6 +1947,7 @@ public static class WorkDetailAndReadersViews
         rootGrid.Unloaded += (_, _) =>
         {
             cancellation.Cancel();
+            relatedCancellation.Cancel();
             hostWindow.Activated -= PlaybackWindowActivity;
             EndTemporarySpeed();
             SavePosition();

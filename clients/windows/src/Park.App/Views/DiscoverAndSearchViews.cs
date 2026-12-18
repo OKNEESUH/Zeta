@@ -552,7 +552,7 @@ public static class DiscoverAndSearchViews
             {
                 foreach (var w in fresh) gridHost.Items.Add(WorkCardBuilder.CreateCard(w, callbacks));
             }
-            else
+            else if (listHost is not null)
             {
                 var at = listHost.Children.Count - 1; // before footer
                 foreach (var w in fresh)
@@ -662,21 +662,160 @@ public static class DiscoverAndSearchViews
             var scope = FilterScope();
             var filters = preset["filters"]?.DeepClone() as JsonObject ?? new JsonObject();
             var fields = new StackPanel { Spacing = 8 };
-            var definitions = !searching
-                ? rec.Manifest.Feeds.FirstOrDefault(f => f.Key == currentFeed)?.Options
-                : rec.Manifest.SearchFilters;
-            foreach (var option in definitions ?? [])
+            var definitions = new List<FilterOptionDef>();
+            if (searching)
             {
-                if (option.Dynamic || option.DependsOn?.Count > 0) continue;
+                definitions.AddRange(rec.Manifest.SearchFilters);
+            }
+            else
+            {
+                var activeFeed = rec.Manifest.Feeds.FirstOrDefault(f => f.Key == currentFeed);
+                if (activeFeed is not null) definitions.AddRange(activeFeed.Options);
+                foreach (var extra in rec.Manifest.SearchFilters)
+                    if (!extra.Dynamic && (extra.DependsOn?.Count ?? 0) == 0 && definitions.All(known => known.Key != extra.Key))
+                        definitions.Add(extra);
+            }
+            var dynamicStates = new List<(FilterOptionDef Option, ComboBox Combo, TextBlock Status, Button Retry)>();
+            var synchronizing = false;
+            int dynamicVersion = 0;
+
+            void ClearDependents(string key)
+            {
+                foreach (var state in dynamicStates)
+                {
+                    if (state.Option.DependsOn?.Contains(key) != true) continue;
+                    filters.Remove(state.Option.Key);
+                    ClearDependents(state.Option.Key);
+                }
+            }
+
+            bool HasDependents(string key) => dynamicStates.Any(state => state.Option.DependsOn?.Contains(key) == true);
+
+            async Task LoadDynamicAsync()
+            {
+                var version = ++dynamicVersion;
+                foreach (var state in dynamicStates)
+                {
+                    var option = state.Option;
+                    var combo = state.Combo;
+                    state.Retry.Visibility = Visibility.Collapsed;
+                    var ready = !option.KeywordDependent || (searching && currentKeyword.Trim().Length > 0);
+                    var values = new JsonObject();
+                    if (ready)
+                    {
+                        foreach (var parent in option.DependsOn ?? [])
+                        {
+                            var value = filters[parent]?.ToString();
+                            if (string.IsNullOrEmpty(value)) { ready = false; break; }
+                            values[parent] = value;
+                        }
+                    }
+                    if (!ready)
+                    {
+                        filters.Remove(option.Key);
+                        synchronizing = true;
+                        combo.Items.Clear();
+                        combo.Items.Add(new ComboBoxItem { Content = L.Tr("不限制"), Tag = string.Empty });
+                        combo.SelectedIndex = 0;
+                        combo.IsEnabled = false;
+                        synchronizing = false;
+                        state.Status.Text = L.Tr("请先选择上级条件或输入关键词");
+                        state.Status.Visibility = Visibility.Visible;
+                        continue;
+                    }
+                    combo.IsEnabled = false;
+                    state.Status.Text = L.Tr("正在加载选项");
+                    state.Status.Visibility = Visibility.Visible;
+                    JsonObject request = new() { ["scope"] = searching ? "search" : "feed", ["filter"] = option.Key, ["values"] = values };
+                    if (searching) request["keyword"] = currentKeyword;
+                    else request["feed"] = currentFeed ?? string.Empty;
+                    IReadOnlyList<FeedChoice>? choices = null;
+                    try { choices = await AppHost.Instance.Sources.ReadFilterOptionsAsync(sourceKey, request); }
+                    catch (Exception) { }
+                    if (version != dynamicVersion) return;
+                    if (choices is null)
+                    {
+                        state.Status.Text = L.Tr("选项加载失败");
+                        state.Status.Visibility = Visibility.Visible;
+                        state.Retry.Visibility = Visibility.Visible;
+                        combo.IsEnabled = false;
+                        continue;
+                    }
+                    synchronizing = true;
+                    combo.Items.Clear();
+                    combo.Items.Add(new ComboBoxItem { Content = L.Tr("不限制"), Tag = string.Empty });
+                    foreach (var choice in choices)
+                        combo.Items.Add(new ComboBoxItem { Content = L.TranslatePlugin(rec.Manifest.I18n, choice.Label), Tag = choice.Value });
+                    var current = filters[option.Key]?.ToString();
+                    if (string.IsNullOrEmpty(current)) current = option.DefaultValue;
+                    var match = combo.Items.Cast<ComboBoxItem>().FirstOrDefault(item => (string)item.Tag == (current ?? string.Empty))
+                        ?? combo.Items.Cast<ComboBoxItem>().First();
+                    combo.SelectedItem = match;
+                    combo.IsEnabled = true;
+                    synchronizing = false;
+                    var selected = (string)match.Tag;
+                    if (selected.Length == 0) filters.Remove(option.Key);
+                    else filters[option.Key] = selected;
+                    state.Status.Visibility = Visibility.Collapsed;
+                }
+            }
+
+            int DynamicDepth(FilterOptionDef option, int guard = 0)
+            {
+                if (guard > 8) return guard;
+                var depth = 0;
+                foreach (var parent in option.DependsOn ?? [])
+                {
+                    var parentOption = definitions.FirstOrDefault(d => d.Key == parent && d.Dynamic);
+                    if (parentOption is not null) depth = Math.Max(depth, DynamicDepth(parentOption, guard + 1) + 1);
+                }
+                return depth;
+            }
+
+            foreach (var option in definitions)
+            {
+                if (option.DependsOn?.Count > 0 && !option.Dynamic) continue;
                 var label = L.TranslatePlugin(rec.Manifest.I18n, option.Label);
-                if (option.Type == "select" && option.Values.Count > 0)
+                var optionKey = option.Key;
+                if (option.Dynamic)
+                {
+                    var box = new StackPanel { Spacing = 2 };
+                    var combo = new ComboBox { Header = label, HorizontalAlignment = HorizontalAlignment.Stretch, IsEnabled = false };
+                    var statusRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+                    var status = new TextBlock { FontSize = 12, Foreground = c.OnSurfaceVariant, VerticalAlignment = VerticalAlignment.Center };
+                    var retry = ParkKit.TonalButton(L.Tr("重试"), "\uE72C");
+                    retry.Visibility = Visibility.Collapsed;
+                    retry.Click += (_, _) => _ = LoadDynamicAsync();
+                    statusRow.Children.Add(status);
+                    statusRow.Children.Add(retry);
+                    box.Children.Add(combo);
+                    box.Children.Add(statusRow);
+                    fields.Children.Add(box);
+                    dynamicStates.Add((option, combo, status, retry));
+                    combo.SelectionChanged += (_, _) =>
+                    {
+                        if (synchronizing || combo.SelectedItem is not ComboBoxItem selected) return;
+                        var value = selected.Tag as string ?? string.Empty;
+                        if (value.Length == 0) filters.Remove(optionKey);
+                        else filters[optionKey] = value;
+                        ClearDependents(optionKey);
+                        _ = LoadDynamicAsync();
+                    };
+                }
+                else if (option.Type == "select" && option.Values.Count > 0)
                 {
                     var combo = new ComboBox { Header = label, HorizontalAlignment = HorizontalAlignment.Stretch };
                     foreach (var choice in option.Values)
                         combo.Items.Add(new ComboBoxItem { Content = L.TranslatePlugin(rec.Manifest.I18n, choice.Label), Tag = choice.Value });
                     combo.SelectedItem = combo.Items.Cast<ComboBoxItem>().FirstOrDefault(item =>
                         (string)item.Tag == (filters[option.Key]?.ToString() ?? option.DefaultValue));
-                    combo.SelectionChanged += (_, _) => { if (combo.SelectedItem is ComboBoxItem selected) filters[option.Key] = (string)selected.Tag; };
+                    combo.SelectionChanged += (_, _) =>
+                    {
+                        if (combo.SelectedItem is not ComboBoxItem selected) return;
+                        filters[optionKey] = (string)selected.Tag;
+                        ClearDependents(optionKey);
+                        if (HasDependents(optionKey)) _ = LoadDynamicAsync();
+                    };
                     fields.Children.Add(combo);
                 }
                 else if (option.Type == "number" && option.Minimum is double min && option.Maximum is double max && max > min && option.Step > 0)
@@ -694,9 +833,11 @@ public static class DiscoverAndSearchViews
                     Grid.SetColumn(number, 1);
                     heading.Children.Add(number);
                     Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(slider, label);
-                    slider.ValueChanged += (_, args) => {
+                    slider.ValueChanged += (sender, args) => {
                         number.Text = args.NewValue.ToString($"F{digits}");
-                        filters[option.Key] = Math.Round(args.NewValue, digits);
+                        filters[optionKey] = Math.Round(args.NewValue, digits);
+                        ClearDependents(optionKey);
+                        if (HasDependents(optionKey)) _ = LoadDynamicAsync();
                     };
                     fields.Children.Add(heading);
                     fields.Children.Add(slider);
@@ -708,19 +849,29 @@ public static class DiscoverAndSearchViews
                         SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Compact };
                     if (double.TryParse(filters[option.Key]?.ToString() ?? option.DefaultValue,
                         System.Globalization.CultureInfo.InvariantCulture, out var initial) && initial != 0) input.Value = initial;
-                    input.ValueChanged += (_, args) => {
-                        if (double.IsNaN(args.NewValue)) filters.Remove(option.Key);
-                        else filters[option.Key] = Math.Truncate(args.NewValue);
+                    input.ValueChanged += (sender, args) => {
+                        if (double.IsNaN(args.NewValue)) filters.Remove(optionKey);
+                        else filters[optionKey] = Math.Truncate(args.NewValue);
+                        ClearDependents(optionKey);
+                        if (HasDependents(optionKey)) _ = LoadDynamicAsync();
                     };
                     fields.Children.Add(input);
                 }
                 else if (option.Type == "text")
                 {
                     var input = new TextBox { Header = label, Text = filters[option.Key]?.ToString() ?? option.DefaultValue };
-                    input.TextChanged += (_, _) => filters[option.Key] = input.Text;
+                    input.TextChanged += (sender, args) =>
+                    {
+                        filters[optionKey] = input.Text;
+                        ClearDependents(optionKey);
+                        if (HasDependents(optionKey)) _ = LoadDynamicAsync();
+                    };
                     fields.Children.Add(input);
                 }
             }
+            if (dynamicStates.Count > 1)
+                dynamicStates = dynamicStates.OrderBy(state => DynamicDepth(state.Option)).ToList();
+            if (dynamicStates.Count > 0) _ = LoadDynamicAsync();
             CalendarDatePicker DateField(string key, string label)
             {
                 var picker = new CalendarDatePicker { Header = L.Tr(label) };

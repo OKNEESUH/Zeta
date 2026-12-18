@@ -686,6 +686,28 @@ public sealed partial class SourceManager
         return ParseWorkPage(sourceKey, rec.Manifest.Type, res as JsonObject);
     }
 
+    /// <summary>调用插件的动态筛选项接口（filterOptions），返回某个筛选条件下拉框的候选值。</summary>
+    public async Task<IReadOnlyList<FeedChoice>> ReadFilterOptionsAsync(
+        string sourceKey,
+        JsonObject request,
+        CancellationToken ct = default)
+    {
+        var rec = RequireSource(sourceKey);
+        var rows = await InvokeRawAsync(rec, "filterOptions", [request], ct) as JsonArray
+                   ?? throw new SourceError("PARSE", "动态筛选选项无效");
+        var choices = new List<FeedChoice>(rows.Count);
+        foreach (var row in rows.OfType<JsonObject>())
+        {
+            var label = row["label"]?.GetValue<string>() ?? string.Empty;
+            if (label.Length == 0) continue;
+            choices.Add(new FeedChoice(
+                row["value"]?.ToString() ?? string.Empty,
+                label,
+                row["color"]?.GetValue<string>()));
+        }
+        return choices;
+    }
+
     public async Task<JsonObject> FetchMetadataAsync(string sourceKey, string workId, CancellationToken ct, ReviewSitePage review)
     {
         var source = RequireSource(sourceKey);
@@ -876,10 +898,24 @@ public sealed partial class SourceManager
         var tagGroups = new List<TagGroup>();
         if (res["tags"] is JsonArray tgArr)
         {
-            var flat = tgArr.OfType<JsonValue>().Select(v => v.TryGetValue<string>(out var s) ? s : "")
-                .Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => new TagEntry(s, s)).ToList();
+            var flat = new List<TagEntry>();
+            foreach (var entry in tgArr)
+            {
+                if (entry is JsonValue jv && jv.TryGetValue<string>(out var s))
+                {
+                    if (!string.IsNullOrWhiteSpace(s)) flat.Add(new TagEntry(s, s));
+                }
+                else if (entry is JsonObject flatObj && flatObj["tags"] is not JsonArray
+                    && flatObj["name"] is JsonValue nm && nm.TryGetValue<string>(out var flatName)
+                    && !string.IsNullOrWhiteSpace(flatName))
+                {
+                    var flatKeyword = flatObj["keyword"]?.GetValue<string>() ?? flatName;
+                    int? flatCount = flatObj["count"] is JsonValue fcv && fcv.TryGetValue<int>(out var fci) ? fci : null;
+                    flat.Add(new TagEntry(flatName, flatKeyword, flatCount, flatObj["filters"]?.DeepClone() as JsonObject));
+                }
+            }
             if (flat.Count > 0) tagGroups.Add(new TagGroup("", "标签", flat));
-            foreach (var g in tgArr.OfType<JsonObject>())
+            foreach (var g in tgArr.OfType<JsonObject>().Where(o => o["tags"] is JsonArray))
             {
                 var entries = new List<TagEntry>();
                 if (g["tags"] is JsonArray inner)

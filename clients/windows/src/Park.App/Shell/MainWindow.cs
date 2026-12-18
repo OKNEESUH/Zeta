@@ -155,7 +155,7 @@ public sealed class MainWindow : Window
         };
     }
 
-    private WorkNavigationCallbacks CreateCallbacks() => new(
+    internal WorkNavigationCallbacks CreateCallbacks() => new(
         OpenWork: (work, backgroundTab) =>
         {
             if (backgroundTab)

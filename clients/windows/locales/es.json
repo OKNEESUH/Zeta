@@ -97,5 +97,9 @@
   "正在下载并校验新版程序文件…": "Descargando y verificando los nuevos archivos del programa…",
   "正在退出并准备覆盖更新…": "Cerrando y preparando la actualización…",
   "更新包校验失败，请重新下载": "Error al verificar el paquete de actualización. Vuelve a descargarlo",
-  "无法下载或应用更新，请重试或前往官方发布页": "No se pudo descargar o aplicar la actualización. Inténtalo de nuevo o abre la página oficial de versiones"
+  "无法下载或应用更新，请重试或前往官方发布页": "No se pudo descargar o aplicar la actualización. Inténtalo de nuevo o abre la página oficial de versiones",
+  "正在加载选项": "Opciones de carga",
+  "请先选择上级条件或输入关键词": "Seleccione la condición de nivel superior o ingrese las palabras clave primero",
+  "选项加载失败": "Falló la carga de opciones",
+  "不限制": "Sin límite"
 }

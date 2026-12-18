@@ -20,7 +20,7 @@ internal static class VideoDownloadService
     private static readonly HttpClient Loopback = new() { Timeout = Timeout.InfiniteTimeSpan };
 
     /// <summary>下载该作品所有未完成章节，逐章更新 download_tasks 记录。</summary>
-    public static async Task RunAsync(DownloadCoordinator.StoredMovie movie, CancellationToken ct)
+    public static async Task RunAsync(DownloadCoordinator.StoredMovie movie, Action<double> reportProgress, CancellationToken ct)
     {
         // 启动恢复时任务会在主窗口创建前开始，浏览器宿主句柄尚未就绪；等宿主窗口就绪后再调用插件。
         while (AppHost.Instance.Sources.HostWindowHandle == 0)
@@ -44,6 +44,15 @@ internal static class VideoDownloadService
         var selection = state["videoSelection"]?.DeepClone();
         long bytes = state["bytes"] is JsonValue bytesValue && bytesValue.TryGetValue<long>(out var parsed) ? parsed : 0;
         var total = chapters.Count;
+        var chapterUnits = Math.Max(1, total);
+        state["status"] = 1;
+        state["error"] = null;
+        state["done"] = completed.Count;
+        state["total"] = total;
+        await WriteTaskAsync(uid, state, ct).ConfigureAwait(false);
+        reportProgress((double)completed.Count / chapterUnits);
+        void ReportChapter(double fraction) =>
+            reportProgress((completed.Count + Math.Clamp(fraction, 0.0, 1.0)) / chapterUnits);
         try
         {
         for (var i = 0; i < chapters.Count; i++)
@@ -65,7 +74,7 @@ internal static class VideoDownloadService
                 using var registration = ct.Register(request.Cancel);
                 using var session = lines.Play(index, request);
                 var start = new Uri(session.LocalUrl());
-                var downloaded = await DownloadMediaAsync(start, baseName, i + 1, directory, usedNames, ct).ConfigureAwait(false)
+                var downloaded = await DownloadMediaAsync(start, baseName, i + 1, directory, usedNames, ReportChapter, ct).ConfigureAwait(false)
                            ?? throw new SourceError("PARSE", "视频数据无效");
                 bytes += downloaded.Size;
                 files[id] = downloaded.Name;
@@ -78,6 +87,7 @@ internal static class VideoDownloadService
             state["status"] = completed.Count >= total ? 3 : 1;
             state["error"] = null;
             await WriteTaskAsync(uid, state, ct).ConfigureAwait(false);
+            reportProgress((double)completed.Count / chapterUnits);
         }
         }
         catch (OperationCanceledException) { throw; }
@@ -109,7 +119,7 @@ internal static class VideoDownloadService
     /// 返回落盘文件名与字节数；数据无效或请求失败返回 null。
     /// </summary>
     private static async Task<(string Name, long Size)?> DownloadMediaAsync(Uri start, string baseName, int ordinal,
-        string directory, ISet<string> used, CancellationToken ct)
+        string directory, ISet<string> used, Action<double> onProgress, CancellationToken ct)
     {
         try
         {
@@ -130,13 +140,14 @@ internal static class VideoDownloadService
             if ((read - offset >= 7 && head.AsSpan(offset, 7).SequenceEqual("#EXTM3U"u8))
                 || mediaType?.Contains("mpegurl", StringComparison.OrdinalIgnoreCase) == true)
             {
-                return await DownloadHlsAsync(start, baseName, ordinal, directory, used, ct).ConfigureAwait(false);
+                return await DownloadHlsAsync(start, baseName, ordinal, directory, used, onProgress, ct).ConfigureAwait(false);
             }
 
             var name = UniqueName(baseName, DirectExtension(head.AsSpan(0, read), mediaType), directory, used);
             var path = Path.Combine(directory, name);
             var partial = path + ".part";
             long size = 0;
+            var declaredLength = response.Content.Headers.ContentLength;
             try
             {
                 await using (var file = new FileStream(partial, FileMode.Create, FileAccess.Write, FileShare.None,
@@ -144,6 +155,7 @@ internal static class VideoDownloadService
                 {
                     await file.WriteAsync(head.AsMemory(0, read), ct).ConfigureAwait(false);
                     size = read;
+                    if (declaredLength is > 0) onProgress(Math.Min(1.0, (double)size / declaredLength.Value));
                     var buffer = new byte[81920];
                     while (true)
                     {
@@ -151,6 +163,7 @@ internal static class VideoDownloadService
                         if (got == 0) break;
                         await file.WriteAsync(buffer.AsMemory(0, got), ct).ConfigureAwait(false);
                         size += got;
+                        if (declaredLength is > 0) onProgress(Math.Min(1.0, (double)size / declaredLength.Value));
                     }
                     await file.FlushAsync(ct).ConfigureAwait(false);
                 }
@@ -160,6 +173,7 @@ internal static class VideoDownloadService
                     return null;
                 }
                 File.Move(partial, path, overwrite: true);
+                onProgress(1.0);
                 return (name, size);
             }
             catch
@@ -217,7 +231,7 @@ internal static class VideoDownloadService
     /// 返回落盘文件名与字节数；失败返回 null。
     /// </summary>
     private static async Task<(string Name, long Size)?> DownloadHlsAsync(Uri start, string baseName, int ordinal,
-        string directory, ISet<string> used, CancellationToken ct)
+        string directory, ISet<string> used, Action<double> onProgress, CancellationToken ct)
     {
         var text = await FetchTextAsync(start, ct).ConfigureAwait(false);
         if (text is null || !text.Contains("#EXTM3U")) return null;
@@ -239,9 +253,9 @@ internal static class VideoDownloadService
                 var videoPrefix = name + ".part.tracks/video.m3u8.part.hls";
                 var audioPrefix = name + ".part.tracks/audio.m3u8.part.hls";
                 var videoBytes = await DownloadTrackAsync(videoUri, Path.Combine(tracks, "video.m3u8"),
-                    Path.Combine(directory, videoPrefix), videoPrefix, ct).ConfigureAwait(false);
+                    Path.Combine(directory, videoPrefix), videoPrefix, fraction => onProgress(fraction * 0.5), ct).ConfigureAwait(false);
                 var audioBytes = await DownloadTrackAsync(audioUri, Path.Combine(tracks, "audio.m3u8"),
-                    Path.Combine(directory, audioPrefix), audioPrefix, ct).ConfigureAwait(false);
+                    Path.Combine(directory, audioPrefix), audioPrefix, fraction => onProgress(0.5 + fraction * 0.5), ct).ConfigureAwait(false);
                 if (videoBytes is null || audioBytes is null) return null;
                 var master = new StringBuilder()
                     .AppendLine("#EXTM3U")
@@ -252,16 +266,17 @@ internal static class VideoDownloadService
                     .Append(name).AppendLine(".part.tracks/video.m3u8")
                     .ToString();
                 await File.WriteAllTextAsync(Path.Combine(directory, name), master, ct).ConfigureAwait(false);
+                onProgress(1.0);
                 return (name, videoBytes.Value + audioBytes.Value + master.Length);
             }
-            return await DownloadMergedTrackAsync(new Uri(baseUri, video), baseName, directory, used, ct).ConfigureAwait(false);
+            return await DownloadMergedTrackAsync(new Uri(baseUri, video), baseName, directory, used, onProgress, ct).ConfigureAwait(false);
         }
-        return await DownloadMergedTrackAsync(start, baseName, directory, used, ct).ConfigureAwait(false);
+        return await DownloadMergedTrackAsync(start, baseName, directory, used, onProgress, ct).ConfigureAwait(false);
     }
 
     /// <summary>下载单轨 media playlist 的全部分片，按播放顺序拼成单个文件（fMP4 含 init 段）。</summary>
     private static async Task<(string Name, long Size)?> DownloadMergedTrackAsync(Uri playlistUri, string baseName,
-        string directory, ISet<string> used, CancellationToken ct)
+        string directory, ISet<string> used, Action<double> onProgress, CancellationToken ct)
     {
         var text = await FetchTextAsync(playlistUri, ct).ConfigureAwait(false);
         if (text is null) return null;
@@ -287,6 +302,8 @@ internal static class VideoDownloadService
         var partial = path + ".part";
         long total = 0;
         var completed = false;
+        var units = segments.Count + (map is null ? 0 : 1);
+        var finishedUnits = 0;
         try
         {
             await using (var file = new FileStream(partial, FileMode.Create, FileAccess.Write, FileShare.None,
@@ -298,6 +315,8 @@ internal static class VideoDownloadService
                     if (init is null || init.Length == 0) return null;
                     await file.WriteAsync(init, ct).ConfigureAwait(false);
                     total += init.Length;
+                    finishedUnits++;
+                    onProgress((double)finishedUnits / units);
                 }
                 foreach (var segment in segments)
                 {
@@ -305,11 +324,14 @@ internal static class VideoDownloadService
                     if (data is null || data.Length == 0) return null;
                     await file.WriteAsync(data, ct).ConfigureAwait(false);
                     total += data.Length;
+                    finishedUnits++;
+                    onProgress((double)finishedUnits / units);
                 }
                 await file.FlushAsync(ct).ConfigureAwait(false);
             }
             File.Move(partial, path, overwrite: true);
             completed = true;
+            onProgress(1.0);
             return (name, total);
         }
         finally
@@ -323,7 +345,7 @@ internal static class VideoDownloadService
 
     /// <summary>下载一条 media playlist 的全部分片并写出本地 playlist（仅用于独立音轨的 master 布局）。</summary>
     private static async Task<long?> DownloadTrackAsync(Uri playlistUri, string playlistPath, string segmentDirectory,
-        string prefix, CancellationToken ct)
+        string prefix, Action<double> onProgress, CancellationToken ct)
     {
         var text = await FetchTextAsync(playlistUri, ct).ConfigureAwait(false);
         if (text is null) return null;
@@ -365,12 +387,17 @@ internal static class VideoDownloadService
             await File.WriteAllBytesAsync(Path.Combine(segmentDirectory, "init.mp4"), init, ct).ConfigureAwait(false);
         }
         long total = map is null ? 0 : new FileInfo(Path.Combine(segmentDirectory, "init.mp4")).Length;
+        var units = segments.Count + (map is null ? 0 : 1);
+        var finishedUnits = 0;
+        if (map is not null) onProgress((double)++finishedUnits / units);
         for (var i = 0; i < segments.Count; i++)
         {
             var data = await FetchBytesAsync(segments[i].Uri, ct).ConfigureAwait(false);
             if (data is null || data.Length == 0) return null;
             await File.WriteAllBytesAsync(Path.Combine(segmentDirectory, $"{i}.{extension}"), data, ct).ConfigureAwait(false);
             total += data.Length;
+            finishedUnits++;
+            onProgress((double)finishedUnits / units);
         }
         var playlist = new StringBuilder()
             .AppendLine("#EXTM3U")
@@ -390,6 +417,7 @@ internal static class VideoDownloadService
         playlist.AppendLine("#EXT-X-ENDLIST");
         var body = playlist.ToString();
         await File.WriteAllTextAsync(playlistPath, body, ct).ConfigureAwait(false);
+        onProgress(1.0);
         return total + body.Length;
     }
 
@@ -427,7 +455,7 @@ internal static class VideoDownloadService
             cmd.CommandText = "SELECT dir, json FROM download_tasks WHERE uid=$uid;";
             cmd.Parameters.AddWithValue("$uid", uid);
             await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            if (!await reader.ReadAsync(ct).ConfigureAwait(false)) return (null, null);
+            if (!await reader.ReadAsync(ct).ConfigureAwait(false)) return (null!, null);
             return (reader.GetString(0), JsonNode.Parse(reader.GetString(1)) as JsonObject);
         }, ct).ConfigureAwait(false);
     }

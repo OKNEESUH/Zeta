@@ -2,7 +2,7 @@
 ; All paths and version metadata are injected via ISCC /D defines; no machine-local paths.
 
 #ifndef AppVersion
-#define AppVersion "0.0.5"
+#define AppVersion "0.0.6"
 #endif
 #ifndef AppArch
   #define AppArch "x64"
