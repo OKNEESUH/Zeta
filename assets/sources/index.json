@@ -135,7 +135,7 @@
                     {
                         "key":  "pixibb",
                         "name":  "PixiBB",
-                        "version":  "0.0.8",
+                        "version":  "0.0.10",
                         "type":  "comic",
                         "category":  "gallery",
                         "file":  "pixibb.js",
@@ -145,7 +145,7 @@
                     {
                         "key":  "xiuren",
                         "name":  "秀人网",
-                        "version":  "0.0.10",
+                        "version":  "0.0.12",
                         "type":  "comic",
                         "category":  "gallery",
                         "file":  "xiuren.js",
@@ -165,7 +165,7 @@
                     {
                         "key":  "cosplaytele",
                         "name":  "CosplayTele",
-                        "version":  "0.0.8",
+                        "version":  "0.0.10",
                         "type":  "comic",
                         "category":  "gallery",
                         "file":  "cosplaytele.js",
@@ -175,7 +175,7 @@
                     {
                         "key":  "nudecosplay",
                         "name":  "NudeCosplay",
-                        "version":  "0.0.8",
+                        "version":  "0.0.10",
                         "type":  "comic",
                         "category":  "gallery",
                         "file":  "nudecosplay.js",
@@ -285,7 +285,7 @@
                     {
                         "key":  "rule34video",
                         "name":  "Rule34Video",
-                        "version":  "0.0.12",
+                        "version":  "0.0.13",
                         "type":  "video",
                         "category":  "anime",
                         "file":  "rule34video.js",
@@ -365,7 +365,7 @@
                     {
                         "key":  "xvideos",
                         "name":  "XVideos",
-                        "version":  "0.0.14",
+                        "version":  "0.0.15",
                         "type":  "video",
                         "category":  "adult",
                         "file":  "xvideos.js",
@@ -485,7 +485,7 @@
                     {
                         "key":  "shorties",
                         "name":  "Pornhub Shorties",
-                        "version":  "0.0.10",
+                        "version":  "0.0.11",
                         "type":  "video",
                         "category":  "shortvideo",
                         "file":  "shorties.js",
@@ -495,7 +495,7 @@
                     {
                         "key":  "swag_shortvideo",
                         "name":  "SWAG 短视频",
-                        "version":  "0.0.7",
+                        "version":  "0.0.8",
                         "type":  "video",
                         "category":  "shortvideo",
                         "file":  "swag_shortvideo.js",
@@ -515,7 +515,7 @@
                     {
                         "key":  "redgifs",
                         "name":  "RedGifs",
-                        "version":  "0.0.6",
+                        "version":  "0.0.7",
                         "type":  "video",
                         "category":  "shortvideo",
                         "file":  "redgifs.js",
@@ -595,7 +595,7 @@
                     {
                         "key":  "camwhoresbay_recording",
                         "name":  "CamwhoresBay 亚洲录播",
-                        "version":  "0.0.6",
+                        "version":  "0.0.7",
                         "type":  "video",
                         "category":  "recording",
                         "file":  "camwhoresbay_recording.js",
@@ -605,7 +605,7 @@
                     {
                         "key":  "stripchat_asia",
                         "name":  "Stripchat 亚洲直播",
-                        "version":  "0.0.8",
+                        "version":  "0.0.9",
                         "type":  "video",
                         "category":  "live",
                         "file":  "stripchat_asia.js",
@@ -615,7 +615,7 @@
                     {
                         "key":  "cam4",
                         "name":  "CAM4",
-                        "version":  "0.0.10",
+                        "version":  "0.0.11",
                         "type":  "video",
                         "category":  "live",
                         "file":  "cam4.js",
@@ -635,7 +635,7 @@
                     {
                         "key":  "xlovecam",
                         "name":  "XloveCam",
-                        "version":  "0.0.9",
+                        "version":  "0.0.10",
                         "type":  "video",
                         "category":  "live",
                         "file":  "xlovecam.js",
@@ -645,7 +645,7 @@
                     {
                         "key":  "sinparty",
                         "name":  "SinParty",
-                        "version":  "0.0.7",
+                        "version":  "0.0.8",
                         "type":  "video",
                         "category":  "live",
                         "file":  "sinparty.js",

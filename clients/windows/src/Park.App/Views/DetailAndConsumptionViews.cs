@@ -311,28 +311,39 @@ public static class WorkDetailAndReadersViews
                         });
                     }
 
-                    if (detail.Item.Authors.Count > 0 && !detail.TagGroups.SelectMany(group => group.Tags)
-                        .Any(tag => detail.Item.Authors.Contains(tag.Name)))
+                    // 署名信息：无论插件有没有提供作者/上传者/角色，都在所有分区与子分区的详情页固定显示。
+                    // 缺失时明确写“原站未标注”，而不是让用户误以为标签区里根本没有这些信息。
+                    var creditPanel = new StackPanel { Spacing = 8 };
+                    creditPanel.Children.Add(new TextBlock
                     {
-                        var authorSearch = detail.Item.RawJson["authorSearch"] as System.Text.Json.Nodes.JsonObject;
-                        foreach (var author in detail.Item.Authors)
-                        {
-                            var authorButton = ParkKit.TonalButton(author);
-                            var status = new TextBlock { Visibility = Visibility.Collapsed, TextWrapping = TextWrapping.Wrap };
-                            DetailTagMenu.Attach(authorButton,status,detail.Item.Source,new TagEntry(author,
-                                authorSearch?["keyword"]?.ToString() ?? author, Filters:authorSearch?["filters"] as System.Text.Json.Nodes.JsonObject),
-                                "",null,detail.CanSubscribe);
-                            if (authorSearch?["url"]?.ToString() is { Length: > 0 } address)
-                                rightCol.Children.Add(ContentLink(address, author, authorButton, status));
-                            else
-                            {
-                                authorButton.Click += (_, _) => callbacks.SearchTagInSource?.Invoke(detail.Item.Source,
-                                    authorSearch?["keyword"]?.ToString() ?? author, authorSearch?["filters"] as System.Text.Json.Nodes.JsonObject);
-                                rightCol.Children.Add(authorButton);
-                                rightCol.Children.Add(status);
-                            }
-                        }
-                    }
+                        Text = L.Tr("署名信息"),
+                        FontFamily = ParkTheme.SansFont,
+                        FontSize = 16,
+                        FontWeight = FontWeights.SemiBold,
+                        Foreground = c.OnSurface,
+                    });
+                    var authorSearch = detail.Item.RawJson["authorSearch"] as System.Text.Json.Nodes.JsonObject;
+                    AddCreditRow(creditPanel, L.Tr("作者"), detail.Item.Authors, author =>
+                    {
+                        var authorButton = ParkKit.TonalButton(author);
+                        var status = new TextBlock { Visibility = Visibility.Collapsed, TextWrapping = TextWrapping.Wrap };
+                        DetailTagMenu.Attach(authorButton, status, detail.Item.Source, new TagEntry(author,
+                            authorSearch?["keyword"]?.ToString() ?? author,
+                            Filters: authorSearch?["filters"] as System.Text.Json.Nodes.JsonObject),
+                            "", null, detail.CanSubscribe);
+                        if (authorSearch?["url"]?.ToString() is { Length: > 0 } address)
+                            return [ContentLink(address, author, authorButton, status)];
+                        authorButton.Click += (_, _) => callbacks.SearchTagInSource?.Invoke(detail.Item.Source,
+                            authorSearch?["keyword"]?.ToString() ?? author, authorSearch?["filters"] as System.Text.Json.Nodes.JsonObject);
+                        return [authorButton, status];
+                    });
+                    IReadOnlyList<string> uploaders = string.IsNullOrWhiteSpace(detail.Item.Uploader)
+                        ? Array.Empty<string>() : new[] { detail.Item.Uploader! };
+                    AddCreditRow(creditPanel, L.Tr("上传者"), uploaders);
+                    AddCreditRow(creditPanel, L.Tr("角色"), detail.Item.Characters);
+                    if (detail.Item.Franchise.Count > 0)
+                        AddCreditRow(creditPanel, L.Tr("作品系列"), detail.Item.Franchise);
+                    rightCol.Children.Add(creditPanel);
 
                     var tagUpdates = new List<Action<Dictionary<(string,string),string>>>();
                     // Namespaced ActionTags
@@ -1650,9 +1661,19 @@ public static class WorkDetailAndReadersViews
         };
         rootGrid.Children.Add(leftScroll);
 
-        // 播放页下方：标签（点击即按该标签筛选）与相关推荐
+        // 播放页下方：署名信息、标签（点击即按该标签筛选）与相关推荐
         var callbacks = hostWindow.CreateCallbacks();
         var sourceRecord = AppHost.Instance.Sources.GetSource(detail.Item.Source);
+        var playerCredits = new StackPanel { Spacing = 8 };
+        playerCredits.Children.Add(ParkKit.SerifHeader(L.Tr("署名信息"), 20));
+        AddCreditRow(playerCredits, L.Tr("作者"), detail.Item.Authors);
+        IReadOnlyList<string> playerUploaders = string.IsNullOrWhiteSpace(detail.Item.Uploader)
+            ? Array.Empty<string>() : new[] { detail.Item.Uploader! };
+        AddCreditRow(playerCredits, L.Tr("上传者"), playerUploaders);
+        AddCreditRow(playerCredits, L.Tr("角色"), detail.Item.Characters);
+        if (detail.Item.Franchise.Count > 0)
+            AddCreditRow(playerCredits, L.Tr("作品系列"), detail.Item.Franchise);
+        leftStack.Children.Add(playerCredits);
         if (detail.TagGroups.Count > 0)
         {
             var tagsPanel = new StackPanel { Spacing = 6 };
@@ -2064,5 +2085,64 @@ public static class WorkDetailAndReadersViews
             queued++;
         }
         return queued;
+    }
+
+    /// <summary>
+    /// 详情页与播放页共用的署名行：固定显示标签；数据缺失时使用明确的“原站未标注”，
+    /// 不猜测、不把标签冒充作者，也不隐藏整行。
+    /// </summary>
+    private static void AddCreditRow(StackPanel panel, string label, IReadOnlyList<string> names,
+        Func<string, IEnumerable<FrameworkElement>>? build = null)
+    {
+        var c = ParkTheme.Current;
+        var row = new Grid { ColumnSpacing = 12 };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(96) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.Children.Add(new TextBlock
+        {
+            Text = label,
+            FontFamily = ParkTheme.SansFont,
+            FontSize = 13,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = c.OnSurfaceVariant,
+            VerticalAlignment = VerticalAlignment.Top,
+        });
+        var content = new StackPanel { Spacing = 6 };
+        var cleaned = names.Select(name => name?.Trim() ?? string.Empty)
+            .Where(name => name.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (cleaned.Count == 0)
+        {
+            content.Children.Add(new TextBlock
+            {
+                Text = L.Tr("原站未标注"),
+                FontFamily = ParkTheme.SansFont,
+                FontSize = 13,
+                Foreground = c.OnSurfaceVariant,
+                TextWrapping = TextWrapping.Wrap,
+            });
+        }
+        else if (build is not null)
+        {
+            foreach (var name in cleaned)
+                foreach (var element in build(name))
+                    content.Children.Add(element);
+        }
+        else
+        {
+            content.Children.Add(new TextBlock
+            {
+                Text = string.Join(" · ", cleaned),
+                FontFamily = ParkTheme.SansFont,
+                FontSize = 13.5,
+                Foreground = c.OnSurface,
+                TextWrapping = TextWrapping.Wrap,
+                IsTextSelectionEnabled = true,
+            });
+        }
+        Grid.SetColumn(content, 1);
+        row.Children.Add(content);
+        panel.Children.Add(row);
     }
 }

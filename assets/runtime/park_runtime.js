@@ -598,6 +598,121 @@
   // ── Registry ────────────────────────────────────────────
 
   const sources = {};
+  // Public authorship metadata can be present on list cards but omitted by a
+  // plugin's detail parser. Keep only credit fields already returned by the
+  // source, so detail pages can fill those gaps without extra requests.
+  const creditMemory = new Map();
+
+  function uniqueCreditNames(values) {
+    const seen = new Set(), out = [];
+    for (const value of values) {
+      const name = String(value == null ? '' : value).trim();
+      if (!name) continue;
+      const key = name.toLocaleLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(name);
+    }
+    return out;
+  }
+
+  function creditName(value) {
+    if (value == null) return '';
+    if (typeof value === 'string' || typeof value === 'number') return String(value).trim();
+    if (typeof value !== 'object' || Array.isArray(value)) return '';
+    for (const key of ['name', 'display_name', 'displayName', 'username', 'user_name', 'login', 'nickname', 'title', 'label', 'slug', 'id']) {
+      const field = value[key];
+      if ((typeof field === 'string' || typeof field === 'number') && String(field).trim()) return String(field).trim();
+    }
+    return '';
+  }
+
+  function creditNames(value) {
+    if (value == null) return [];
+    return uniqueCreditNames((Array.isArray(value) ? value : [value])
+      .map(creditName).flatMap(name => name.split(/\r?\n/)));
+  }
+
+  function creditFromTagGroups(tags) {
+    const out = {authors: [], characters: [], franchise: []};
+    if (!Array.isArray(tags)) return out;
+    for (const group of tags) {
+      if (!group || typeof group !== 'object' || !Array.isArray(group.tags)) continue;
+      const namespace = String(group.namespace || '').trim().toLowerCase();
+      const label = String(group.label || '').trim().toLowerCase();
+      const names = group.tags.map(tag => typeof tag === 'string' ? tag : creditName(tag));
+      if (/^(?:artist|artists|author|authors|creator|creators|model|models|cosplayer|cosplayers|performer|performers|actor|actors|actress|actresses|voice[ _-]?actor|voice[ _-]?actors|writer|illustrator|circle)$/.test(namespace) ||
+          /^(?:作者|画师|繪師|绘师|作家|模特|模特儿|coser|创作者|演员|出演|声优|配音|歌手|社团|同人社团|artist|author|creator|model|cosplayer|performer|actor|actress|voice actor|circle)$/.test(label)) {
+        out.authors.push(...names);
+      } else if (/^(?:character|characters|role|roles)$/.test(namespace) || /^(?:角色|人物|登场角色|character|characters)$/.test(label)) {
+        out.characters.push(...names);
+      } else if (/^(?:franchise|series|work|works|source)$/.test(namespace) || /^(?:作品|原作|系列|出处|franchise|series|work)$/.test(label)) {
+        out.franchise.push(...names);
+      }
+    }
+    return out;
+  }
+
+  function normalizeCreditData(raw) {
+    const authors = [], characters = [], franchise = [];
+    const add = (target, value) => target.push(...creditNames(value));
+    for (const key of ['authors', 'author', 'creators', 'creator', 'artists', 'artist', 'models', 'model', 'performers', 'performer', 'actors', 'actress', 'actresses', 'cosplayers', 'cosplayer', 'cast', 'channel']) {
+      add(authors, raw[key]);
+    }
+    for (const key of ['characters', 'character', 'roles']) add(characters, raw[key]);
+    for (const key of ['franchise', 'franchises', 'appearIn', 'appear_in', 'sourceWorks']) add(franchise, raw[key]);
+    const grouped = creditFromTagGroups(raw.tags);
+    authors.push(...grouped.authors); characters.push(...grouped.characters); franchise.push(...grouped.franchise);
+    let uploader = '';
+    for (const key of ['uploader', 'uploadedBy', 'uploaded_by', 'submitter', 'postedBy', 'posted_by', 'publisher']) {
+      uploader = creditName(raw[key]);
+      if (uploader) break;
+    }
+    return {authors: uniqueCreditNames(authors), characters: uniqueCreditNames(characters), franchise: uniqueCreditNames(franchise), uploader};
+  }
+
+  function rememberWorkCredit(entry, item) {
+    if (!item || typeof item !== 'object' || Array.isArray(item) || item.id == null || typeof item.title !== 'string') return;
+    const id = String(item.id);
+    if (!id) return;
+    const credit = normalizeCreditData(item);
+    if (!credit.authors.length && !credit.characters.length && !credit.franchise.length && !credit.uploader) return;
+    const key = entry.def.key;
+    let cache = creditMemory.get(key);
+    if (!cache) { cache = new Map(); creditMemory.set(key, cache); }
+    const old = cache.get(id) || {};
+    cache.set(id, {
+      authors: uniqueCreditNames([...(credit.authors || []), ...(old.authors || [])]),
+      characters: uniqueCreditNames([...(credit.characters || []), ...(old.characters || [])]),
+      franchise: uniqueCreditNames([...(credit.franchise || []), ...(old.franchise || [])]),
+      uploader: credit.uploader || old.uploader || '',
+    });
+    while (cache.size > 400) cache.delete(cache.keys().next().value);
+  }
+
+  function rememberInvokeCredit(entry, value) {
+    if (!value || typeof value !== 'object') return;
+    if (Array.isArray(value)) { for (const item of value) rememberInvokeCredit(entry, item); return; }
+    for (const key of ['items', 'results', 'sections']) {
+      if (Array.isArray(value[key])) rememberInvokeCredit(entry, value[key]);
+    }
+    rememberWorkCredit(entry, value);
+  }
+
+  function enrichDetailCredit(entry, value, args) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+    const credit = normalizeCreditData(value);
+    const rawId = value.id != null ? value.id : args && args[0];
+    const cached = rawId != null && rawId !== '' ? (creditMemory.get(entry.def.key) || new Map()).get(String(rawId)) : null;
+    const authors = uniqueCreditNames([...credit.authors, ...(cached && cached.authors || [])]);
+    const characters = uniqueCreditNames([...credit.characters, ...(cached && cached.characters || [])]);
+    const franchise = uniqueCreditNames([...credit.franchise, ...(cached && cached.franchise || [])]);
+    value.authors = authors;
+    if (credit.uploader || cached && cached.uploader) value.uploader = credit.uploader || cached.uploader;
+    if (characters.length) value.characters = characters;
+    if (franchise.length) value.franchise = franchise;
+    return value;
+  }
 
   function createStore(source, initial) {
     const data = Object.assign({}, initial || {});
@@ -1356,7 +1471,13 @@
           get: (def, property, receiver) => property === 'http' ? http : property === 'chatHttp' ? chatHttp : Reflect.get(def, property, receiver),
           set: (def, property, value) => Reflect.set(def, property, value),
         });
-        const value = await target.apply(receiver, args || []);
+        let value = await target.apply(receiver, args || []);
+        if (path === 'detail') {
+          value = enrichDetailCredit(entry, value, args);
+          rememberInvokeCredit(entry, value);
+        } else {
+          rememberInvokeCredit(entry, value);
+        }
         if (path === 'metadataDetail' && value && typeof value.description === 'string') {
           const description = html.unescape(value.description);
           if (/<(?:br|p|div|section|article|ul|li|script|style)\b/i.test(description)) {

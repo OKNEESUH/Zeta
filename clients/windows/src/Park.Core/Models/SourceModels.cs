@@ -350,6 +350,8 @@ public sealed record WorkItem(
     JsonObject RawJson)
 {
     public string Uid => $"{Source}:{Id}";
+    public IReadOnlyList<string> Characters { get; init; } = [];
+    public IReadOnlyList<string> Franchise { get; init; } = [];
 
     public static WorkItem FromJson(string sourceKey, JsonObject obj, string fallbackMediaKind = "comic")
     {
@@ -371,7 +373,8 @@ public sealed record WorkItem(
         var uploaded = obj["uploaded"]?.GetValue<string>() ?? string.Empty;
         var mediaKind = obj["mediaKind"]?.GetValue<string>() ?? fallbackMediaKind;
         var workCode = obj["workCode"]?.GetValue<string>();
-        var uploader = obj["uploader"]?.GetValue<string>();
+        var uploader = ReadCreditNames(obj,
+            ["uploader", "uploadedBy", "uploaded_by", "submitter", "postedBy", "posted_by", "publisher"]).FirstOrDefault();
 
         var tags = new List<string>();
         if (obj["tags"] is JsonArray tArr)
@@ -385,15 +388,16 @@ public sealed record WorkItem(
             }
         }
 
-        var authors = new List<string>();
-        if (obj["authors"] is JsonArray aArr)
-        {
-            foreach (var a in aArr)
-            {
-                if (a is JsonValue av2 && av2.TryGetValue<string>(out var as2) && !string.IsNullOrWhiteSpace(as2))
-                    authors.Add(as2);
-            }
-        }
+        // Sources disagree on the credit shape: some return `authors: [...]`, others a single
+        // `author`/`creator`/`model` string, a `{ name, url }` object, or actor lists. Normalize all
+        // of them once here so every section, sub-section, detail page and player shows the same credit.
+        var authors = ReadCreditNames(obj,
+            ["authors", "author", "creators", "creator", "artists", "artist", "models", "model",
+             "performers", "performer", "actors", "actress", "actresses", "cosplayers", "cosplayer",
+             "cast", "channel"]);
+        var characters = ReadCreditNames(obj, ["characters", "character", "roles", "role"]);
+        var franchise = ReadCreditNames(obj,
+            ["franchise", "franchises", "series", "original", "parody", "sourceWorks", "appearIn", "appear_in"]);
 
         var clone = (JsonObject)obj.DeepClone();
         clone["source"] = sourceKey;
@@ -401,7 +405,46 @@ public sealed record WorkItem(
         return new WorkItem(
             sourceKey, id, title, subtitle, cover, blurred, aspect, pages, rating, likes, views,
             language, category, badge, badgeColor, duration, uploaded, mediaKind, workCode,
-            tags, authors, uploader, clone);
+            tags, authors, uploader, clone) { Characters = characters, Franchise = franchise };
+    }
+
+    private static List<string> ReadCreditNames(JsonObject obj, string[] keys)
+    {
+        var names = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        void Add(JsonNode? node, int depth = 0)
+        {
+            if (node is null || depth > 3) return;
+            if (node is JsonArray array)
+            {
+                foreach (var item in array) Add(item, depth + 1);
+                return;
+            }
+            if (node is JsonObject person)
+            {
+                foreach (var key in new[] { "name", "displayName", "display_name", "username", "nickname", "title", "label" })
+                {
+                    if (person[key] is JsonValue inner && inner.TryGetValue<string>(out var personName))
+                    {
+                        Add(personName, depth + 1);
+                        break;
+                    }
+                }
+                return;
+            }
+            if (node is JsonValue value && value.TryGetValue<string>(out var text))
+            {
+                var name = text.Trim();
+                if (name.Length > 0 && seen.Add(name)) names.Add(name);
+            }
+        }
+        foreach (var key in keys)
+        {
+            if (!obj.TryGetPropertyValue(key, out var node)) continue;
+            // `series`/`original` may be single strings or arrays; skip empty placeholders.
+            Add(node);
+        }
+        return names;
     }
 }
 

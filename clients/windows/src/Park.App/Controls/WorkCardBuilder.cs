@@ -7,6 +7,7 @@ using Microsoft.UI.Input;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
@@ -44,6 +45,59 @@ public static class WorkCardBuilder
         var day = int.Parse(match.Groups[3].Value, CultureInfo.InvariantCulture);
         if (month is < 1 or > 12 || day is < 1 or > 31) return value;
         return $"{match.Groups[1].Value}-{month:00}-{day:00}";
+    }
+
+    // Every poster/list entry names its credits explicitly: a bare value such as
+    // "Byoru" does not tell the user whether it is the author, uploader or character.
+    private static List<(string Label, string Value)> CreditRows(WorkItem item)
+    {
+        static List<string> Clean(IEnumerable<string>? names)
+        {
+            var result = new List<string>();
+            if (names is null) return result;
+            foreach (var name in names)
+            {
+                var trimmed = name?.Trim();
+                if (string.IsNullOrEmpty(trimmed)) continue;
+                if (result.Contains(trimmed, StringComparer.OrdinalIgnoreCase)) continue;
+                result.Add(trimmed);
+            }
+            return result;
+        }
+
+        var rows = new List<(string Label, string Value)>();
+        var authors = Clean(item.Authors);
+        var uploader = string.IsNullOrWhiteSpace(item.Uploader) ? null : item.Uploader.Trim();
+        if (authors.Count > 0) rows.Add((L.Tr("作者"), string.Join("、", authors)));
+        if (uploader is not null && !authors.Contains(uploader, StringComparer.OrdinalIgnoreCase))
+            rows.Add((L.Tr("上传者"), uploader));
+        var characters = Clean(item.Characters);
+        if (characters.Count > 0) rows.Add((L.Tr("角色"), string.Join("、", characters)));
+        var franchise = Clean(item.Franchise);
+        if (franchise.Count > 0) rows.Add((L.Tr("作品系列"), string.Join("、", franchise)));
+        // Never leave the user guessing whether a missing name was simply hidden.
+        if (authors.Count == 0 && uploader is null) rows.Add((L.Tr("作者"), L.Tr("原站未标注")));
+        return rows;
+    }
+
+    private static TextBlock CreditLine((string Label, string Value) row, double fontSize)
+    {
+        var c = ParkTheme.Current;
+        var line = new TextBlock
+        {
+            FontFamily = ParkTheme.SansFont,
+            FontSize = fontSize,
+            Foreground = c.OnSurfaceVariant,
+            TextWrapping = TextWrapping.Wrap,
+        };
+        line.Inlines.Add(new Run
+        {
+            Text = $"{row.Label}: ",
+            FontWeight = FontWeights.SemiBold,
+            Foreground = c.OnSurface,
+        });
+        line.Inlines.Add(new Run { Text = row.Value });
+        return line;
     }
 
     public static FrameworkElement CreateCard(WorkItem item, WorkNavigationCallbacks callbacks, double width = 186,
@@ -118,7 +172,7 @@ public static class WorkCardBuilder
         var rootStack = new StackPanel { Width = width, Spacing = 6 };
         rootStack.Children.Add(coverHost);
 
-        // Live cards only show cover per DESIGN.md
+        // Live cards stay compact, but still disclose who is publishing the stream.
         TextBlock? title = null;
         if (!isLive)
         {
@@ -134,7 +188,13 @@ public static class WorkCardBuilder
                 TextWrapping = TextWrapping.Wrap,
             };
             rootStack.Children.Add(title);
+        }
 
+        foreach (var row in CreditRows(item))
+            rootStack.Children.Add(CreditLine(row, 11.5));
+
+        if (!isLive)
+        {
             var metaParts = new List<string>();
             if (showSource) metaParts.Add(srcManifest?.Name ?? item.Source);
             if (!string.IsNullOrEmpty(shelfStatus)) metaParts.Add(shelfStatus);
@@ -237,7 +297,7 @@ public static class WorkCardBuilder
         if (showSource) meta.Add(srcManifest?.Name ?? item.Source);
         if (!string.IsNullOrEmpty(shelfStatus)) meta.Add(shelfStatus);
         if (!string.IsNullOrEmpty(item.Language)) meta.Add(item.Language);
-        if (item.Authors.Count > 0) meta.Add(string.Join(", ", item.Authors));
+        foreach (var row in CreditRows(item)) meta.Add($"{row.Label}: {row.Value}");
         if (item.Pages is > 0) meta.Add(L.Tr("{count} 页", new Dictionary<string, object?> { ["count"] = item.Pages }));
         if (!string.IsNullOrEmpty(item.Duration)) meta.Add(item.Duration);
         if (item.Rating is > 0) meta.Add(L.Tr("评分 {rating}", new Dictionary<string, object?> { ["rating"] = $"{item.Rating:F1}" }));

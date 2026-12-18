@@ -9,7 +9,7 @@ Park.register({
     "ru": {"竖屏短视频推荐，上下滑动连续播放": "Рекомендации вертикальных видео с непрерывным просмотром свайпами", "请刷新短视频列表": "Обновите ленту коротких видео"},
     "ar": {"竖屏短视频推荐，上下滑动连续播放": "اقتراحات مقاطع عمودية مع تشغيل متواصل بالسحب لأعلى وأسفل", "请刷新短视频列表": "حدّث قائمة المقاطع القصيرة"},
   },
-  key: 'shorties', name: 'Pornhub Shorties', version: '0.0.10', minAppVersion: '0.13.6', type: 'video', category: 'shortvideo',
+  key: 'shorties', name: 'Pornhub Shorties', version: '0.0.11', minAppVersion: '0.13.6', type: 'video', category: 'shortvideo',
   color: '#FF9900', description: '竖屏短视频推荐，上下滑动连续播放', language: 'en',
   homepage: 'https://www.pornhub.com/shorties', domains: ['pornhub.com'],
   network: {mode: 'auto', origin: 'https://www.pornhub.com', vpnHint: true},
@@ -54,8 +54,10 @@ Park.register({
     if (!v || !/^[a-z0-9]{5,64}$/.test(v.vkey || '') || !v.videoTitle) return null;
     const cover = [v.largePreviewUrl, v.imageUrl].find(u => typeof u === 'string' && /^https:\/\//.test(u) && !/blank\.gif/.test(u));
     if (!cover) return null;
-    return {id: v.vkey, title: v.videoTitle, cover, coverAspect: 9/16,
-      url: this.BASE + '/shorties/' + v.vkey, likes: Number(v.likeNumber) || null, subtitle: v.name || ''};
+        const creator = [v.userName, v.username, v.name].find(x => typeof x === 'string' && x.trim()) || '';
+        return {id: v.vkey, title: v.videoTitle, cover, coverAspect: 9/16,
+            url: this.BASE + '/shorties/' + v.vkey, likes: Number(v.likeNumber) || null, subtitle: v.name || '',
+            ...(creator ? {authors: [creator.trim()], uploader: creator.trim()} : {})};
   },
   cursor(seed, offset, session, batch) {
     if (!Number.isSafeInteger(seed) || seed < 0 || !Number.isSafeInteger(offset) || offset < 0

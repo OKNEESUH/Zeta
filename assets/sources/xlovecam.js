@@ -78,7 +78,7 @@ Park.register({
     "直播分页参数无效": "معلمات صفحات البث غير صالحة"
   }
 },
-  key: 'xlovecam', name: 'XloveCam', version: '0.0.9', minAppVersion: '0.13.6', type: 'video', category: 'live', language: 'en',
+  key: 'xlovecam', name: 'XloveCam', version: '0.0.10', minAppVersion: '0.13.6', type: 'video', category: 'live', language: 'en',
   chat: {domains: ['spg1-eu-nl.wlresources.com']},
   color: '#990000', description: '公开直播间', homepage: 'https://www.xlovecam.com/en/', domains: ['xlovecam.com'],
   network: {mode: 'native', origin: 'https://www.xlovecam.com', vpnHint: true},
@@ -98,7 +98,7 @@ Park.register({
     return [{value: '', label: '全部'}, ...(group?.itemList || []).filter(x => /^\/en\/models\/[a-z0-9-]+\/$/.test(x.uri)).map(x => ({value: x.uri, label: x.title}))];
   },
   parse(html) { const m = String(html).match(/<script[^>]+id=["']app-data["'][^>]*>([\s\S]*?)<\/script>/i); if (!m) throw Park.error('PARSE', '直播数据无效'); try { return JSON.parse(m[1]); } catch (_) { throw Park.error('PARSE', '直播数据无效'); } },
-  item(x) { const id = String(x?.nickname || ''), cover = String(x?.profileImg || ''), hls = String(x?.hlsPlaylist || ''); if (!/^[A-Za-z0-9_-]{2,80}$/.test(id) || !cover || !hls || x.showType !== 1) return null; return {id, title: id, cover, coverAspect: 4/3, rating: Number(x.rating) || undefined, url: 'https://www.xlovecam.com/en/model/' + encodeURIComponent(id.toLowerCase()) + '/', mediaKind: 'video', chapters: null}; },
+        item(x) { const id = String(x?.nickname || ''), cover = String(x?.profileImg || ''), hls = String(x?.hlsPlaylist || ''); if (!/^[A-Za-z0-9_-]{1,80}$/.test(id) || !cover || !hls || x.showType !== 1) return null; return {id, title: id, cover, coverAspect: 4/3, rating: Number(x.rating) || undefined, url: 'https://www.xlovecam.com/en/model/' + encodeURIComponent(id.toLowerCase()) + '/', mediaKind: 'video', authors: [id], chapters: null}; },
   async page(path) { const r = await this.http.get('https://www.xlovecam.com' + path, {timeout: 30000}); if (!r.ok) throw Park.error('HTTP', '直播请求失败', {status: r.status}); return this.parse(r.body); },
   rows(data) { const rows = data?.online?.performerList?.performerList; if (!Array.isArray(rows)) throw Park.error('PARSE', '直播数据无效'); return rows.map(x => this.item(x)).filter(Boolean); },
   async feed(key, req = {}) {
@@ -126,7 +126,7 @@ Park.register({
     return {items: result.performerList.map(x => this.item(x)).filter(Boolean), page, hasNext, cursor: hasNext ? JSON.stringify({path, from: next.from, time: next.time, off: next.off ?? null}) : null};
   },
   performer(data, id) { const p = data?.chat?.performerInfo?.performer || data?.bioPageData?.performer; if (!p || String(p.nickname || '').toLowerCase() !== id.toLowerCase()) return null; const stream = p.liveStreamInfo || p.streamInfo || {}; return {nickname: p.nickname, profileImg: p.profileImg || stream.profileImg, hlsPlaylist: stream.hlsPlaylist || p.hlsPlaylistFree, rating: stream.rating, showType: stream.showType ?? p.showType, online: p.online ?? p.isOnline}; },
-  async detail(value) { const id = String(value || ''); if (!/^[A-Za-z0-9_-]{2,80}$/.test(id)) throw Park.error('NOT_FOUND', '直播间不存在'); const data = await this.page('/en/model/' + encodeURIComponent(id.toLowerCase()) + '/'); const x = this.performer(data, id); if (!x || x.showType !== 1 || !(x.online === 1 || x.online === true)) throw Park.error('NOT_FOUND', '直播间不存在或已下线'); const row = this.item(x) || {id, title: id, cover: String(x.profileImg || ''), url: 'https://www.xlovecam.com/en/model/' + encodeURIComponent(id.toLowerCase()) + '/', mediaKind: 'video', chapters: null}; return {...row, tags: [], description: ''}; },
+        async detail(value) { const id = String(value || ''); if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) throw Park.error('NOT_FOUND', '直播间不存在'); const data = await this.page('/en/model/' + encodeURIComponent(id.toLowerCase()) + '/'); const x = this.performer(data, id); if (!x || x.showType !== 1 || !(x.online === 1 || x.online === true)) throw Park.error('NOT_FOUND', '直播间不存在或已下线'); const row = this.item(x) || {id, title: id, cover: String(x.profileImg || ''), url: 'https://www.xlovecam.com/en/model/' + encodeURIComponent(id.toLowerCase()) + '/', mediaKind: 'video', authors: [id], chapters: null}; return {...row, tags: [], description: ''}; },
   async liveChat(value) {
     const id = String(value || '');
     if (!/^[A-Za-z0-9_-]{2,80}$/.test(id)) throw Park.error('NOT_FOUND', '直播间不存在');
@@ -168,4 +168,3 @@ Park.register({
   },
   async videos(value) { const id = String(value || ''); if (!/^[A-Za-z0-9_-]{2,80}$/.test(id)) throw Park.error('NOT_FOUND', '直播间不存在'); const data = await this.page('/en/model/' + encodeURIComponent(id.toLowerCase()) + '/'); const x = this.performer(data, id); const url = this.publicUrl(x?.hlsPlaylist, 'https://www.xlovecam.com')?.href; if (!url || x.showType !== 1 || !(x.online === 1 || x.online === true)) throw Park.error('UNSUPPORTED', '直播间暂无可用播放地址'); return [{url, format: 'hls', label: '直播', preferred: true, headers: {Referer: 'https://www.xlovecam.com/en/'}}]; },
 });
-

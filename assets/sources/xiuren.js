@@ -67,6 +67,95 @@
     return (post._embedded && post._embedded['wp:term'] || []).flat()
       .filter(t => t && t.taxonomy === taxonomy && Number.isInteger(t.id));
   }
+  function uniqueNames(values) {
+    const seen = new Set(), out = [];
+    for (const value of values) {
+      const name = text(value);
+      if (!name) continue;
+      const key = name.toLocaleLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(name);
+    }
+    return out;
+  }
+  function splitNames(value) {
+    return uniqueNames(String(value || '').split(/\s+(?:and|&)\s+|\s*[、,，;；&]\s*/i));
+  }
+  function uploader(post) {
+    const author = (post._embedded && post._embedded.author || [])[0];
+    return author && typeof author === 'object' ? text(author.name || author.slug || '') : '';
+  }
+  // Some galleries write credits as labelled lines inside the post body
+  // ("Cosplayer: …", "Character: …"). Read only explicit labels.
+  function bodyFields(post) {
+    const raw = post.content && post.content.rendered || '';
+    if (!raw || !/(?:Cosplayer|Character|Appear In|Photographer|Studio|Artist|Author|Creator)\s*[:：]/i.test(raw)) return {};
+    const doc = Park.html.parse(raw), found = {};
+    for (const el of doc.querySelectorAll('strong, b')) {
+      for (const line of Park.html.text(el).split(/\s*[\r\n]+\s*/)) {
+        const match = /^(Cosplayers?|Cosplayer\(s\)|Characters?|Model|Models|Actress|Actor|Artist|Author|Creator|Photographer|Studio|Appear In|Series|Original)\s*[:：]\s*(.+)$/i.exec(line.trim());
+        if (!match) continue;
+        const key = match[1].toLocaleLowerCase();
+        if (!found[key]) found[key] = [];
+        found[key].push(match[2]);
+      }
+    }
+    return found;
+  }
+  function creditDetails(post) {
+    const fields = bodyFields(post), authors = [], characters = [], franchise = [];
+    for (const [key, values] of Object.entries(fields)) {
+      if (/^(cosplayers?|cosplayer\(s\)|models?|actress|actor|artists?|authors?|creators?|photographers?|studios?)$/.test(key)) {
+        for (const value of values) authors.push(...splitNames(value));
+      } else if (/^characters?$/.test(key)) {
+        for (const value of values) characters.push(...splitNames(value));
+      } else if (/^(appear in|series|original)$/.test(key)) {
+        for (const value of values) franchise.push(...splitNames(value));
+      }
+    }
+    // Include explicit custom taxonomies (for example PixiBB's "model").
+    const taxonomies = new Set((post._embedded && post._embedded['wp:term'] || []).flat()
+      .map(t => t && t.taxonomy).filter(Boolean));
+    for (const taxonomy of taxonomies) {
+      if (['category', 'post_tag'].includes(taxonomy)) continue;
+      const values = terms(post, taxonomy).map(t => text(t.name));
+      if (/^(models?|authors?|artists?|creators?|cosplayers?|performers?|actors?|actress|actresses)$/i.test(taxonomy)) authors.push(...values);
+      else if (/^(characters?|roles?)$/i.test(taxonomy)) characters.push(...values);
+      else if (/^(series|franchises?|works?|anime|manga|games?|sources?)$/i.test(taxonomy)) franchise.push(...values);
+    }
+    const tags = terms(post, 'post_tag').map(t => text(t.name)).filter(Boolean);
+    const heading = title(post);
+    if (SITE.key === 'nudecosplay') {
+      // This site titles sets as "Model – Character / outfit". Only accept the
+      // model when its name is also an original site tag; characters must be
+      // kept tags that occur in the part after the dash (parenthetical series excluded).
+      const parts = heading.split(/\s+[–—-]\s+/);
+      if (parts.length >= 2) {
+        const head = parts[0].trim().toLocaleLowerCase();
+        const model = tags.find(tag => tag.toLocaleLowerCase() === head);
+        if (model) authors.push(model);
+        const suffix = parts.slice(1).join(' ').replace(/[（(][^()（）]*[）)]/g, ' ');
+        for (const tag of tags) {
+          if (tag === model || tag.length < 2) continue;
+          const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          if (new RegExp('(^|[^\\p{L}\\p{N}])' + escaped + '(?=$|[^\\p{L}\\p{N}])', 'iu').test(suffix)) characters.push(tag);
+        }
+      }
+    } else if (SITE.key === 'xiuren') {
+      // Portrait studio tags mix brands and models. A model is a tag named in
+      // the title after excluding the studio's own recurring brand tags.
+      const brand = new Set(['xiuren', 'xiuren extra', '秀人网', '秀人', 'xiumiu', 'xiumei']);
+      const lower = heading.toLocaleLowerCase();
+      for (const tag of tags) {
+        const key = tag.toLocaleLowerCase();
+        if (!brand.has(key) && key.length >= 2 && lower.includes(key)) authors.push(tag);
+      }
+    }
+    const by = uploader(post);
+    return {authors: uniqueNames(authors), characters: uniqueNames(characters), franchise: uniqueNames(franchise),
+      ...(by ? {uploader: by} : {})};
+  }
   function excludes(source) {
     return {categories: [...EXCLUDES.categories, ...(source.config.blockAI ? SITE.aiCategories : [])],
       tags: [...EXCLUDES.tags, ...(source.config.blockAI ? SITE.aiTags : [])]};
@@ -107,9 +196,13 @@
     if (!pages.length || !title(post)) return null;
     const size = imageAllowed(mediaUrl) ? media.media_details || {} : pages[0];
     const category = terms(post, 'category').map(t => text(t.name)).join(' · ');
+    const credit = creditDetails(post);
     return {id: String(post.id), title: title(post), cover, pages: pages.length, uploaded: post.date || '',
       category, ...(size.width > 0 && size.height > 0 ? {coverAspect: size.width / size.height} : {}),
-      tags: terms(post, 'post_tag').map(t => text(t.name))};
+      tags: terms(post, 'post_tag').map(t => text(t.name)), authors: credit.authors,
+      ...(credit.characters.length ? {characters: credit.characters} : {}),
+      ...(credit.franchise.length ? {franchise: credit.franchise} : {}),
+      ...(credit.uploader ? {uploader: credit.uploader} : {})};
   }
   function headersNumber(response, name) {
     const pair = Object.entries(response.headers || {}).find(([key]) => key.toLowerCase() === name);
@@ -133,7 +226,7 @@
     return params;
   }
   async function posts(source, params) {
-    const response = await source.http.get(SITE.api + '/posts', {params: {_embed: 'wp:term,wp:featuredmedia', ...params}});
+    const response = await source.http.get(SITE.api + '/posts', {params: {_embed: 'author,wp:term,wp:featuredmedia', ...params}});
     if (!response.ok) {
       let code;
       try { code = response.json().code; } catch (_) { /* Status remains authoritative. */ }
@@ -220,7 +313,7 @@
     }
     let post;
     if (/^[1-9]\d{0,14}$/.test(id)) {
-      post = await source.http.json(SITE.api + '/posts/' + id, {params: {_embed: 'wp:term,wp:featuredmedia'}});
+      post = await source.http.json(SITE.api + '/posts/' + id, {params: {_embed: 'author,wp:term,wp:featuredmedia'}});
     } else {
       const {data} = await posts(source, {slug: id, per_page: 1});
       post = data[0];
@@ -263,7 +356,7 @@
     "秀人网": "XiuRen"
   }
 },
-    key: SITE.key, name: SITE.name, version: '0.0.10', minAppVersion: '0.9.2', type: 'comic', category: 'gallery',
+    key: SITE.key, name: SITE.name, version: '0.0.12', minAppVersion: '0.9.2', type: 'comic', category: 'gallery',
     color: SITE.color, description: SITE.description, homepage: SITE.home, domains: [SITE.domain], language: SITE.language,
     network: {mode: 'auto', vpnHint: true}, imageHeaders: {Referer: SITE.home + '/'},
     linkPatterns: [SITE.domain.replace(/\./g, '\\.') + '/([^/?#]+)(?:/|[?#]|$)'], idPattern: '^[1-9]\\d{0,14}$',
@@ -324,10 +417,12 @@
     },
     async detail(id) {
       const post = await getPost(this, id), entry = item(post);
+      const credit = creditDetails(post);
       const groups = ['category', 'post_tag'].map(taxonomy => ({namespace: taxonomy === 'category' ? 'category' : 'tag',
         label: taxonomy === 'category' ? '分类' : '标签', tags: terms(post, taxonomy).map(term => ({name: text(term.name), keyword: '',
           filters: {[taxonomy === 'category' ? 'category' : 'tag']: String(term.id)}}))})).filter(g => g.tags.length);
-      return {...entry, url: hostAllowed(post.link) ? post.link : SITE.home, chapters: null, authors: [],
+      return {...entry, url: hostAllowed(post.link) ? post.link : SITE.home, chapters: null, authors: credit.authors,
+        characters: credit.characters, ...(credit.franchise.length ? {franchise: credit.franchise} : {}),
         thumbnails: images(post).map(page => page.url),
         description: text(post.excerpt && post.excerpt.rendered), tags: groups};
     },

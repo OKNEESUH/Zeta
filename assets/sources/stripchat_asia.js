@@ -8,7 +8,7 @@ Park.register({
     ru: {'Stripchat 亚洲直播': 'Stripchat Азиатские эфиры', '中国与亚洲公开直播间': 'Открытые эфиры из Китая и Азии', '未知直播列表': 'Неизвестная лента эфиров', '直播请求失败': 'Ошибка запроса эфира', '直播数据无效': 'Некорректные данные эфира', '直播间不存在': 'Эфир не найден', '直播间暂不可用': 'Эфир сейчас недоступен', '直播间编号无效': 'Неверный ID эфира'},
     ar: {'Stripchat 亚洲直播': 'Stripchat بث آسيوي', '中国与亚洲公开直播间': 'غرف بث عامة من الصين وآسيا', '未知直播列表': 'قائمة بث غير معروفة', '直播请求失败': 'فشل طلب البث', '直播数据无效': 'بيانات البث غير صالحة', '直播间不存在': 'غرفة البث غير موجودة', '直播间暂不可用': 'البث غير متاح حالياً', '直播间编号无效': 'معرّف البث غير صالح'}
   },
-  key: 'stripchat_asia', name: 'Stripchat 亚洲直播', version: '0.0.8', minAppVersion: '0.13.6', type: 'video', category: 'live',
+  key: 'stripchat_asia', name: 'Stripchat 亚洲直播', version: '0.0.9', minAppVersion: '0.13.6', type: 'video', category: 'live',
   color: '#ff4d7d', description: '中国与亚洲公开直播间', language: 'en', homepage: 'https://zh.stripchat.com/',
   domains: ['stripchat.com'], network: {mode: 'auto', origin: 'https://zh.stripchat.com', vpnHint: true},
   imageHeaders: {Referer: 'https://zh.stripchat.com/'},
@@ -47,7 +47,7 @@ Park.register({
   item(row, context = '') {
     const id=String(row?.id||''), cover=this.cover(row?.previewUrlThumbSmall||row?.previewUrlThumbBig||row?.avatarUrl);
     if(!/^[1-9]\d{5,11}$/.test(id)||!row?.username||row.status!=='public'||row.isLive!==true||!this.isAsian(row, context)) return null;
-    return {id,title:String(row.username),cover,coverAspect:16/9,url:this.BASE+'/'+encodeURIComponent(row.username),mediaKind:'video',views:Number(row.viewersCount)||undefined,chapters:null};
+        return {id,title:String(row.username),cover,coverAspect:16/9,url:this.BASE+'/'+encodeURIComponent(row.username),mediaKind:'video',views:Number(row.viewersCount)||undefined,authors:[String(row.username)],chapters:null};
   },
   async feed(key,req={}) {
     if(key!=='asia') throw Park.error('CONFIG','未知直播列表');
@@ -100,10 +100,11 @@ Park.register({
   async detail(value, preview) {
     const id = this.validId(value);
     if (preview?.id === id && preview.title && this.cachedRoom(id)) {
-      return {id,title:String(preview.title),cover:this.cover(preview.cover),coverAspect:16/9,url:this.BASE+'/'+encodeURIComponent(preview.title),description:'',authors:[],tags:[],chapters:null,mediaKind:'video'};
+        return {id,title:String(preview.title),cover:this.cover(preview.cover),coverAspect:16/9,url:this.BASE+'/'+encodeURIComponent(preview.title),description:'',authors:[String(preview.title)],tags:[],chapters:null,mediaKind:'video'};
     }
     const {user} = await this.room(value);
-    return {id,title:String(user.username||user.name||id),cover:this.cover(user.previewUrlThumbBig||user.previewUrlThumbSmall),coverAspect:16/9,url:this.BASE+'/'+encodeURIComponent(user.username||id),description:String(user.description||''),authors:[],tags:[],chapters:null,mediaKind:'video'};
+        const creator = String(user.username||user.name||id);
+        return {id,title:creator,cover:this.cover(user.previewUrlThumbBig||user.previewUrlThumbSmall),coverAspect:16/9,url:this.BASE+'/'+encodeURIComponent(user.username||id),description:String(user.description||''),authors:[creator],tags:[],chapters:null,mediaKind:'video'};
   },
   async liveChat(value) {
     // 聊天每次重新核对公开房间，不使用播放缓存代替当前权限。
