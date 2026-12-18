@@ -8,17 +8,23 @@ Park.register({
     ru: {"已购买": "Куплено", "分类累计排序（非周期榜）": "Накопительный рейтинг по жанру (без периода)", "月度女优榜": "Ежемесячный рейтинг актрис", "累计人气": "Популярность за всё время", "累计销量": "Продажи за всё время", "评价排序": "По оценкам"},
     ar: {"已购买": "تم الشراء", "分类累计排序（非周期榜）": "ترتيب تراكمي حسب النوع (غير دوري)", "月度女优榜": "ترتيب الممثلات الشهري", "累计人气": "الشعبية الإجمالية", "累计销量": "المبيعات الإجمالية", "评价排序": "حسب التقييم"},
   },
-  key: 'catalog-fanza', name: 'FANZA', version: '0.0.12', minAppVersion: '0.11.0',
+  key: 'catalog-fanza', name: 'FANZA', version: '0.0.13', minAppVersion: '0.11.0',
   type: 'video', category: 'jav', metadataOnly: true,
   description: '排行榜与作品资料', homepage: 'https://video.dmm.co.jp/',
   domains: ['dmm.co.jp'], network: { vpnHint: true },
   defaultFeed: 'AV',
   feeds: ['AV', 'AMATEUR', 'ANIME'].map(floor => ({key: floor,
     label: {AV: 'JAV', AMATEUR: '素人', ANIME: '里番'}[floor],
-    options: [{key: 'sort', label: '排序', default: 'SALES_RANK_SCORE', values: [
-      {value: 'SALES_RANK_SCORE', label: '热门'}, {value: 'RELEASE_DATE', label: '最新'},
-      {value: 'REVIEW_RANK_SCORE', label: '评分'},
-    ]}]})),
+    options: floor === 'ANIME'
+      // 动画作品不在 legacySearchPPV 的检索结果中，改由原站 PPV 排行接口提供列表。
+      ? [{key: 'period', label: '周期', default: 'weekly', values: [
+        {value: 'trending', label: '实时'}, {value: 'daily', label: '日榜'},
+        {value: 'weekly', label: '周榜'}, {value: 'monthly', label: '月榜'},
+      ]}]
+      : [{key: 'sort', label: '排序', default: 'SALES_RANK_SCORE', values: [
+        {value: 'SALES_RANK_SCORE', label: '热门'}, {value: 'RELEASE_DATE', label: '最新'},
+        {value: 'REVIEW_RANK_SCORE', label: '评分'},
+      ]}]})),
   searchFilters: [
     {key: 'floor', label: '分类', default: 'AV', values: [
       {value: 'AV', label: 'JAV'}, {value: 'AMATEUR', label: '素人'}, {value: 'ANIME', label: '里番'},
@@ -54,7 +60,10 @@ Park.register({
     });
     return {items, page, hasNext: rows.length === limit};
   },
-  async feed(key, req) { return this.browse(key, '', req); },
+  async feed(key, req) {
+    if (key === 'ANIME') return this.ranking('ANIME', {...req, options: {period: req.options?.period || 'weekly'}});
+    return this.browse(key, '', req);
+  },
   async search(req) { return this.browse(req.filters?.floor || 'AV', req.keyword, req); },
   rankings: [...['AV', 'AMATEUR', 'ANIME'].map((floor) => ({
     key: floor, label: { AV: 'JAV', AMATEUR: '素人', ANIME: '里番' }[floor],

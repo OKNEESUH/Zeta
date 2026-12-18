@@ -19,7 +19,7 @@ Park.register({
   },
   key: 'jm',
   name: '禁漫天堂',
-  version: '0.0.14', minAppVersion: '0.9.2',
+  version: '0.0.15', minAppVersion: '0.9.2',
   type: 'comic',
   category: 'doujin',
   color: '#F7841E',
@@ -571,7 +571,9 @@ Park.register({
   },
 
   async chapter(id, chapterId) {
-    const pid = String(chapterId || id).replace(/^jm/i, '');
+    // 单话作品没有章节列表，客户端会以 '_' 表示默认章节；此时章节号就是作品号。
+    const fallback = chapterId == null || chapterId === '' || chapterId === '_';
+    const pid = String(fallback ? id : chapterId).replace(/^jm/i, '');
     const d = await this.api('/chapter', { id: pid });
     const images = (d && d.images) || [];
     if (!images.length) throw Park.error('NOT_FOUND', '章节没有图片');

@@ -8,10 +8,9 @@ Park.register({
       "直播间需要原站认证或订阅": "直播間需要原站認證或訂閱",
       "直播间需要密码": "直播間需要密碼",
       "直播间暂无可用播放地址": "直播間暫無可用播放位址",
-      "韩国性感舞蹈与比基尼直播，按原站标签筛选": "韓國性感舞蹈與比基尼直播，依原站標籤篩選",
+      "韩国性感舞蹈直播，按原站标签筛选": "韓國性感舞蹈直播，依原站標籤篩選",
       "性感直播": "性感直播",
       "性感舞蹈": "性感舞蹈",
-      "比基尼": "比基尼",
       "直播内容不符合本站点范围": "直播內容不符合本站點範圍"
     },
     "ja": {
@@ -22,10 +21,9 @@ Park.register({
       "直播间需要原站认证或订阅": "この配信には元サイトでの認証または登録が必要です",
       "直播间需要密码": "この配信にはパスワードが必要です",
       "直播间暂无可用播放地址": "再生可能なライブ配信がありません",
-      "韩国性感舞蹈与比基尼直播，按原站标签筛选": "韓国のセクシーダンス・ビキニ配信。元サイトのタグで絞り込み",
+      "韩国性感舞蹈直播，按原站标签筛选": "韓国のセクシーダンス配信。元サイトのタグで絞り込み",
       "性感直播": "セクシー配信",
       "性感舞蹈": "セクシーダンス",
-      "比基尼": "ビキニ",
       "直播内容不符合本站点范围": "この配信はソースの対象外です"
     },
     "ko": {
@@ -36,10 +34,9 @@ Park.register({
       "直播间需要原站认证或订阅": "원본 사이트의 인증 또는 구독이 필요한 방송입니다",
       "直播间需要密码": "비밀번호가 필요한 방송입니다",
       "直播间暂无可用播放地址": "재생 가능한 라이브 방송이 없습니다",
-      "韩国性感舞蹈与比基尼直播，按原站标签筛选": "원본 태그로 선별한 한국 섹시 댄스·비키니 방송",
+      "韩国性感舞蹈直播，按原站标签筛选": "원본 태그로 선별한 한국 섹시 댄스 방송",
       "性感直播": "섹시 방송",
       "性感舞蹈": "섹시 댄스",
-      "比基尼": "비키니",
       "直播内容不符合本站点范围": "이 방송은 소스의 콘텐츠 범위에 맞지 않습니다"
     },
     "en": {
@@ -50,10 +47,9 @@ Park.register({
       "直播间需要原站认证或订阅": "This room requires verification or a subscription on the original site",
       "直播间需要密码": "This room requires a password",
       "直播间暂无可用播放地址": "No playable live stream is available",
-      "韩国性感舞蹈与比基尼直播，按原站标签筛选": "Korean sexy dance and bikini streams filtered by original tags",
+      "韩国性感舞蹈直播，按原站标签筛选": "Korean sexy dance streams filtered by original tags",
       "性感直播": "Sexy streams",
       "性感舞蹈": "Sexy dance",
-      "比基尼": "Bikini",
       "直播内容不符合本站点范围": "This stream is outside the source content scope"
     },
     "es": {
@@ -64,10 +60,9 @@ Park.register({
       "直播间需要原站认证或订阅": "Esta sala requiere verificación o suscripción en el sitio original",
       "直播间需要密码": "Esta sala requiere una contraseña",
       "直播间暂无可用播放地址": "No hay una emisión reproducible disponible",
-      "韩国性感舞蹈与比基尼直播，按原站标签筛选": "Directos coreanos de baile sexy y bikini filtrados por etiquetas originales",
+      "韩国性感舞蹈直播，按原站标签筛选": "Directos coreanos de baile sexy filtrados por etiquetas originales",
       "性感直播": "Directos sensuales",
       "性感舞蹈": "Baile sexy",
-      "比基尼": "Bikini",
       "直播内容不符合本站点范围": "Este directo queda fuera del contenido de la fuente"
     },
     "ru": {
@@ -78,10 +73,9 @@ Park.register({
       "直播间需要原站认证或订阅": "Для эфира нужна проверка или подписка на исходном сайте",
       "直播间需要密码": "Для эфира нужен пароль",
       "直播间暂无可用播放地址": "Нет доступного потока для воспроизведения",
-      "韩国性感舞蹈与比基尼直播，按原站标签筛选": "Корейские эфиры с соблазнительными танцами и бикини, отобранные по тегам",
+      "韩国性感舞蹈直播，按原站标签筛选": "Корейские эфиры с соблазнительными танцами, отобранные по тегам",
       "性感直播": "Соблазнительные эфиры",
       "性感舞蹈": "Соблазнительные танцы",
-      "比基尼": "Бикини",
       "直播内容不符合本站点范围": "Этот эфир не соответствует тематике источника"
     },
     "ar": {
@@ -92,15 +86,14 @@ Park.register({
       "直播间需要原站认证或订阅": "تتطلب هذه الغرفة التحقق أو الاشتراك في الموقع الأصلي",
       "直播间需要密码": "تتطلب هذه الغرفة كلمة مرور",
       "直播间暂无可用播放地址": "لا يوجد بث متاح للتشغيل",
-      "韩国性感舞蹈与比基尼直播，按原站标签筛选": "بث كوري للرقص المثير والبيكيني حسب وسوم الموقع الأصلية",
+      "韩国性感舞蹈直播，按原站标签筛选": "بث كوري للرقص المثير حسب وسوم الموقع الأصلية",
       "性感直播": "بث مثير",
       "性感舞蹈": "رقص مثير",
-      "比基尼": "بيكيني",
       "直播内容不符合本站点范围": "هذا البث خارج نطاق محتوى المصدر"
     }
   },
-  key: 'soop', name: 'SOOP', version: '0.0.7', minAppVersion: '0.9.2', type: 'video', category: 'live', language: 'ko',
-  color: '#0569FF', description: '韩国性感舞蹈与比基尼直播，按原站标签筛选',
+  key: 'soop', name: 'SOOP', version: '0.0.8', minAppVersion: '0.9.2', type: 'video', category: 'live', language: 'ko',
+  color: '#0569FF', description: '韩国性感舞蹈直播，按原站标签筛选',
   homepage: 'https://www.sooplive.co.kr/', domains: ['sooplive.co.kr', 'sooplive.com'],
   network: {mode: 'auto', origin: 'https://play.sooplive.co.kr', vpnHint: true},
   chat: {domains: ['*.sooplive.com:8041']},
@@ -111,7 +104,6 @@ Park.register({
   defaultFeed: 'sexy',
   feeds: [
     {key: 'sexy', label: '性感直播'}, {key: 'sexyDance', label: '性感舞蹈'},
-    {key: 'bikini', label: '比基尼'},
   ],
   BASE: 'https://live.sooplive.co.kr', PLAY: 'https://play.sooplive.co.kr/',
 
@@ -173,7 +165,7 @@ Park.register({
     return {items, page, hasNext};
   },
   async feed(key, req = {}) {
-    const queries = {sexy: '섹시', sexyDance: '섹시댄스', bikini: '비키니'};
+    const queries = {sexy: '섹시', sexyDance: '섹시댄스'};
     if (!Object.prototype.hasOwnProperty.call(queries, key)) throw Park.error('CONFIG', '未知直播列表');
     return this.search({...req, keyword: queries[key]});
   },

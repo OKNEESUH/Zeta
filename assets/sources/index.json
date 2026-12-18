@@ -195,7 +195,7 @@
                     {
                         "key":  "jm",
                         "name":  "禁漫天堂",
-                        "version":  "0.0.14",
+                        "version":  "0.0.15",
                         "type":  "comic",
                         "category":  "doujin",
                         "file":  "jm.js",
@@ -445,7 +445,7 @@
                     {
                         "key":  "soop_shortvideo",
                         "name":  "SOOP 短视频",
-                        "version":  "0.0.8",
+                        "version":  "0.0.9",
                         "type":  "video",
                         "category":  "shortvideo",
                         "file":  "soop_shortvideo.js",
@@ -545,7 +545,7 @@
                     {
                         "key":  "soop_recording",
                         "name":  "SOOP 录播",
-                        "version":  "0.0.8",
+                        "version":  "0.0.9",
                         "type":  "video",
                         "category":  "recording",
                         "file":  "soop_recording.js",
@@ -595,7 +595,7 @@
                     {
                         "key":  "soop",
                         "name":  "SOOP",
-                        "version":  "0.0.7",
+                        "version":  "0.0.8",
                         "type":  "video",
                         "category":  "live",
                         "file":  "soop.js",
@@ -895,7 +895,7 @@
                     {
                         "key":  "catalog-fanza",
                         "name":  "FANZA",
-                        "version":  "0.0.12",
+                        "version":  "0.0.13",
                         "type":  "video",
                         "category":  "jav",
                         "file":  "catalog-fanza.js",

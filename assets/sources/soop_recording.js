@@ -102,7 +102,7 @@ Park.register({
   "key": "soop_recording",
   "name": "SOOP 录播",
   "description": "韩国性感舞蹈与比基尼录播，按原站标签筛选",
-  version: '0.0.8', minAppVersion: '0.13.6',
+  version: '0.0.9', minAppVersion: '0.13.6',
   "type": "video",
   "category": "recording",
   "FILE_TYPE": "REVIEW"
@@ -128,12 +128,14 @@ Park.register({
     try { return response.json(); } catch (_) { throw Park.error('PARSE', '视频数据无效'); }
   },
   matchesFocus(row) {
-    // 使用原站作品类型与标签，不用年龄等级或搜索标题替代内容判定。
+    // 先看原站明确标签；旧录播的标签未覆盖主题时，只接受标题里明确写出的主题词，不按年龄等级放宽。
     if (row?.file_type !== this.FILE_TYPE || String(row?.vod_category) !== '00130000') return false;
     const tags = (Array.isArray(row.hash_tags) ? row.hash_tags : []).filter(x => typeof x === 'string').map(x => x.trim());
     const has = pattern => tags.some(tag => pattern.test(tag));
-    return has(/^(?:섹시댄스|섹시여캠|섹시남캠|비키니|란제리)$/) ||
-      (has(/^(?:여캠|남캠|신입여캠|신입남캠)$/) && has(/^섹시$/) && has(/^댄스$/));
+    if (has(/^(?:섹시댄스|섹시여캠|섹시남캠|비키니|란제리)$/) ||
+        (has(/^(?:여캠|남캠|신입여캠|신입남캠)$/) && has(/^섹시$/) && has(/^댄스$/))) return true;
+    const title = String(row?.title || '').normalize('NFC').toLowerCase();
+    return /(?:섹시\s*댄스|비키니|bikini|란제리|lingerie|sexy\s*dance)/u.test(title);
   },
   cover(value) {
     // 原站历史数据仍给 HTTP 图片，统一升级 HTTPS；图片 CDN 会更换主机，只要求是公网地址。
@@ -165,7 +167,7 @@ Park.register({
       tags: this.tags(row.hash_tags), views: Number(row.view_cnt) || 0, uploaded: row.reg_date || undefined, duration: this.duration(row), chapters: null};
   },
   async feed(key, req = {}) {
-    const queries = {sexyDance: '섹시댄스', bikini: '비키니', lingerie: '란제리'};
+    const queries = {sexyDance: '섹시댄스', bikini: '비키니 여캠', lingerie: '란제리 여캠'};
     if (!Object.prototype.hasOwnProperty.call(queries, key)) throw Park.error('CONFIG', '未知视频列表');
     // 原站无对应主题推荐页，使用真实视频搜索按观看人数排序。
     return this.search({...req, keyword: queries[key]});
