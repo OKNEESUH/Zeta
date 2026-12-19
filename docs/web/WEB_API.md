@@ -198,7 +198,7 @@ webVideo-only Reader 或原生明确返回 UNSUPPORTED 的双能力 Reader 可�
 
 API在读取或创建会话前拒绝 Sec-Fetch-Site: cross-site 的浏览器请求（包括GET/HEAD），响应CORP为same-origin；不依赖单一浏览器的SameSite实现。原Strict/Secure/HttpOnly、Origin及CSRF校验保持同一路径。无浏览器Fetch Metadata的受权API客户端仍按Cookie/写入Origin-CSRF规则校验。
 
-榜单读取不向works或普通首页磁盘缓存写入任何榜单结果。genre声明表示分类筛选下的作品榜（如现有catalog-fanza的legacySearchPPV.contents），不是分类实体列表；共享Park运行时仍按原协议规范为work。人物/卖家保持其非作品身份。只有用户显式打开作品后，正常详情/资料详情链才摄入稳定作品，榜单原始rank/keyword/url留在榜单响应与独立游标中。
+榜单读取不向works或普通首页磁盘缓存写入任何榜单结果。genre声明表示分类筛选下的作品榜（例如原站接口返回的作品条目列表），不是分类实体列表；共享Park运行时仍按原协议规范为work。人物/卖家保持其非作品身份。只有用户显式打开作品后，正常详情/资料详情链才摄入稳定作品，榜单原始rank/keyword/url留在榜单响应与独立游标中。
 
 legacy参数仅在source-runtime单一适配器转换：metadataDetail接收(id,请求context)，metadataMagnets只接收id；普通detail未提供preview时不构造第二个数组项，防止JSON把undefined变成null破坏插件缺省参数。动态候选缓存与搜索/feed/榜单/目录/反搜游标同时绑定已安装的不可变插件产物；同版本内容替换也拒绝旧游标，不复用旧候选。页面pagehide后拒绝新普通客户端请求，最后进度/关闭的keepalive保留，pageshow恢复重新读事实；网络取消的活动心跳不会派生额外认证查询，401仍由统一适配器通知。
 
