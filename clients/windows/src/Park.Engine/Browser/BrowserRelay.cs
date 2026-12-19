@@ -128,8 +128,8 @@ public sealed class BrowserRelay : IAsyncDisposable
     private readonly SemaphoreSlim _startGate = new(1, 1);
     private readonly SemaphoreSlim _pageGate = new(1, 1);
     private readonly ConcurrentDictionary<string, CachedResponse> _cache = new(StringComparer.Ordinal);
-    // 浏览器旁路不可用时短时熔断：否则同一批几十个浏览器请求会逐个重复等待启动失败，
-    // 再回退到 WebView2，造成整个页面“能打开但特别慢”。稍后仍会自动重试，永久保留恢复机会。
+    // 浏览器旁路在本进程内启动失败后熔断到下次启动 Zeta：否则整个会话里每个浏览器请求
+    // 都会重复等待启动失败再回退 WebView2，造成“能打开但每次都慢几秒”。重启应用即重新尝试 relay。
     private long _retryAfterUtcTicks;
     private readonly ConcurrentDictionary<string, CdpPage> _pages = new(StringComparer.Ordinal);
     private readonly Queue<string> _processLog = new();
@@ -485,9 +485,7 @@ public sealed class BrowserRelay : IAsyncDisposable
         }
         catch (Exception ex)
         {
-            var retryAt = DateTime.UtcNow.AddSeconds(30).Ticks;
-            if (retryAt > Interlocked.Read(ref _retryAfterUtcTicks))
-                Interlocked.Exchange(ref _retryAfterUtcTicks, retryAt);
+            Interlocked.Exchange(ref _retryAfterUtcTicks, DateTime.MaxValue.Ticks);
             StatusText = "浏览器不可用：" + ex.Message;
             LogDiag("浏览器不可用：" + ex);
             return null;
