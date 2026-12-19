@@ -128,9 +128,6 @@ public sealed class BrowserRelay : IAsyncDisposable
     private readonly SemaphoreSlim _startGate = new(1, 1);
     private readonly SemaphoreSlim _pageGate = new(1, 1);
     private readonly ConcurrentDictionary<string, CachedResponse> _cache = new(StringComparer.Ordinal);
-    // 浏览器旁路在本进程内启动失败后熔断到下次启动 Zeta：否则整个会话里每个浏览器请求
-    // 都会重复等待启动失败再回退 WebView2，造成“能打开但每次都慢几秒”。重启应用即重新尝试 relay。
-    private long _retryAfterUtcTicks;
     private readonly ConcurrentDictionary<string, CdpPage> _pages = new(StringComparer.Ordinal);
     private readonly Queue<string> _processLog = new();
 
@@ -458,7 +455,6 @@ public sealed class BrowserRelay : IAsyncDisposable
     public async Task<RelayResponse?> FetchAsync(RelayRequest request, RelayGate? gate, CancellationToken ct)
     {
         if (Volatile.Read(ref _disposed) != 0) return null;
-        if (DateTime.UtcNow.Ticks < Interlocked.Read(ref _retryAfterUtcTicks)) return null;
         var cacheKey = BuildCacheKey(request);
         if (_cache.TryGetValue(cacheKey, out var cached))
         {
@@ -485,7 +481,6 @@ public sealed class BrowserRelay : IAsyncDisposable
         }
         catch (Exception ex)
         {
-            Interlocked.Exchange(ref _retryAfterUtcTicks, DateTime.MaxValue.Ticks);
             StatusText = "浏览器不可用：" + ex.Message;
             LogDiag("浏览器不可用：" + ex);
             return null;
@@ -1205,7 +1200,7 @@ public sealed class BrowserRelay : IAsyncDisposable
     {
         // 浏览器退出后，历史数据库和缓存目录可能还被后台子进程或安全软件短暂占用。
         // 缺失视为已清理；占用时稍等重试，最终仍无法移除则返回失败，不能假报清理完成。
-        for (var attempt = 0; attempt < 5; attempt++)
+        for (var attempt = 0; attempt < 10; attempt++)
         {
             try
             {
@@ -1219,11 +1214,11 @@ public sealed class BrowserRelay : IAsyncDisposable
             }
             catch (DirectoryNotFoundException) { return true; }
             catch (FileNotFoundException) { return true; }
-            catch (IOException) when (attempt < 4) { }
-            catch (UnauthorizedAccessException) when (attempt < 4) { }
+            catch (IOException) when (attempt < 9) { }
+            catch (UnauthorizedAccessException) when (attempt < 9) { }
             catch (IOException) { return false; }
             catch (UnauthorizedAccessException) { return false; }
-            Thread.Sleep(120);
+            Thread.Sleep(150);
         }
         return false;
     }
@@ -1235,6 +1230,11 @@ public sealed class BrowserRelay : IAsyncDisposable
             "History", "History-journal", "History-wal", "History-shm", "History Provider Cache",
             "Visited Links", "Visited Links-journal", "Top Sites", "Top Sites-journal",
             "Current Session", "Current Tabs", "Last Session", "Last Tabs", "Sessions",
+            "Sessions_Encrypted", "EdgeSessions", "Session Storage",
+            "Shortcuts", "Shortcuts-journal", "Shortcuts-wal", "Shortcuts-shm",
+            "Favicons", "Favicons-journal", "Favicons-wal", "Favicons-shm",
+            "Network Action Predictor", "Network Action Predictor-journal",
+            "JumpListIconsMostVisited", "JumpListIconsRecentClosed",
         ];
         var failures = 0;
         foreach (var directory in ProfileDataDirectories(profileDirectory))
@@ -1250,19 +1250,54 @@ public sealed class BrowserRelay : IAsyncDisposable
     /// <returns>仍然无法移除的历史项或缓存目录数量；0 表示清理完成。</returns>
     public static int ClearProfileCache()
     {
-        return ClearProfileCacheCore(DefaultProfileDirectory(), InteractiveWebViewProfiles.Keys);
+        return ClearProfileCacheCore(DefaultProfileDirectory(), InteractiveWebViewProfiles.Keys, DiscoverOwnedWebViewProfiles());
     }
 
     private static int ClearProfileCacheCore(string root, IEnumerable<string> interactiveProfiles)
+    {
+        return ClearProfileCacheCore(root, interactiveProfiles, DiscoverOwnedWebViewProfiles());
+    }
+
+    /// <summary>
+    /// 列出应用自有 WebView2 数据目录中需要清理的档案。共享环境根目录连同其 Default 档案
+    /// 由 ProfileDataDirectories 一并覆盖；登录/验证使用的具名档案在上次运行后仍可能留有历史，
+    /// 因此除本进程登记表外还要扫描磁盘。只清理历史、缓存和会话，不动 Cookie、Local Storage 等登录态。
+    /// </summary>
+    private static List<string> DiscoverOwnedWebViewProfiles()
+    {
+        var profiles = new List<string>();
+        string environmentRoot;
+        try { environmentRoot = Path.Combine(Path.GetFullPath(AppPaths.WebViewProfilesDir), "EBWebView"); }
+        catch { return profiles; }
+        if (!Directory.Exists(environmentRoot)) return profiles;
+
+        profiles.Add(environmentRoot);
+        string[] children;
+        try { children = Directory.GetDirectories(environmentRoot); }
+        catch { return profiles; }
+        foreach (var child in children)
+        {
+            var name = Path.GetFileName(child);
+            if (name.StartsWith("WV2Profile_login_", StringComparison.OrdinalIgnoreCase) ||
+                name.StartsWith("WV2Profile_review_", StringComparison.OrdinalIgnoreCase))
+                profiles.Add(child);
+        }
+        return profiles;
+    }
+
+    private static int ClearProfileCacheCore(string root, IEnumerable<string> interactiveProfiles, IEnumerable<string> ownedWebViewProfiles)
     {
         string[] cacheDirectories =
         [
             "Cache", "Code Cache", "GPUCache", "ShaderCache", "GrShaderCache",
             "Service Worker", "DawnCache", "DawnGraphiteCache", "DawnWebGPUCache",
             "GraphiteDawnCache", "GPUPersistentCache",
+            "Shared Dictionary", "adblock_cache", "AutofillAiModelCache",
+            "optimization_guide_hint_cache_store", "Media Cache",
         ];
         var profiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { root, Path.Combine(root, "login") };
         foreach (var tracked in interactiveProfiles) profiles.Add(tracked);
+        foreach (var owned in ownedWebViewProfiles) profiles.Add(owned);
         var failures = 0;
         foreach (var profile in profiles)
         {

@@ -78,7 +78,8 @@ public sealed class DesktopShutdown(
     Func<Task> detach,
     Func<Task> flush,
     Func<Task> stop,
-    Func<Task> resume)
+    Func<Task> resume,
+    Action<string, Exception>? onFailure = null)
 {
     private bool _busy;
     private bool _committed;
@@ -94,23 +95,29 @@ public sealed class DesktopShutdown(
         Failed = false;
         StateChanged?.Invoke();
 
+        var stage = "prepare";
         try
         {
             if (!_committed)
             {
                 await prepare().ConfigureAwait(false);
+                stage = "detach";
                 Detached = true;
                 StateChanged?.Invoke();
                 await detach().ConfigureAwait(false);
+                stage = "drain";
                 await PendingDisposals.Instance.DrainAsync().ConfigureAwait(false);
+                stage = "flush";
                 await flush().ConfigureAwait(false);
                 _committed = true;
             }
+            stage = "stop";
             await stop().ConfigureAwait(false);
             return true;
         }
-        catch
+        catch (Exception ex)
         {
+            onFailure?.Invoke(stage, ex);
             if (_committed)
             {
                 Failed = true;
@@ -119,7 +126,8 @@ public sealed class DesktopShutdown(
             {
                 Detached = false;
                 StateChanged?.Invoke();
-                await resume().ConfigureAwait(false);
+                try { await resume().ConfigureAwait(false); }
+                catch (Exception resumeEx) { onFailure?.Invoke("resume", resumeEx); }
             }
             return false;
         }

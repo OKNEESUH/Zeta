@@ -687,8 +687,7 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
             _recentRequests.Enqueue(requestedUri.AbsoluteUri);
         }
         var domains = _manifest?.Domains ?? [];
-        var declaredMode = _manifest?.NetworkMode ?? "auto";
-        var mode = declaredMode;
+        var mode = _manifest?.NetworkMode ?? "auto";
         // runtime.js re-sends a request with mode:"browser" when the native attempt was
         // rate-limited / challenged; honour that request-scoped override as well.
         if (payload.TryGetProperty("mode", out var payloadMode) &&
@@ -727,28 +726,20 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
         var requestMethod = payload.TryGetProperty("method", out var requestVerb)
             ? requestVerb.GetString()?.ToUpperInvariant() ?? "GET"
             : "GET";
-        // 用户在“设置 → 资源获取方式”里选择优先通道。这里只改变同源只读页面
-        // （GET/HEAD，无请求体）的尝试顺序；API 写请求、带自定义表单的请求和媒体流
-        // 继续走原生传输，显式声明 native 的插件接口不会被浏览器改写。
         Uri.TryCreate(payload.TryGetProperty("url", out var targetUrl) && targetUrl.ValueKind == JsonValueKind.String
             ? targetUrl.GetString() : null, UriKind.Absolute, out var targetUri);
         var plainSameSourceRead = requestMethod is "GET" or "HEAD" &&
             targetUri is not null && PublicAddressValidator.HostInDomains(targetUri.IdnHost, domains) &&
             !new[] { "body", "json", "form", "multipart", "bodyBase64", "connectAddress" }
                 .Any(k => payload.TryGetProperty(k, out var value) && value.ValueKind != JsonValueKind.Null);
-        var fetchPreference = AppSettings.Instance.ResourceFetchMode;
-        var browserPreferred = fetchPreference == "browser";
-        var canApplyPreference = !_sandboxed && scope?.Replaying != true && plainSameSourceRead;
-        // 自动模式：同源只读请求先走内置抓取；若原生失败或没有取到可用页面，再启动浏览器重试。
-        var autoFetchFallback = fetchPreference == "auto" && canApplyPreference;
-        // 浏览器优先：原本自动选择的源先试浏览器；原生接口/媒体仍由各自规则处理。
-        var browserFirstForAutoDeclaredMode = browserPreferred && canApplyPreference && mode == "auto";
-        // 内置直连优先：原本必须走浏览器的源先试原生爬虫；403、限流挑战或连接异常时再开浏览器。
-        var nativeFirstForBrowserSource = !browserPreferred && canApplyPreference && declaredMode == "browser" && mode == "browser";
-        var browserFirst = !_sandboxed && ((mode == "browser" && !nativeFirstForBrowserSource) || browserFirstForAutoDeclaredMode);
-        var autoFallbackAfterNativeFailure = autoFetchFallback && !browserFirst;
-        if (browserFirst)
+        // v0.0.5 通道顺序：声明 browser 的源先走真实浏览器，其余源先走原生 HTTP。
+        // 保留后续修复：浏览器异常/失败/空响应时降级原生；原生失败/被挑战/返回空页时
+        // 对同源只读请求启用浏览器兜底，且初始失败后不重复启动同一个浏览器。
+        var canTryBrowserFallback = !_sandboxed && mode != "native" && scope?.Replaying != true && plainSameSourceRead;
+        var browserTried = false;
+        if (!_sandboxed && mode == "browser")
         {
+            browserTried = true;
             ParkHttpResponse? browserResponse = null;
             try
             {
@@ -758,82 +749,60 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
             {
                 cancellation.ThrowIfCancellationRequested();
                 if (Environment.GetEnvironmentVariable("PARK_DEBUG") == "1")
-                    Console.WriteLine($"[http] browser mode failed, falling back to native crawler: {ex.GetType().Name}: {ex.Message}");
+                    Console.WriteLine($"[http] browser request failed, falling back to native HTTP: {ex.GetType().Name}: {ex.Message}");
             }
-            // 全站统一兜底：浏览器（Chrome 旁路 / WebView2）不可用、超时、报错或返回失败状态时，
-            // 不再直接把错误抛给插件，而是继续走原生 HTTP 爬虫取回资源。这样所有分区及子分区
-            // 都默认拥有“浏览器优先、爬虫兜底”的加载链路，不会因为浏览器环境异常而整页不可用。
-            var browserUsable = browserResponse is not null &&
-                                browserResponse.Status is >= 200 and < 400 &&
-                                (requestMethod == "HEAD" || !string.IsNullOrWhiteSpace(browserResponse.Body));
-            if (browserUsable)
+            if (browserResponse is not null && IsUsableBrowserResponse(browserResponse, requestMethod))
             {
-                var okBrowser = browserResponse!;
                 if (Environment.GetEnvironmentVariable("PARK_DEBUG") == "1")
-                    Console.WriteLine($"[http] direct-browser status={okBrowser.Status} len={okBrowser.Body.Length} type={okBrowser.Headers.GetValueOrDefault("Content-Type")} head={okBrowser.Body[..Math.Min(120, okBrowser.Body.Length)]}");
+                    Console.WriteLine($"[http] direct-browser status={browserResponse.Status} len={browserResponse.Body.Length} type={browserResponse.Headers.GetValueOrDefault("Content-Type")} head={browserResponse.Body[..Math.Min(120, browserResponse.Body.Length)]}");
                 if (scope != null && originalRead != null &&
-                    Uri.TryCreate(okBrowser.FinalUrl, UriKind.Absolute, out var browserFinal) &&
+                    Uri.TryCreate(browserResponse.FinalUrl, UriKind.Absolute, out var browserFinal) &&
                     originalRead.GetLeftPart(UriPartial.Authority) == browserFinal.GetLeftPart(UriPartial.Authority))
                     scope.ReadAddress = originalRead;
-                return new
-                {
-                    status = okBrowser.Status,
-                    headers = okBrowser.Headers,
-                    body = okBrowser.Body,
-                    url = okBrowser.FinalUrl,
-                };
+                return HttpResponsePayload(browserResponse);
             }
         }
         ParkHttpResponse resp;
         try
         {
             resp = await _http.SendSourceRequestAsync(_sourceKey, domains, mode, payload, cancellation,
-                replay: scope?.Replaying == true);
+                replay: scope?.Replaying == true).ConfigureAwait(false);
         }
-        catch (Exception ex) when (nativeFirstForBrowserSource || autoFallbackAfterNativeFailure)
+        catch (Exception ex) when (canTryBrowserFallback && !browserTried)
         {
             cancellation.ThrowIfCancellationRequested();
-            ParkHttpResponse? browserResponse = null;
+            if (Environment.GetEnvironmentVariable("PARK_DEBUG") == "1")
+                Console.WriteLine($"[http] native request failed, trying browser fallback: {ex.GetType().Name}: {ex.Message}");
+            ParkHttpResponse? fallback = null;
             try
             {
-                browserResponse = await FetchViaBrowserAsync(payload, cancellation).ConfigureAwait(false);
+                fallback = await FetchViaBrowserAsync(payload, cancellation).ConfigureAwait(false);
             }
             catch (Exception browserError)
             {
                 cancellation.ThrowIfCancellationRequested();
                 if (Environment.GetEnvironmentVariable("PARK_DEBUG") == "1")
-                    Console.WriteLine($"[http] native-first error, browser fallback failed: {browserError.GetType().Name}: {browserError.Message}");
+                    Console.WriteLine($"[http] browser fallback failed: {browserError.GetType().Name}: {browserError.Message}");
             }
-            if (browserResponse is not null &&
-                browserResponse.Status is >= 200 and < 400 &&
-                (requestMethod == "HEAD" || !string.IsNullOrWhiteSpace(browserResponse.Body)))
+            if (fallback is not null && IsUsableBrowserResponse(fallback, requestMethod))
             {
-                var okBrowser = browserResponse;
-                return new
-                {
-                    status = okBrowser.Status,
-                    headers = okBrowser.Headers,
-                    body = okBrowser.Body,
-                    url = okBrowser.FinalUrl,
-                };
+                if (scope != null && originalRead != null &&
+                    Uri.TryCreate(fallback.FinalUrl, UriKind.Absolute, out var fallbackFinal) &&
+                    originalRead.GetLeftPart(UriPartial.Authority) == fallbackFinal.GetLeftPart(UriPartial.Authority))
+                    scope.ReadAddress = originalRead;
+                return HttpResponsePayload(fallback);
             }
-            if (Environment.GetEnvironmentVariable("PARK_DEBUG") == "1")
-                Console.WriteLine($"[http] native-first error, browser fallback unavailable; original: {ex.GetType().Name}: {ex.Message}");
             throw;
         }
 
-        // Auto-mode document GETs that hit a Cloudflare/403 block are retried in the hidden
-        // browser, whose JS engine can pass bot checks. Media/API POSTs stay on native HTTP.
+        // Auto-mode document GETs that hit a Cloudflare/403 block or return an empty page are
+        // retried in the hidden browser, whose JS engine can pass bot checks.
         if (Environment.GetEnvironmentVariable("PARK_DEBUG") == "1")
             Console.WriteLine($"[http] {requestMethod} status={resp.Status} mode={mode} cf={LooksLikeCloudflareChallenge(resp.Body)} len={resp.Body.Length}");
-        // mode=browser 已在上面尝试过浏览器；走到这里说明它失败并已降级为原生爬虫，
-        // 不能再因爬虫返回 403/Cloudflare 又回头调用同一个浏览器，把爬虫的原始结果覆盖成浏览器异常。
-        var autoResponseUnusable = autoFallbackAfterNativeFailure &&
-            (resp.Status is < 200 or >= 300 ||
-             (requestMethod != "HEAD" && string.IsNullOrWhiteSpace(resp.Body)));
-        if (!_sandboxed && !browserFirst && scope?.Replaying != true &&
-            (mode is not ("native" or "browser") || nativeFirstForBrowserSource || autoFallbackAfterNativeFailure) &&
-            (resp.Status >= 400 || LooksLikeCloudflareChallenge(resp.Body) || autoResponseUnusable))
+        var emptyDocument = resp.Status is >= 200 and < 300 && requestMethod != "HEAD" &&
+            string.IsNullOrWhiteSpace(resp.Body);
+        if (canTryBrowserFallback && !browserTried &&
+            (resp.Status >= 400 || LooksLikeCloudflareChallenge(resp.Body) || emptyDocument))
         {
             ParkHttpResponse? browserResponse = null;
             try
@@ -846,38 +815,34 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
                 if (Environment.GetEnvironmentVariable("PARK_DEBUG") == "1")
                     Console.WriteLine($"[http] auto fallback browser failed: {ex.GetType().Name}: {ex.Message}");
             }
-            var browserUsable = browserResponse is not null &&
-                                browserResponse.Status is >= 200 and < 400 &&
-                                (requestMethod == "HEAD" || !string.IsNullOrWhiteSpace(browserResponse.Body));
-            if (browserUsable)
+            if (browserResponse is not null && IsUsableBrowserResponse(browserResponse, requestMethod))
             {
-                var okBrowser = browserResponse!;
                 if (Environment.GetEnvironmentVariable("PARK_DEBUG") == "1")
-                    Console.WriteLine($"[http] browser-retry status={okBrowser.Status} len={okBrowser.Body.Length} head={okBrowser.Body[..Math.Min(120, okBrowser.Body.Length)]}");
-                if (scope != null && originalRead != null && Uri.TryCreate(okBrowser.FinalUrl, UriKind.Absolute, out var browserFinal) &&
+                    Console.WriteLine($"[http] browser-retry status={browserResponse.Status} len={browserResponse.Body.Length} head={browserResponse.Body[..Math.Min(120, browserResponse.Body.Length)]}");
+                if (scope != null && originalRead != null && Uri.TryCreate(browserResponse.FinalUrl, UriKind.Absolute, out var browserFinal) &&
                     originalRead.GetLeftPart(UriPartial.Authority) == browserFinal.GetLeftPart(UriPartial.Authority))
                     scope.ReadAddress = originalRead;
-                return new
-                {
-                    status = okBrowser.Status,
-                    headers = okBrowser.Headers,
-                    body = okBrowser.Body,
-                    url = okBrowser.FinalUrl,
-                };
+                return HttpResponsePayload(browserResponse);
             }
         }
 
         if (scope != null && originalRead != null && Uri.TryCreate(resp.FinalUrl, UriKind.Absolute, out var final) &&
             originalRead.GetLeftPart(UriPartial.Authority) == final.GetLeftPart(UriPartial.Authority))
             scope.ReadAddress = originalRead;
-        return new
-        {
-            status = resp.Status,
-            headers = resp.Headers,
-            body = resp.Body,
-            url = resp.FinalUrl,
-        };
+        return HttpResponsePayload(resp);
     }
+
+    private static bool IsUsableBrowserResponse(ParkHttpResponse response, string requestMethod) =>
+        response.Status is >= 200 and < 400 &&
+        (requestMethod == "HEAD" || !string.IsNullOrWhiteSpace(response.Body));
+
+    private static object HttpResponsePayload(ParkHttpResponse response) => new
+    {
+        status = response.Status,
+        headers = response.Headers,
+        body = response.Body,
+        url = response.FinalUrl,
+    };
 
     private static bool LooksLikeCloudflareChallenge(string body) =>
         body.Contains("_cf_chl_opt", StringComparison.OrdinalIgnoreCase) ||

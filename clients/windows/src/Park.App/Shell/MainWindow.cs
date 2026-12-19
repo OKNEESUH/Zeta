@@ -56,6 +56,13 @@ public sealed class MainWindow : Window
     internal bool IsActiveWindow => _active;
     private bool _closing;
     private bool _allowClose;
+    private sealed class RestartAttempt(AppRestartTicket ticket, string previousLaunchMode)
+    {
+        public AppRestartTicket Ticket { get; } = ticket;
+        public string PreviousLaunchMode { get; } = previousLaunchMode;
+        public TaskCompletionSource<bool> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+    private static RestartAttempt? _restartAttempt;
     private DataTransferManager? _shareManager;
     private StorageFile? _shareFile;
 
@@ -623,29 +630,6 @@ public sealed class MainWindow : Window
         NavigatePrimary(() => LibraryAndSettingsViews.CreateSubscriptionsView(this, CreateCallbacks(),
             LibraryAndSettingsViews.SubscriptionSection.Targets));
 
-    /// <summary>
-    /// 资源获取方式切换后立刻回到发现页重新发起请求；WebViewJsEngine 每次请求都会读取当前设置，
-    /// 无需重启进程。设置页本身没有待切换的浏览内容，因此直接重建发现页，让新通道马上开始工作。
-    /// </summary>
-    internal void ReactivateAfterResourceFetchModeChange()
-    {
-        if (_standaloneWork is not null) return;
-        DispatcherQueue.TryEnqueue(() =>
-        {
-            if (!OpenWindows.Contains(this) || _closing || _restoringNavigation) return;
-            SelectPrimarySection("discover", null);
-            _restoringNavigation = true;
-            try
-            {
-                var discover = (NavigationViewItem)_navView.MenuItems[0];
-                _navView.SelectedItem = _navView.MenuItems.Concat(_navView.FooterMenuItems)
-                    .Concat(discover.MenuItems).OfType<NavigationViewItem>()
-                    .FirstOrDefault(item => Equals(item.Tag, "discover"));
-            }
-            finally { _restoringNavigation = false; }
-        });
-    }
-
     public void NavigateBackFromView() => NavigateBack();
 
     private void NavigateBack()
@@ -1122,6 +1106,59 @@ public sealed class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// 浏览器启动方式保存成功后调用：先安排独立助手等待本进程完全退出，再关闭主窗口执行正常收尾。
+    /// 返回 false 表示未进入重启或退出前收尾失败；此时设置已恢复为 previousLaunchMode。
+    /// 返回 true 时进程正在退出，助手会在退出后拉起同一目录下的 Zeta.exe。
+    /// </summary>
+    internal async Task<bool> RestartForBrowserLaunchModeAsync(string previousLaunchMode)
+    {
+        if (_restartAttempt is not null || _closing || _allowClose)
+        {
+            await RestoreBrowserLaunchModeAsync(previousLaunchMode);
+            return false;
+        }
+        AppRestartTicket ticket;
+        try { ticket = AppRestartService.Schedule(); }
+        catch (Exception ex)
+        {
+            Park.Core.Diagnostics.AppLog.Instance.Record(new Dictionary<string, object?>
+            {
+                ["event"] = "restart",
+                ["action"] = "schedule",
+                ["outcome"] = "failure",
+                ["type"] = ex.GetType().Name,
+            });
+            await RestoreBrowserLaunchModeAsync(previousLaunchMode);
+            return false;
+        }
+        var attempt = new RestartAttempt(ticket, previousLaunchMode);
+        _restartAttempt = attempt;
+        try
+        {
+            foreach (var window in OpenWindows.ToArray()) window.Close();
+        }
+        catch
+        {
+            if (ReferenceEquals(_restartAttempt, attempt)) _restartAttempt = null;
+            ticket.Cancel();
+            ticket.Dispose();
+            await RestoreBrowserLaunchModeAsync(previousLaunchMode);
+            return false;
+        }
+        return await attempt.Completion.Task;
+    }
+
+    private static async Task RestoreBrowserLaunchModeAsync(string previousLaunchMode)
+    {
+        try
+        {
+            AppSettings.Instance.BrowserLaunchMode = previousLaunchMode;
+            await AppSettings.Instance.FlushAsync();
+        }
+        catch { }
+    }
+
     private async void OnAppWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
         if (_allowClose) return;
@@ -1143,18 +1180,34 @@ public sealed class MainWindow : Window
         // 先卸载页面，令播放进度进入写入队列，再关闭数据库。
         _primaryStageHost.Child = null;
         await Task.Yield();
+        var restart = _restartAttempt;
         var ok = await AppHost.Instance.Shutdown.ExitAsync();
         if (ok)
         {
             _allowClose = true;
             Close();
+            if (restart is not null)
+            {
+                if (ReferenceEquals(_restartAttempt, restart)) _restartAttempt = null;
+                restart.Ticket.Dispose();
+                restart.Completion.TrySetResult(true);
+            }
         }
-        else if (_shutdownOverlay is not null)
+        else
         {
+            if (restart is not null)
+            {
+                if (ReferenceEquals(_restartAttempt, restart)) _restartAttempt = null;
+                restart.Ticket.Cancel();
+                restart.Ticket.Dispose();
+                await RestoreBrowserLaunchModeAsync(restart.PreviousLaunchMode);
+            }
             _closing = false;
-            _shutdownOverlay.Visibility = Visibility.Collapsed;
+            if (_shutdownOverlay is not null)
+                _shutdownOverlay.Visibility = Visibility.Collapsed;
             if (!AppHost.Instance.Shutdown.Detached && _currentPageBuilder is not null)
                 _primaryStageHost.Child = _currentPageBuilder();
+            restart?.Completion.TrySetResult(false);
         }
     }
 }

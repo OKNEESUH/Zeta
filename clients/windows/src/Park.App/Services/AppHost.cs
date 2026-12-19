@@ -146,6 +146,17 @@ public sealed class AppHost
                 Backups.Resume();
                 Downloads.ResumeAll();
                 return Task.CompletedTask;
+            },
+            onFailure: (stage, ex) =>
+            {
+                // 只记录阶段和异常类型，便于定位退出或重启失败，不记录可能包含本地路径的消息。
+                AppLog.Instance.Record(new Dictionary<string, object?>
+                {
+                    ["event"] = "shutdown",
+                    ["action"] = stage,
+                    ["outcome"] = "failure",
+                    ["type"] = ex.GetType().Name,
+                });
             });
 
         _initialized = true;

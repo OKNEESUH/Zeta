@@ -1068,19 +1068,6 @@ public static class LibraryAndSettingsViews
         foreach (var label in new[] { "关闭", "普通省流", "超级省流" }) saving.Items.Add(L.Tr(label));
         saving.SelectedIndex = Math.Max(0, Array.IndexOf(levels, AppSettings.Instance.DataSavingLevel));
         saving.SelectionChanged += (_, _) => { if (saving.SelectedIndex >= 0) AppSettings.Instance.DataSavingLevel = levels[saving.SelectedIndex]; };
-        var fetchModes = new[] { "browser", "native" };
-        var fetchCombo = new ComboBox { MinWidth = 220 };
-        foreach (var label in new[] { "浏览器爬虫（优先）", "Zeta 内置抓取（优先）" }) fetchCombo.Items.Add(L.Tr(label));
-        fetchCombo.SelectedIndex = Math.Max(0, Array.IndexOf(fetchModes, AppSettings.Instance.ResourceFetchMode));
-        fetchCombo.SelectionChanged += (_, _) =>
-        {
-            if (fetchCombo.SelectedIndex < 0) return;
-            var mode = fetchModes[fetchCombo.SelectedIndex];
-            if (mode == AppSettings.Instance.ResourceFetchMode) return;
-            AppSettings.Instance.ResourceFetchMode = mode;
-            // 不等待下次启动：回到发现页，用刚选中的通道立即重新抓取。
-            hostWindow.ReactivateAfterResourceFetchModeChange();
-        };
         var subscriptionChecks = new ToggleSwitch { IsOn = AppSettings.Instance.SubscriptionUpdateHours > 0,
             Header = L.Tr("自动检查订阅更新"), OnContent = string.Empty, OffContent = string.Empty };
         subscriptionChecks.Toggled += (_, _) => AppSettings.Instance.SubscriptionUpdateHours = subscriptionChecks.IsOn ? 6 : 0;
@@ -1089,12 +1076,6 @@ public static class LibraryAndSettingsViews
         [
             MakeSettingRow(L.Tr("HTTP 代理"), proxyButton),
             MakeSettingRow(L.Tr("省流量模式"), saving),
-            MakeSettingRow(L.Tr("资源获取方式"), fetchCombo),
-            new TextBlock
-            {
-                Text = L.Tr("浏览器爬虫优先：先尝试浏览器抓取，失败或没有取到内容时自动改用 Zeta 内置抓取。内置抓取优先：先用 Zeta 内置抓取，遇到拦截或取不到内容时再尝试浏览器。接口、登录验证和视频流仍按源站要求处理。"),
-                TextWrapping = TextWrapping.Wrap,
-            },
             subscriptionChecks,
             subscriptions,
         ]));
@@ -1106,10 +1087,50 @@ public static class LibraryAndSettingsViews
         foreach (var label in new[] { "正常启动（使用期间保留历史记录）", "无痕启动（不保留历史记录）" })
             browserLaunchCombo.Items.Add(L.Tr(label));
         browserLaunchCombo.SelectedIndex = Math.Max(0, Array.IndexOf(browserModes, AppSettings.Instance.BrowserLaunchMode));
-        browserLaunchCombo.SelectionChanged += (_, _) =>
+        var browserLaunchError = new TextBlock
         {
-            if (browserLaunchCombo.SelectedIndex >= 0)
-                AppSettings.Instance.BrowserLaunchMode = browserModes[browserLaunchCombo.SelectedIndex];
+            Foreground = c.Error,
+            TextWrapping = TextWrapping.Wrap,
+            Visibility = Visibility.Collapsed,
+        };
+        var switchingBrowserLaunchMode = false;
+        browserLaunchCombo.SelectionChanged += async (_, _) =>
+        {
+            if (switchingBrowserLaunchMode || browserLaunchCombo.SelectedIndex < 0) return;
+            var requested = browserModes[browserLaunchCombo.SelectedIndex];
+            var previous = AppSettings.Instance.BrowserLaunchMode;
+            if (requested == previous) return;
+
+            switchingBrowserLaunchMode = true;
+            browserLaunchCombo.IsEnabled = false;
+            browserLaunchError.Visibility = Visibility.Collapsed;
+            try
+            {
+                AppSettings.Instance.BrowserLaunchMode = requested;
+                await AppSettings.Instance.FlushAsync();
+                var restarted = await hostWindow.RestartForBrowserLaunchModeAsync(previous);
+                if (!restarted)
+                {
+                    browserLaunchCombo.SelectedIndex = Math.Max(0, Array.IndexOf(browserModes, AppSettings.Instance.BrowserLaunchMode));
+                    browserLaunchError.Text = L.Tr("无法自动重启 Zeta，已恢复原来的启动方式。请保存好当前工作后重试。");
+                    browserLaunchError.Visibility = Visibility.Visible;
+                    browserLaunchCombo.IsEnabled = true;
+                }
+            }
+            catch
+            {
+                try
+                {
+                    AppSettings.Instance.BrowserLaunchMode = previous;
+                    await AppSettings.Instance.FlushAsync();
+                }
+                catch { }
+                browserLaunchCombo.SelectedIndex = Math.Max(0, Array.IndexOf(browserModes, previous));
+                browserLaunchError.Text = L.Tr("无法自动重启 Zeta，已恢复原来的启动方式。请保存好当前工作后重试。");
+                browserLaunchError.Visibility = Visibility.Visible;
+                browserLaunchCombo.IsEnabled = true;
+            }
+            finally { switchingBrowserLaunchMode = false; }
         };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(browserLaunchCombo, L.Tr("浏览器启动方式"));
         body.Children.Add(ParkKit.RowGroupCard(L.Tr("浏览器启动方式"),
@@ -1120,6 +1141,12 @@ public static class LibraryAndSettingsViews
                 Text = L.Tr("仅控制手动登录或验证时弹出的浏览器窗口，不影响资源获取方式。正常启动会在使用期间保留浏览记录，并在关闭 Zeta 时自动清理浏览器缓存和浏览历史；无痕启动不保存浏览历史与缓存。清理不会删除登录 Cookie 与站点登录状态。"),
                 TextWrapping = TextWrapping.Wrap,
             },
+            new TextBlock
+            {
+                Text = L.Tr("切换启动方式后会自动保存设置并重启 Zeta，重启后生效；请先保存好当前工作。"),
+                TextWrapping = TextWrapping.Wrap,
+            },
+            browserLaunchError,
         ]));
 
         // 3. Content Blocklist Editor
