@@ -1025,18 +1025,20 @@ public static class DiscoverAndSearchViews
                 return await SiteLoginView.ShowAsync(window, rec, token);
             var requiredCookies = (account["requiredCookies"] as JsonArray)?
                 .OfType<JsonValue>().Select(v => v.ToString()).Where(s => s.Length > 0).ToList() ?? [];
+            var incognito = AppSettings.Instance.BrowserIncognito;
 
             var notice = new Flyout
             {
                 Content = new TextBlock
                 {
-                    Text = L.Tr("已在浏览器中打开登录页，请完成登录；软件会自动识别"),
+                    Text = L.Tr("已在浏览器中打开登录页，请完成登录；软件会自动识别") + "\n" +
+                        L.Tr(incognito ? "无痕启动：不保留浏览历史与缓存" : "正常启动：使用期间记录浏览历史，关闭 Zeta 时自动清理浏览器缓存和浏览历史"),
                     TextWrapping = TextWrapping.Wrap,
                 },
             };
             if (anchor.IsLoaded) notice.ShowAt(anchor);
 
-            var cookies = await BrowserRelay.LoginHarvestAsync(loginUri, requiredCookies, TimeSpan.FromMinutes(5), token);
+            var cookies = await BrowserRelay.LoginHarvestAsync(loginUri, requiredCookies, TimeSpan.FromMinutes(5), token, incognito);
             if (cookies is null)
             {
                 // relay 不可用（未装 Chrome 等）→ 回退应用内 WebView2 登录

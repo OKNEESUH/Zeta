@@ -7,7 +7,9 @@ using Park.App.Interop;
 using Park.App.Services;
 using Park.App.Shell;
 using Park.App.Theme;
+using Park.Core.Configuration;
 using Park.Core.Localization;
+using Park.Engine.Browser;
 using Park.Engine.Network;
 using Park.Engine.Sources;
 
@@ -41,11 +43,17 @@ internal static class SiteLoginView
             !target.Host.EndsWith(".local", StringComparison.OrdinalIgnoreCase) && InDomains(target.Host);
 
         var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var incognito = AppSettings.Instance.BrowserIncognito;
         var loginWindow = new Window { Title = source.Manifest.Name + " · " + L.Tr("登录") };
         var back = new Button { Content = L.Tr("返回"), IsEnabled = false };
         var finish = new Button { Content = L.Tr("完成") };
         var cancel = new Button { Content = L.Tr("取消") };
-        var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
+        var status = new TextBlock
+        {
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 4, 0, 0),
+            Text = L.Tr(incognito ? "无痕启动：不保留浏览历史与缓存" : "正常启动：使用期间记录浏览历史，关闭 Zeta 时自动清理浏览器缓存和浏览历史"),
+        };
         var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         bar.Children.Add(new TextBlock { Text = loginUri.IdnHost, VerticalAlignment = VerticalAlignment.Center });
         bar.Children.Add(back);
@@ -140,10 +148,12 @@ internal static class SiteLoginView
             var env = await AppHost.Instance.JsEngine.EnsureEnvironmentAsync();
             token.ThrowIfCancellationRequested();
             var options = env.CreateCoreWebView2ControllerOptions();
-            options.ProfileName = "login_" + source.Key;
+            options.IsInPrivateModeEnabled = incognito;
+            options.ProfileName = (incognito ? "login_incognito_" : "login_") + source.Key;
             var created = await env.CreateCoreWebView2ControllerAsync(hwnd, options);
             if (answer.Task.IsCompleted || owner.IsGated) { created.Close(); answer.TrySetResult(false); return await answer.Task; }
             controller = created;
+            BrowserRelay.RegisterInteractiveWebViewProfile(controller.CoreWebView2.Profile.ProfilePath);
             Layout(null, EventArgs.Empty);
             var web = controller.CoreWebView2;
             web.Settings.IsWebMessageEnabled = false;

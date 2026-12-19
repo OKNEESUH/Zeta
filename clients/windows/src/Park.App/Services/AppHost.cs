@@ -117,9 +117,26 @@ public sealed class AppHost
                 try
                 {
                     await Park.Engine.Browser.BrowserRelay.ShutdownAllAsync();
-                    Park.Engine.Browser.BrowserRelay.ClearProfileCache();
+                    var cleanupFailures = Park.Engine.Browser.BrowserRelay.ClearProfileCache();
+                    AppLog.Instance.Record(new Dictionary<string, object?>
+                    {
+                        ["event"] = "shutdown",
+                        ["stage"] = "complete",
+                        ["outcome"] = cleanupFailures == 0 ? "success" : "failure",
+                        ["items"] = cleanupFailures,
+                    });
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    // 清理失败不能阻止退出，但必须留下可诊断的记录，不能静默吞掉。
+                    AppLog.Instance.Record(new Dictionary<string, object?>
+                    {
+                        ["event"] = "shutdown",
+                        ["stage"] = "complete",
+                        ["outcome"] = "failure",
+                        ["type"] = ex.GetType().Name,
+                    });
+                }
                 await Database.DisposeAsync();
             },
             resume: () =>

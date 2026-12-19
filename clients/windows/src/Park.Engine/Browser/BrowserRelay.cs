@@ -7,6 +7,7 @@ using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Park.Core.Configuration;
 
 namespace Park.Engine.Browser;
 
@@ -74,6 +75,12 @@ public sealed record RelayOptions
     /// 让后台抓取不打扰用户。
     /// </summary>
     public bool Visible { get; init; }
+
+    /// <summary>
+    /// 以无痕模式启动交互浏览器：不为本次会话保存浏览历史与缓存。
+    /// 仅用于用户可见的登录/验证；默认关闭，后台旁路仍使用持久化 Cookie 的独立 profile。
+    /// </summary>
+    public bool Incognito { get; init; }
 }
 
 /// <summary>浏览器网络嗅探到的一条资源响应。</summary>
@@ -100,6 +107,9 @@ public sealed class BrowserRelay : IAsyncDisposable
     public static BrowserRelay Shared { get; } = new();
 
     private static readonly SemaphoreSlim VerifyGate = new(1, 1);
+
+    /// <summary>登录回退用的 WebView2 profile 目录，退出时一并清理缓存和浏览历史（保留 Cookie）。</summary>
+    private static readonly ConcurrentDictionary<string, byte> InteractiveWebViewProfiles = new(StringComparer.OrdinalIgnoreCase);
 
     private static readonly string[] ChromeCandidates =
     [
@@ -528,11 +538,12 @@ public sealed class BrowserRelay : IAsyncDisposable
     /// 用独立实例 + 独立 profile，不影响后台抓取用的共享实例。返回 null 表示浏览器不可用。
     /// </summary>
     public static async Task<Dictionary<string, string>?> LoginHarvestAsync(
-        Uri loginUri, IReadOnlyList<string>? requiredCookies, TimeSpan waitTimeout, CancellationToken ct)
+        Uri loginUri, IReadOnlyList<string>? requiredCookies, TimeSpan waitTimeout, CancellationToken ct, bool incognito = false)
     {
         var relay = new BrowserRelay(new RelayOptions
         {
             Visible = true,
+            Incognito = incognito,
             ProfileDirectory = Path.Combine(DefaultProfileDirectory(), "login"),
         });
         try
@@ -564,7 +575,7 @@ public sealed class BrowserRelay : IAsyncDisposable
     /// 返回 null 表示未通过（浏览器不可用、WAF 拦截、超时或取消）。
     /// </summary>
     public static async Task<Dictionary<string, string>?> VerifyInteractiveAsync(
-        Uri target, RelayGate? gate, TimeSpan waitTimeout, CancellationToken ct)
+        Uri target, RelayGate? gate, TimeSpan waitTimeout, CancellationToken ct, bool incognito = false)
     {
         await VerifyGate.WaitAsync(ct).ConfigureAwait(false);
         try
@@ -572,7 +583,7 @@ public sealed class BrowserRelay : IAsyncDisposable
             // 共享实例默认占用 relay-profile；可见验证复用同一 profile（验证后的 Cookie 直接留给后台抓取），
             // 先关闭共享实例释放 profile 锁，验证结束由下一个请求按需重启。
             try { await Shared.ShutdownAsync().ConfigureAwait(false); } catch { }
-            var relay = new BrowserRelay(new RelayOptions { Visible = true });
+            var relay = new BrowserRelay(new RelayOptions { Visible = true, Incognito = incognito });
             try
             {
                 var effective = gate is null
@@ -833,16 +844,10 @@ public sealed class BrowserRelay : IAsyncDisposable
             Directory.CreateDirectory(_profileDirectory);
             EnsureProfileMarker(_profileDirectory);
             KillStaleChrome(_profileDirectory);
-            // 不用 --incognito：那会丢掉 Cookie 持久化，每次启动都重跑 CF 挑战与年龄门，拖慢
-            // browser-mode 源（spankbang/ixxx 等）。改用独立 profile 持久化 Cookie；每次启动时
-            // 清掉历史记录，既提速又不污染用户可见的历史。
-            try
-            {
-                File.Delete(Path.Combine(_profileDirectory, "Default", "History"));
-                File.Delete(Path.Combine(_profileDirectory, "Default", "History-journal"));
-            }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
+            // 后台旁路与正常交互窗口保留独立 profile 的 Cookie 和运行期间的历史，退出时由
+            // ClearProfileCache 统一清理缓存和历史。只有明确选择无痕的交互窗口才在启动前清掉
+            // 该 profile 可能遗留的历史并以 --incognito 启动，避免暴露上一次正常会话的记录。
+            if (_options.Incognito) DeleteHistoryFiles(_profileDirectory);
 
             // Brave（Chromium 159）不再写 DevToolsActivePort 文件，改用显式随机空闲端口，
             // 之后轮询 /json/version 拿 webSocketDebuggerUrl；Chrome / Edge 同样兼容。
@@ -866,6 +871,7 @@ public sealed class BrowserRelay : IAsyncDisposable
                 "--lang=zh-CN",
                 "--window-size=1280,900",
             };
+            if (_options.Incognito) arguments.Add("--incognito");
             if (_options.Headless) arguments.Add("--headless=new");
             else if (_options.Visible) { /* 登录等交互场景：保留默认位置，窗口可见 */ }
             else
@@ -1170,28 +1176,99 @@ public sealed class BrowserRelay : IAsyncDisposable
         }
     }
 
-    /// <summary>清除旁路浏览器的磁盘缓存（保留 Cookie 与登录态，下次启动重新缓存）。</summary>
-    public static void ClearProfileCache()
+    /// <summary>登记登录回退的 WebView2 profile，供退出时清理缓存和浏览历史。</summary>
+    public static void RegisterInteractiveWebViewProfile(string? profileDirectory)
     {
-        var root = DefaultProfileDirectory();
+        if (string.IsNullOrWhiteSpace(profileDirectory)) return;
+        try
+        {
+            var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(profileDirectory));
+            var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(AppPaths.WebViewProfilesDir)) + Path.DirectorySeparatorChar;
+            if (full.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                InteractiveWebViewProfiles.TryAdd(full, 0);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { }
+    }
+
+    private static IEnumerable<string> ProfileDataDirectories(string profileDirectory)
+    {
+        yield return profileDirectory;
+        yield return Path.Combine(profileDirectory, "Default");
+    }
+
+    private static bool TryDeleteProfileEntry(string path)
+    {
+        // 浏览器退出后，历史数据库和缓存目录可能还被后台子进程或安全软件短暂占用。
+        // 缺失视为已清理；占用时稍等重试，最终仍无法移除则返回失败，不能假报清理完成。
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            try
+            {
+                if (Directory.Exists(path)) Directory.Delete(path, recursive: true);
+                else if (File.Exists(path))
+                {
+                    File.SetAttributes(path, FileAttributes.Normal);
+                    File.Delete(path);
+                }
+                return true;
+            }
+            catch (DirectoryNotFoundException) { return true; }
+            catch (FileNotFoundException) { return true; }
+            catch (IOException) when (attempt < 4) { }
+            catch (UnauthorizedAccessException) when (attempt < 4) { }
+            catch (IOException) { return false; }
+            catch (UnauthorizedAccessException) { return false; }
+            Thread.Sleep(120);
+        }
+        return false;
+    }
+
+    private static int DeleteHistoryFiles(string profileDirectory)
+    {
+        string[] historyEntries =
+        [
+            "History", "History-journal", "History-wal", "History-shm", "History Provider Cache",
+            "Visited Links", "Visited Links-journal", "Top Sites", "Top Sites-journal",
+            "Current Session", "Current Tabs", "Last Session", "Last Tabs", "Sessions",
+        ];
+        var failures = 0;
+        foreach (var directory in ProfileDataDirectories(profileDirectory))
+            foreach (var name in historyEntries)
+                if (!TryDeleteProfileEntry(Path.Combine(directory, name))) failures++;
+        return failures;
+    }
+
+    /// <summary>
+    /// 清除旁路浏览器与登录回退 WebView2 的磁盘缓存和浏览历史；保留 Cookie、Local Storage
+    /// 等登录态，下次启动重新缓存。
+    /// </summary>
+    /// <returns>仍然无法移除的历史项或缓存目录数量；0 表示清理完成。</returns>
+    public static int ClearProfileCache()
+    {
+        return ClearProfileCacheCore(DefaultProfileDirectory(), InteractiveWebViewProfiles.Keys);
+    }
+
+    private static int ClearProfileCacheCore(string root, IEnumerable<string> interactiveProfiles)
+    {
         string[] cacheDirectories =
         [
             "Cache", "Code Cache", "GPUCache", "ShaderCache", "GrShaderCache",
-            "Service Worker", "DawnCache", "DawnWebGPUCache", "GPUPersistentCache",
+            "Service Worker", "DawnCache", "DawnGraphiteCache", "DawnWebGPUCache",
+            "GraphiteDawnCache", "GPUPersistentCache",
         ];
-        foreach (var profile in new[] { root, Path.Combine(root, "login") })
+        var profiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { root, Path.Combine(root, "login") };
+        foreach (var tracked in interactiveProfiles) profiles.Add(tracked);
+        var failures = 0;
+        foreach (var profile in profiles)
         {
+            failures += DeleteHistoryFiles(profile);
+            foreach (var directory in ProfileDataDirectories(profile))
             foreach (var name in cacheDirectories)
             {
-                try
-                {
-                    var path = Path.Combine(profile, "Default", name);
-                    if (Directory.Exists(path)) Directory.Delete(path, recursive: true);
-                }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
+                if (!TryDeleteProfileEntry(Path.Combine(directory, name))) failures++;
             }
         }
+        return failures;
     }
 
     // ── 单个页面 ────────────────────────────────────────────────────────────────

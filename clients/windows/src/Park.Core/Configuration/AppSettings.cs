@@ -62,7 +62,7 @@ public sealed class AppSettings
             [
                 "dataSavingMode", "proxy", "imageConcurrency", "cacheLimitMb",
                 "downloadConcurrency", "downloadSiteConcurrency", "downloadTaskConcurrency",
-                "downloadWifiOnly", "downloadDirectory", "pdfPagesPerFile", "resourceFetchMode",
+                "downloadWifiOnly", "downloadDirectory", "pdfPagesPerFile", "resourceFetchMode", "browserLaunchMode",
             ],
             [SettingsDomain.Privacy] =
             [
@@ -402,6 +402,20 @@ public sealed class AppSettings
         };
         set => Set("resourceFetchMode", value is "native" or "browser" ? value : "auto");
     }
+
+    /// <summary>
+    /// 登录、验证时弹出浏览器的启动方式：normal = 正常启动，使用期间保留历史记录，
+    /// 退出 Zeta 时统一清理浏览器缓存与浏览历史；incognito = 无痕启动，不保留历史与缓存。
+    /// 仅影响用户可见的交互浏览器，不改变资源获取方式，也不影响 Cookie/登录态。
+    /// </summary>
+    public string BrowserLaunchMode
+    {
+        get => GetString("browserLaunchMode", "normal") == "incognito" ? "incognito" : "normal";
+        set => Set("browserLaunchMode", value == "incognito" ? "incognito" : "normal");
+    }
+
+    /// <summary>交互浏览器是否以无痕方式启动。</summary>
+    public bool BrowserIncognito => BrowserLaunchMode == "incognito";
 
     public double PlayerVolume
     {

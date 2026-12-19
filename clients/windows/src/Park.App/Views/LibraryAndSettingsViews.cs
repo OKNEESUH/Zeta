@@ -1091,6 +1091,29 @@ public static class LibraryAndSettingsViews
             subscriptions,
         ]));
 
+        // 2b. Interactive browser launch mode. Independent from how resources are fetched:
+        // normal keeps history during use and clears cache/history when Zeta exits; incognito keeps neither.
+        var browserModes = new[] { "normal", "incognito" };
+        var browserLaunchCombo = new ComboBox { MinWidth = 320 };
+        foreach (var label in new[] { "正常启动（使用期间保留历史记录）", "无痕启动（不保留历史记录）" })
+            browserLaunchCombo.Items.Add(L.Tr(label));
+        browserLaunchCombo.SelectedIndex = Math.Max(0, Array.IndexOf(browserModes, AppSettings.Instance.BrowserLaunchMode));
+        browserLaunchCombo.SelectionChanged += (_, _) =>
+        {
+            if (browserLaunchCombo.SelectedIndex >= 0)
+                AppSettings.Instance.BrowserLaunchMode = browserModes[browserLaunchCombo.SelectedIndex];
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(browserLaunchCombo, L.Tr("浏览器启动方式"));
+        body.Children.Add(ParkKit.RowGroupCard(L.Tr("浏览器启动方式"),
+        [
+            MakeSettingRow(L.Tr("浏览器启动方式"), browserLaunchCombo),
+            new TextBlock
+            {
+                Text = L.Tr("仅控制手动登录或验证时弹出的浏览器窗口，不影响资源获取方式。正常启动会在使用期间保留浏览记录，并在关闭 Zeta 时自动清理浏览器缓存和浏览历史；无痕启动不保存浏览历史与缓存。清理不会删除登录 Cookie 与站点登录状态。"),
+                TextWrapping = TextWrapping.Wrap,
+            },
+        ]));
+
         // 3. Content Blocklist Editor
         var blockInput = new TextBox
         {

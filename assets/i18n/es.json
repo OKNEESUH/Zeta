@@ -2164,5 +2164,11 @@
   "浏览器爬虫（优先）": "Priorizar rastreador del navegador",
   "自动（失败时启用浏览器）": "Automático (navegador si falla)",
   "列表、详情等只读页面会先使用所选方式；失败时自动尝试另一种。接口、登录验证和视频流仍按源站要求处理。": "Las páginas de solo lectura, como listas y detalles, usan primero el método elegido y, si falla, prueban automáticamente el otro. Las API, la verificación de inicio de sesión y los vídeos siguen los requisitos del sitio de origen.",
-  "自动模式先用 Zeta 内置抓取，连接失败、超时、被拦截或没有取到内容时自动启动浏览器重试。接口、登录验证和视频流仍按源站要求处理。": "El modo automático usa primero la obtención integrada de Zeta; si la conexión falla, se agota el tiempo, se bloquea o no devuelve contenido, abre el navegador y reintenta automáticamente. Las API, la verificación de inicio de sesión y los vídeos siguen los requisitos del sitio de origen."
+  "自动模式先用 Zeta 内置抓取，连接失败、超时、被拦截或没有取到内容时自动启动浏览器重试。接口、登录验证和视频流仍按源站要求处理。": "El modo automático usa primero la obtención integrada de Zeta; si la conexión falla, se agota el tiempo, se bloquea o no devuelve contenido, abre el navegador y reintenta automáticamente. Las API, la verificación de inicio de sesión y los vídeos siguen los requisitos del sitio de origen.",
+  "浏览器启动方式": "Modo de inicio del navegador",
+  "正常启动（使用期间保留历史记录）": "Normal (conserva el historial mientras está abierto)",
+  "无痕启动（不保留历史记录）": "Incógnito (no conserva el historial)",
+  "仅控制手动登录或验证时弹出的浏览器窗口，不影响资源获取方式。正常启动会在使用期间保留浏览记录，并在关闭 Zeta 时自动清理浏览器缓存和浏览历史；无痕启动不保存浏览历史与缓存。清理不会删除登录 Cookie 与站点登录状态。": "Solo controla la ventana del navegador que se abre para iniciar sesión o verificar manualmente; no cambia cómo se obtienen los recursos. El modo normal conserva el historial mientras Zeta está abierto y borra la caché y el historial del navegador al cerrar Zeta; el modo incógnito no conserva ni el historial ni la caché. La limpieza no elimina las cookies de inicio de sesión ni el estado de sesión del sitio.",
+  "正常启动：使用期间记录浏览历史，关闭 Zeta 时自动清理浏览器缓存和浏览历史": "Inicio normal: guarda el historial mientras Zeta está abierto y borra la caché y el historial del navegador al cerrar Zeta",
+  "无痕启动：不保留浏览历史与缓存": "Inicio incógnito: no conserva el historial ni la caché"
 }

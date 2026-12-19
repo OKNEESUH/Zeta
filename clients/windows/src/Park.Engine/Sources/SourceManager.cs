@@ -1596,7 +1596,8 @@ public sealed partial class SourceManager
         RelayGate? gate = rule is null
             ? null
             : new RelayGate(rule.Selector, rule.ClickSelector, rule.ReadySelector, rule.RequiredCookies);
-        var cookies = await BrowserRelay.VerifyInteractiveAsync(target, gate, TimeSpan.FromMinutes(5), ct).ConfigureAwait(false);
+        var cookies = await BrowserRelay.VerifyInteractiveAsync(target, gate, TimeSpan.FromMinutes(5), ct,
+            AppSettings.Instance.BrowserIncognito).ConfigureAwait(false);
         if (cookies is null) return false;
         await ImportSiteCookiesAsync(source.Key, target, cookies, ct).ConfigureAwait(false);
         return true;

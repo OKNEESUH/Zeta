@@ -2164,5 +2164,11 @@
   "浏览器爬虫（优先）": "Prefer browser crawler",
   "自动（失败时启用浏览器）": "Auto (use browser on failure)",
   "列表、详情等只读页面会先使用所选方式；失败时自动尝试另一种。接口、登录验证和视频流仍按源站要求处理。": "Read-only pages such as lists and details try the selected method first, then automatically try the other if it fails. APIs, sign-in checks and video streams still follow the source site's requirements.",
-  "自动模式先用 Zeta 内置抓取，连接失败、超时、被拦截或没有取到内容时自动启动浏览器重试。接口、登录验证和视频流仍按源站要求处理。": "Auto mode tries Zeta's built-in fetch first. If the connection fails, times out, is blocked, or returns no content, it automatically launches the browser and retries. APIs, sign-in checks and video streams still follow the source site's requirements."
+  "自动模式先用 Zeta 内置抓取，连接失败、超时、被拦截或没有取到内容时自动启动浏览器重试。接口、登录验证和视频流仍按源站要求处理。": "Auto mode tries Zeta's built-in fetch first. If the connection fails, times out, is blocked, or returns no content, it automatically launches the browser and retries. APIs, sign-in checks and video streams still follow the source site's requirements.",
+  "浏览器启动方式": "Browser launch mode",
+  "正常启动（使用期间保留历史记录）": "Normal (keep history while running)",
+  "无痕启动（不保留历史记录）": "Incognito (do not keep history)",
+  "仅控制手动登录或验证时弹出的浏览器窗口，不影响资源获取方式。正常启动会在使用期间保留浏览记录，并在关闭 Zeta 时自动清理浏览器缓存和浏览历史；无痕启动不保存浏览历史与缓存。清理不会删除登录 Cookie 与站点登录状态。": "Controls only the browser window opened for manual sign-in or verification; it does not change how resources are fetched. Normal mode keeps browsing history while Zeta is running and clears browser cache and browsing history when Zeta closes; incognito mode keeps neither browsing history nor cache. Clearing does not delete sign-in cookies or site login state.",
+  "正常启动：使用期间记录浏览历史，关闭 Zeta 时自动清理浏览器缓存和浏览历史": "Normal launch: browsing history is kept while Zeta is running and browser cache and browsing history are cleared when Zeta closes",
+  "无痕启动：不保留浏览历史与缓存": "Incognito launch: browsing history and cache are not kept"
 }
