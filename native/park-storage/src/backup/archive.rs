@@ -6,7 +6,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use std::{
     fs,
-    io::{self, BufReader},
+    io::{self, BufReader, Read},
     path::{Path, PathBuf},
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -243,9 +243,10 @@ fn automatic_files(dir: &Path, cancelled: &impl Fn() -> bool) -> Result<Vec<(i64
             continue;
         }
         // 读到 gzip 尾部并验证 CRC，未知版本和损坏文件全部保留。
-        let stream = BufReader::new(MultiGzDecoder::new(BufReader::new(fs::File::open(&p)?)));
-        if let Ok(h) = serde_json::from_reader::<_, Header>(stream) {
-            if h.format == "parkbak" && h.version == 1 && h.origin == "automatic" {
+        let mut stream = MultiGzDecoder::new(BufReader::new(fs::File::open(&p)?))
+            .take(super::import::MAX_BACKUP_BYTES + 1);
+        if let Ok(h) = serde_json::from_reader::<_, Header>(BufReader::new(&mut stream)) {
+            if stream.limit() != 0 && h.format == "parkbak" && h.version == 1 && h.origin == "automatic" {
                 files.push((h.created_at, p));
             }
         }

@@ -933,8 +933,10 @@ public sealed class BrowserRelay : IAsyncDisposable
     {
         var logPath = Path.Combine(profileDirectory, "chrome-relay.log");
         // cmd /s /c 会把首尾引号成对剥掉，所以整条命令要再包一层引号；重定向必须写在同一条命令行里。
-        var inner = "\"" + chrome + "\" " + string.Join(' ', arguments.Select(QuoteArgument))
-            + " 1>\"" + logPath + "\" 2>&1";
+        // Quote paths even when they contain no spaces. CMD expands percent signs
+        // inside quotes, so reject them in this compatibility mode.
+        var inner = QuoteArgument(chrome) + " " + string.Join(' ', arguments.Select(QuoteArgument))
+            + " 1>" + QuoteArgument(logPath) + " 2>&1";
         var info = new ProcessStartInfo(Environment.GetEnvironmentVariable("COMSPEC") ?? "cmd.exe")
         {
             UseShellExecute = false,
@@ -945,7 +947,12 @@ public sealed class BrowserRelay : IAsyncDisposable
     }
 
     private static string QuoteArgument(string argument)
-        => argument.Length > 0 && argument.IndexOfAny([' ', '"']) < 0 ? argument : "\"" + argument.Replace("\"", "\\\"") + "\"";
+    {
+        if (argument.Contains('"') || argument.Contains('%'))
+            throw new InvalidOperationException("浏览器路径包含兼容启动模式不支持的字符");
+        var trailingSlashes = argument.Length - argument.TrimEnd('\\').Length;
+        return "\"" + argument + new string('\\', trailingSlashes) + "\"";
+    }
 
     /// <summary>
     /// 诊断日志：在 profile 目录放置 relay-debug.flag 后，把启动、门禁与请求的关键节点

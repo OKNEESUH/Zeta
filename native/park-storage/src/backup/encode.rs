@@ -4,10 +4,30 @@ use flate2::{write::GzEncoder, Compression};
 use rusqlite::{Connection, Transaction};
 use serde_json::{json, Value};
 use std::{
-    io::Write,
+    io::{self, Write},
     path::Path,
     time::{SystemTime, UNIX_EPOCH},
 };
+
+struct LimitedWriter<W> {
+    inner: W,
+    remaining: u64,
+}
+
+impl<W: Write> Write for LimitedWriter<W> {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        if bytes.len() as u64 > self.remaining {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "backup too large"));
+        }
+        let written = self.inner.write(bytes)?;
+        self.remaining -= written as u64;
+        Ok(written)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.inner.flush()
+    }
+}
 
 // 行直接写入压缩流，收藏、章节和图片原件均不构成整库内存快照。
 const LIBRARY: [(&str,&str);4] = [
@@ -136,7 +156,10 @@ pub(super) fn write_sections(
             return Err(Error::Invalid);
         }
     }
-    let mut out = GzEncoder::new(dest, Compression::default());
+    let mut out = LimitedWriter {
+        inner: GzEncoder::new(dest, Compression::default()),
+        remaining: super::import::MAX_BACKUP_BYTES,
+    };
     let origin = if scope == Scope::Automatic {
         "automatic"
     } else {
@@ -181,7 +204,7 @@ pub(super) fn write_sections(
         group(&mut out, &tx, "library", &LIBRARY, &cancelled)?;
     }
     out.write_all(b"}")?;
-    out.finish()?.flush()?;
+    out.inner.finish()?.flush()?;
     tx.commit()?;
     Ok(())
 }
