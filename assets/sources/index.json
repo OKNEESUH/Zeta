@@ -774,7 +774,7 @@
                         "key":  "cool18",
                         "name":  "禁忌书屋",
                         "description":  "禁忌书屋小说版，支持精华、热帖、搜索与正文阅读",
-                        "version":  "0.0.11",
+                        "version":  "0.0.12",
                         "type":  "novel",
                         "category":  "novel",
                         "file":  "cool18.js",

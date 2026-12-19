@@ -15,11 +15,83 @@
       source.http.ensureOk(await source.http.get(url)).body,
     );
   }
-  function titleInfo(raw) {
-    const author = raw.match(/\s*作\s*者[：:]\s*([^\s()[\]【】（）]+)/);
-    let title = author
-      ? raw.slice(0, author.index).replace(/[（(【[]\s*$/, '').trim()
-      : raw;
+  function cleanAuthor(raw) {
+    // 保留作者名中的空格和标点，只去掉原创标记、附注和重复的署名。
+    return String(raw || '')
+      .trim()
+      .replace(/[）)]\s*作(?:\s*[者家])?\s*[：:][\s\S]*$/u, '')
+      .replace(/\s*\[\s*原创\s*\]\s*$/iu, '')
+      .replace(/\s*[【（(][^【】（）()]*[】）)]\s*$/u, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 120);
+  }
+  function displayWidth(value) {
+    let width = 0;
+    for (const char of value) {
+      const code = char.codePointAt(0);
+      width += code >= 0x1100 ? 2 : 1;
+    }
+    return width;
+  }
+  function titleInfo(raw, implicit = false) {
+    // 版面标题有“作者：/作:/作家:”等写法；也有把作者紧跟在章节后的“[原创]”标记。
+    const byline = raw.match(
+      /(^|[\s0-9０-９)）\]】完結结本])作(?:\s*[者家])?\s*[：:]\s*([\s\S]+)$/u,
+    );
+    const original =
+      !byline &&
+      raw.match(
+        /(?:[0-9０-９]+(?:[.．\-－—–~～至到][0-9０-９]+)*[章节節回集篇部卷]?(?:完[结結本]?)?[)）\]】]?\s*)?([^\s0-9０-９()[\]【】（）]+)\s*\[原创\]\s*$/u,
+      );
+    // 规范标题也会省略“作者”二字，把笔名紧跟在【书名】和章节编号之后。
+    // 只接受这种明确的“书名 + 章节区间 + 笔名”结构，避免把普通标题后缀误认成作者。
+    const numbered = '[0-9０-９]+(?:[.．][0-9０-９]+)*';
+    const implicitByline =
+      !byline && !original && implicit
+        ? raw.match(
+            new RegExp(
+              '^([【［][\\s\\S]+?[】］]\\s*(?:[（(]\\s*)?第?\\s*' +
+                numbered +
+                '(?:\\s*[-－—–~～至到]\\s*' +
+                numbered +
+                ')?\\s*[章节節回集篇部卷]?\\s*[)）]?\\s*)([\\s\\S]+)$',
+              'u',
+            ),
+          )
+        : null;
+    let implicitAuthor = '', implicitTitle = '';
+    if (implicitByline) {
+      const prefix = implicitByline[1].trimEnd();
+      let tail = implicitByline[2].trimStart();
+      // “完结/全文”紧跟在章节范围之后时属于标题，不是笔名。
+      const completion = tail.match(/^(?:完(?:[结結本](?:合集)?)?|全)(?=$|[\s)）])/u);
+      implicitTitle = prefix + (completion ? completion[0] : '');
+      if (completion) tail = tail.slice(completion[0].length).trimStart();
+      const candidate = tail.replace(/^[)）]\s*/u, '');
+      // 正则的章节/完结后缀是可选的；若标题到这里就结束，不能把回退出来的“章”“完”当成笔名。
+      if (
+        candidate &&
+        !/^(?:[章节節回集篇部卷]|完(?:[结結本](?:合集)?)?|全|[0-9０-９.．\-－—–~～至到)）]+)$/u.test(
+          candidate,
+        )
+      )
+        implicitAuthor = candidate;
+    }
+    let author = cleanAuthor(byline?.[2] || (original ? original[1] : implicitAuthor));
+    let title = raw;
+    if (byline) {
+      title = raw
+        .slice(0, byline.index + (byline[1]?.length || 0))
+        .replace(/[（(【[]\s*$/, '')
+        .trim();
+    } else if (original) {
+      title = raw.replace(/\s*\[原创\]\s*$/u, '');
+      if (title.endsWith(author))
+        title = title.slice(0, -author.length).trimEnd();
+    } else if (implicitByline && implicitAuthor) {
+      title = implicitTitle;
+    }
     const number = '[0-9０-９零〇一二两兩三四五六七八九十百千]+(?:[.．][0-9０-９]+)*',
       range = number + '(?:[-－—–~～至到]' + number + ')?',
       episode = new RegExp(
@@ -43,11 +115,11 @@
         },
       )
       .trim();
-    return { title: title || raw, authors: author ? [author[1]] : [] };
+    return { title: title || raw, authors: author ? [author] : [] };
   }
   function entries(d, search) {
     const items = [],
-      seen = new Set();
+      seen = new Map();
     for (const a of d.querySelectorAll(
       search
         ? '.thread-list a[href*="threadview"]'
@@ -62,19 +134,27 @@
       if (
         !id ||
         !/^\d+$/.test(id) ||
-        seen.has(id) ||
         (bytes && +bytes[1] < 500) ||
         /^(?:[.\s]*Re[:：]|[.\s]*回复|[.\s]*点赞)/i.test(text)
       )
         continue;
-      seen.add(id);
+      // 热门页同时有简略榜和完整的近期热帖表；后者带规范化署名与发帖账号。
+      const uploaderMatch = text.match(/\s+-\s+([\s\S]*?)\s+\(\d+ bytes\)/);
+      const uploader = uploaderMatch
+        ? uploaderMatch[1].replace(/\s+/g, ' ').trim().slice(0, 120)
+        : '';
       const rawTitle = text
         .replace(/^\.\s*/, '')
         .replace(/\s+-\s+[^]*?\(\d+ bytes\)[^]*$/, '')
         .trim();
-      items.push({
+      // 简略列表会把标题连同署名在显示宽度 43（含前导“. ”）处截断；
+      // 贴着上限的卡片不信任残缺署名，完整署名由热帖规范表或详情页给出。
+      const truncated = !a.closest('.title-col') && displayWidth(rawTitle) >= 41;
+      const info = titleInfo(rawTitle, !truncated);
+      if (truncated) info.authors = [];
+      const item = {
         id,
-        ...titleInfo(rawTitle),
+        ...info,
         subtitle: '',
         category: '',
         tags: [],
@@ -82,7 +162,21 @@
         cover: '',
         language: 'zh',
         mediaKind: 'novel',
-      });
+        ...(uploader ? { uploader } : {}),
+      };
+      if (seen.has(id)) {
+        const prev = items[seen.get(id)];
+        if (
+          info.authors.length > 0 &&
+          (prev.authors.length === 0 ||
+            info.title.length > prev.title.length ||
+            (uploader && !prev.uploader))
+        )
+          items[seen.get(id)] = { ...prev, ...info, uploader };
+        continue;
+      }
+      seen.set(id, items.length);
+      items.push(item);
     }
     return items;
   }
@@ -109,7 +203,7 @@
     },
     key: 'cool18',
     name: '禁忌书屋',
-    version: '0.0.11', minAppVersion: '0.9.2',
+    version: '0.0.12', minAppVersion: '0.9.2',
     type: 'novel',
     category: 'novel',
     language: 'zh',
@@ -225,9 +319,16 @@
         d = await doc(this, url),
         title = Park.html.text(d.querySelector('.main-title'));
       if (!title) throw Park.error('NOT_FOUND', '小说不存在或受限');
+      const uploader = String(
+        d.querySelector('meta[name="author"]')?.getAttribute('content') || '',
+      )
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 120);
       return {
         id,
-        ...titleInfo(title),
+        ...titleInfo(title, true),
+        ...(uploader ? { uploader } : {}),
         cover: '',
         url,
         language: 'zh',
@@ -253,7 +354,7 @@
         throw Park.error('PARSE', '小说正文为空或受限');
       }
       return {
-        title: titleInfo(Park.html.text(d.querySelector('.main-title'))).title,
+        title: titleInfo(Park.html.text(d.querySelector('.main-title')), true).title,
         paragraphs,
       };
     },
