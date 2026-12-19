@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Park.Core.Configuration;
@@ -56,7 +58,27 @@ public sealed class ImagePipeline
             {
                 // 引擎级兜底：任意图片类分区原生下载失败（被拦/403/超时/空响应）时，改用真实浏览器旁路取回。
                 if (!await IsPublicHttpsAsync(uri, ct).ConfigureAwait(false)) throw;
-                raw = await FetchViaBrowserAsync(uri, headers, ct).ConfigureAwait(false);
+                try
+                {
+                    raw = await FetchViaBrowserAsync(uri, headers, ct).ConfigureAwait(false);
+                }
+                catch (Exception browserError) when (browserError is not OperationCanceledException)
+                {
+                    // 最后一层图片兜底：个别 CDN 会按 TLS 指纹拦截 .NET 与浏览器旁路，但 Windows 自带
+                    // curl.exe（Schannel）可正常取图。仅在前两种通道都失败且目标为公网 HTTPS 时启用。
+                    static string Brief(Exception error) => error is SourceError source
+                        ? (source.Status is int status ? $"HTTP {status}（{source.Code}）" : $"{source.RawMessage}（{source.Code}）")
+                        : error.Message;
+                    try
+                    {
+                        raw = await FetchViaSystemCurlAsync(uri, headers, ct).ConfigureAwait(false);
+                    }
+                    catch (Exception curlError) when (curlError is not OperationCanceledException)
+                    {
+                        // 三种通道都失败时保留可读的失败原因，便于区分证书/网络错误与源站拦截。
+                        throw new SourceError("HTTP", $"封面获取失败（原生：{Brief(ex)}；浏览器：{Brief(browserError)}；curl：{Brief(curlError)}）");
+                    }
+                }
             }
             return ProcessImagePayload(raw, decryptSpec);
         }, ct).ConfigureAwait(false);
@@ -91,6 +113,135 @@ public sealed class ImagePipeline
             throw new SourceError("HTTP", $"站点返回 HTTP {(response?.Status ?? 0)}");
         if (response.Body.Length == 0) throw new SourceError("NETWORK", "图片响应为空");
         return response.Body;
+    }
+
+    /// <summary>
+    /// 最后一层图片兜底：调用 Windows 自带的 System32\curl.exe（Schannel）取图。
+    /// 只允许 HTTPS 公网目标，不跟随重定向；只白名单透传 Referer/User-Agent/Accept，
+    /// 不传 Cookie/Authorization 等其它头；参数走 ArgumentList 不经过 shell，并限制超时与响应体积。
+    /// </summary>
+    private async Task<byte[]> FetchViaSystemCurlAsync(
+        Uri uri, IReadOnlyDictionary<string, string> headers, CancellationToken ct)
+    {
+        if (uri.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(uri.UserInfo))
+            throw new SourceError("BLOCKED", "仅允许公网 HTTPS 图片地址");
+        if (!await IsPublicHttpsAsync(uri, ct).ConfigureAwait(false))
+            throw new SourceError("BLOCKED", "仅允许公网 HTTPS 图片地址");
+
+        var curl = Path.Combine(Environment.SystemDirectory, "curl.exe");
+        if (!File.Exists(curl)) throw new SourceError("NETWORK", "系统未提供 curl.exe");
+
+        var nonce = Guid.NewGuid().ToString("N");
+        // 临时文件优先放在应用自己的缓存目录（应用对它有确定写权限），系统 TEMP 不可写时再退回。
+        var scratch = Path.Combine(AppPaths.CacheDir, "curl-tmp");
+        try
+        {
+            Directory.CreateDirectory(scratch);
+            var probeFile = Path.Combine(scratch, $"zeta-img-probe-{nonce}.tmp");
+            File.WriteAllText(probeFile, "");
+            File.Delete(probeFile);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            scratch = Path.GetTempPath();
+        }
+        // 清掉异常退出残留的旧临时文件（正常路径在 finally 中删除）。
+        try
+        {
+            foreach (var stale in Directory.EnumerateFiles(scratch, "zeta-img-*"))
+                if (DateTime.UtcNow - File.GetLastWriteTimeUtc(stale) > TimeSpan.FromMinutes(30))
+                    File.Delete(stale);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        var headerFile = Path.Combine(scratch, $"zeta-img-{nonce}.hdr");
+        var bodyFile = Path.Combine(scratch, $"zeta-img-{nonce}.bin");
+        try
+        {
+            var psi = new ProcessStartInfo(curl)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            };
+            // -q 必须最先出现（忽略用户 .curlrc）；不传 -L，任何重定向都按非 2xx 失败处理。
+            foreach (var arg in new[]
+            {
+                "-q", "--silent", "--show-error", "--globoff",
+                "--proto", "=https", "--proto-redir", "=https", "--max-redirs", "0",
+                "--connect-timeout", "5", "--max-time", "15",
+                "--max-filesize", MaxImageBytes.ToString(CultureInfo.InvariantCulture),
+                "-D", headerFile, "-o", bodyFile, "-w", "%{http_code}",
+            })
+                psi.ArgumentList.Add(arg);
+
+            // 只透传白名单请求头；丢弃 Cookie/Authorization/Origin/Host/Accept-Encoding 等其余头。
+            string? userAgent = null;
+            foreach (var name in new[] { "Referer", "User-Agent", "Accept" })
+            {
+                if (!headers.TryGetValue(name, out var rawValue)) continue;
+                var value = rawValue?.Trim();
+                if (string.IsNullOrEmpty(value) || value.Length > 2048 || value.IndexOfAny(['\r', '\n', '\0']) >= 0) continue;
+                if (name == "User-Agent") userAgent = value;
+                psi.ArgumentList.Add("-H");
+                psi.ArgumentList.Add($"{name}: {value}");
+            }
+            if (userAgent is null)
+            {
+                psi.ArgumentList.Add("-H");
+                psi.ArgumentList.Add($"User-Agent: {_http.DefaultUserAgent}");
+            }
+            psi.ArgumentList.Add("--");
+            psi.ArgumentList.Add(uri.AbsoluteUri);
+
+            using var process = new Process { StartInfo = psi };
+            if (!process.Start()) throw new SourceError("NETWORK", "无法启动 curl.exe");
+            var stdoutTask = process.StandardOutput.ReadToEndAsync(ct);
+            var stderrTask = process.StandardError.ReadToEndAsync(ct);
+            try
+            {
+                await process.WaitForExitAsync(ct).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch { }
+                throw;
+            }
+            var stdout = await stdoutTask.ConfigureAwait(false);
+            var stderr = await stderrTask.ConfigureAwait(false);
+            if (!int.TryParse(stdout.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var status))
+                status = 0;
+            // --max-redirs 0 时 curl 遇到 3xx 会以退出码 47 结束，但 -w 仍会输出状态码；
+            // 先按 3xx 归类，才能把“拒绝跟随重定向”作为带状态码的 HTTP 失败而不是笼统的退出码。
+            if (status is >= 300 and < 400)
+            {
+                throw new SourceError("HTTP", $"站点返回 HTTP {status}",
+                    new Dictionary<string, string> { ["status"] = status.ToString(CultureInfo.InvariantCulture) },
+                    status: status);
+            }
+            if (process.ExitCode != 0)
+            {
+                var detail = stderr.Trim();
+                if (detail.Length > 120) detail = detail[..120];
+                throw new SourceError("HTTP", $"curl 退出码 {process.ExitCode}{(detail.Length > 0 ? "：" + detail : "")}");
+            }
+
+            if (status is < 200 or >= 300)
+            {
+                throw new SourceError("HTTP", $"站点返回 HTTP {status}",
+                    new Dictionary<string, string> { ["status"] = status.ToString(CultureInfo.InvariantCulture) },
+                    status: status);
+            }
+            var info = new FileInfo(bodyFile);
+            if (!info.Exists || info.Length == 0) throw new SourceError("NETWORK", "图片响应为空");
+            if (info.Length > MaxImageBytes) throw new SourceError("BLOCKED", "响应体积超过安全上限");
+            return await File.ReadAllBytesAsync(bodyFile, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            try { File.Delete(headerFile); } catch { }
+            try { File.Delete(bodyFile); } catch { }
+        }
     }
 
     internal async Task<byte[]> FetchCachedAsync(string partition, string cacheIdentity, Func<Task<byte[]>> load,

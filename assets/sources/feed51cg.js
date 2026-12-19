@@ -167,7 +167,7 @@
     return {root, blocks, videos};
   }
   Park.register({
-    key: SITE.key, name: SITE.name, version: '0.0.15', minAppVersion: '0.13.6',
+    key: SITE.key, name: SITE.name, version: '0.0.16', minAppVersion: '0.13.6',
     type: 'article', category: 'feed', color: '#488A7B', language: 'zh',
     description: '吃瓜图文，支持分类、标签、搜索与视频',
     i18n: {
@@ -342,7 +342,9 @@
       const bodyCover = content.find(block => block.type === 'image')?.url || '';
       // The editorial account on the source's "author" byline published this
       // article; it is an uploader credit, not a performer or original creator.
-      const byline = doc.querySelector('a.detail-author[rel="author"][href*="/author/"]');
+      // 不同站点模板的署名位置不一致：部分站点使用详情专用标记，另一些把作者放在文章元信息中。
+      const byline = doc.querySelector('a.detail-author[rel="author"][href*="/author/"]')
+        || doc.querySelector('.post-meta a[href^="/author/"]');
       const uploader = byline ? text(byline).trim().slice(0, 200) : '';
       return {id, title, url: base + path, blocks: content, tags: tagLinks.map(tag => tag.name), tagLinks, mediaKind: 'article',
         uploaded: doc.querySelector('meta[itemprop="datePublished"]')?.getAttribute('content') || '',

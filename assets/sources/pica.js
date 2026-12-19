@@ -17,7 +17,7 @@ Park.register({
   },
   key: 'pica',
   name: '哔咔漫画',
-  version: '0.0.14', minAppVersion: '0.9.2',
+  version: '0.0.15', minAppVersion: '0.9.2',
   type: 'comic',
   category: 'doujin',
   color: '#EC97B6',
@@ -618,7 +618,8 @@ Park.register({
       list && list.length ? { namespace: ns, label, tags: list.map((name) => ({ name, keyword: name })) } : null;
     return Object.assign(item, {
       url: '',
-      authors: [c.author, c.chineseTeam].filter(Boolean),
+      // author 是原作者；chineseTeam 是汉化组，不能混入作者署名。
+      authors: [c.author].filter(Boolean),
       description: String(c.description || '').trim(),
       uploaded: String(c.updated_at || c.created_at || '').slice(0, 10),
       comments: Number(c.totalComments || c.commentsCount) || null,

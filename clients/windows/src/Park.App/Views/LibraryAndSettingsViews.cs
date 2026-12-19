@@ -1072,7 +1072,15 @@ public static class LibraryAndSettingsViews
         var fetchCombo = new ComboBox { MinWidth = 220 };
         foreach (var label in new[] { "自动（失败时启用浏览器）", "Zeta 内置抓取（优先）", "浏览器爬虫（优先）" }) fetchCombo.Items.Add(L.Tr(label));
         fetchCombo.SelectedIndex = Math.Max(0, Array.IndexOf(fetchModes, AppSettings.Instance.ResourceFetchMode));
-        fetchCombo.SelectionChanged += (_, _) => { if (fetchCombo.SelectedIndex >= 0) AppSettings.Instance.ResourceFetchMode = fetchModes[fetchCombo.SelectedIndex]; };
+        fetchCombo.SelectionChanged += (_, _) =>
+        {
+            if (fetchCombo.SelectedIndex < 0) return;
+            var mode = fetchModes[fetchCombo.SelectedIndex];
+            if (mode == AppSettings.Instance.ResourceFetchMode) return;
+            AppSettings.Instance.ResourceFetchMode = mode;
+            // 不等待下次启动：回到发现页，用刚选中的通道立即重新抓取。
+            hostWindow.ReactivateAfterResourceFetchModeChange();
+        };
         var subscriptionChecks = new ToggleSwitch { IsOn = AppSettings.Instance.SubscriptionUpdateHours > 0,
             Header = L.Tr("自动检查订阅更新"), OnContent = string.Empty, OffContent = string.Empty };
         subscriptionChecks.Toggled += (_, _) => AppSettings.Instance.SubscriptionUpdateHours = subscriptionChecks.IsOn ? 6 : 0;

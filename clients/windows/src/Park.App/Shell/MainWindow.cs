@@ -623,6 +623,29 @@ public sealed class MainWindow : Window
         NavigatePrimary(() => LibraryAndSettingsViews.CreateSubscriptionsView(this, CreateCallbacks(),
             LibraryAndSettingsViews.SubscriptionSection.Targets));
 
+    /// <summary>
+    /// 资源获取方式切换后立刻回到发现页重新发起请求；WebViewJsEngine 每次请求都会读取当前设置，
+    /// 无需重启进程。设置页本身没有待切换的浏览内容，因此直接重建发现页，让新通道马上开始工作。
+    /// </summary>
+    internal void ReactivateAfterResourceFetchModeChange()
+    {
+        if (_standaloneWork is not null) return;
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (!OpenWindows.Contains(this) || _closing || _restoringNavigation) return;
+            SelectPrimarySection("discover", null);
+            _restoringNavigation = true;
+            try
+            {
+                var discover = (NavigationViewItem)_navView.MenuItems[0];
+                _navView.SelectedItem = _navView.MenuItems.Concat(_navView.FooterMenuItems)
+                    .Concat(discover.MenuItems).OfType<NavigationViewItem>()
+                    .FirstOrDefault(item => Equals(item.Tag, "discover"));
+            }
+            finally { _restoringNavigation = false; }
+        });
+    }
+
     public void NavigateBackFromView() => NavigateBack();
 
     private void NavigateBack()
