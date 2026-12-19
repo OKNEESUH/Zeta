@@ -167,7 +167,7 @@
     return {root, blocks, videos};
   }
   Park.register({
-    key: SITE.key, name: SITE.name, version: '0.0.14', minAppVersion: '0.13.6',
+    key: SITE.key, name: SITE.name, version: '0.0.15', minAppVersion: '0.13.6',
     type: 'article', category: 'feed', color: '#488A7B', language: 'zh',
     description: '吃瓜图文，支持分类、标签、搜索与视频',
     i18n: {
@@ -340,10 +340,15 @@
       }
       const standardCover = imageUrl(doc.querySelector('meta[itemprop="image"]')?.getAttribute('content'), base);
       const bodyCover = content.find(block => block.type === 'image')?.url || '';
+      // The editorial account on the source's "author" byline published this
+      // article; it is an uploader credit, not a performer or original creator.
+      const byline = doc.querySelector('a.detail-author[rel="author"][href*="/author/"]');
+      const uploader = byline ? text(byline).trim().slice(0, 200) : '';
       return {id, title, url: base + path, blocks: content, tags: tagLinks.map(tag => tag.name), tagLinks, mediaKind: 'article',
         uploaded: doc.querySelector('meta[itemprop="datePublished"]')?.getAttribute('content') || '',
         cover: standardCover || bodyCover,
-        coverImages: content.filter(block => block.type === 'image').map(block => block.url).slice(0, 6)};
+        coverImages: content.filter(block => block.type === 'image').map(block => block.url).slice(0, 6),
+        ...(uploader ? {uploader} : {})};
     },
     async searchLink(value, {page = 1} = {}) {
       page = pageValue(page);
