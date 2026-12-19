@@ -19,7 +19,8 @@
     cover: w.cover?.url || '', coverAspect: w.cover?.width && w.cover?.height ? w.cover.width / w.cover.height : 0.67,
     rating: w.rating_score, views: w.view_count, likes: w.like_count, uploaded: w.resource_updated_at,
     mediaKind: 'game', contentDomain: 'game', contentRating: w.content_rating || 'unknown', isNsfw: !!w.is_nsfw,
-    coverRating: w.cover?.sexual || 'unknown', tags: (w.tags || []).map(localized) });
+    coverRating: w.cover?.sexual || 'unknown', tags: (w.tags || []).map(localized),
+    ...(localized(w.maker) ? {authors: [localized(w.maker)]} : {}) });
   const text = document => {
     if (!document) return '';
     if (document.object === 'text') return document.value || '';
@@ -36,7 +37,7 @@
       "ru": {"鲲 Galgame":"KUN Galgame","游戏排行、搜索及社区分享资源": "Рейтинги игр, поиск и ресурсы сообщества"},
       "ar": {"鲲 Galgame":"KUN Galgame","游戏排行、搜索及社区分享资源": "تصنيفات ألعاب وبحث وموارد المجتمع"},
     },
-    key: 'kungal', name: '鲲 Galgame', version: '0.0.11', minAppVersion: '0.9.2', type: 'game', category: 'game', color: '#6FA7DF',
+    key: 'kungal', name: '鲲 Galgame', version: '0.0.12', minAppVersion: '0.9.2', type: 'game', category: 'game', color: '#6FA7DF',
     description: '游戏排行、搜索及社区分享资源', homepage: BASE, language: 'multi',
     domains: ['kungal.com', 'image.kungal.iloveren.link'], network: { mode: 'native', vpnHint: true },
     linkPatterns: ['https?://(?:www\\.)?kungal\\.com/(?:galgame|works)/(\\d+)'], idPattern: '^(\\d+)$', idExample: '1408',

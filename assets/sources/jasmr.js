@@ -21,7 +21,7 @@ Park.register({
     ru: {'日语同人音声与视频，外挂字幕暂不可用': 'Японские аудио и видео; внешние субтитры недоступны', '分级':'Возрастной рейтинг', '全年龄':'Для всех возрастов', '发布时间':'Дата публикации', '近一年':'За год', '最短时长（分钟）':'Минимальная длительность (мин)', '最长时长（分钟）':'Максимальная длительность (мин)', '搜索曲目名称':'Искать названия дорожек'},
     ar: {'日语同人音声与视频，外挂字幕暂不可用': 'أعمال صوتية وفيديو يابانية؛ الترجمات الخارجية غير متاحة حاليًا', '分级':'التصنيف العمري', '全年龄':'جميع الأعمار', '发布时间':'تاريخ النشر', '近一年':'العام الماضي', '最短时长（分钟）':'الحد الأدنى للمدة (دقائق)', '最长时长（分钟）':'الحد الأقصى للمدة (دقائق)', '搜索曲目名称':'البحث في أسماء المقاطع'},
   },
-  key: 'jasmr', name: 'JASMR', version: '0.0.3', minAppVersion: '0.13.6',
+  key: 'jasmr', name: 'JASMR', version: '0.0.4', minAppVersion: '0.13.6',
   type: 'voice', category: 'asmr', color: '#675B83',
   description: '日语同人音声与视频，外挂字幕暂不可用',
   homepage: 'https://www.jasmr.net', domains: ['jasmr.net'],
@@ -59,6 +59,18 @@ Park.register({
     if (typeof value === 'string') return value;
     return value?.japanese || value?.english || value?.chinese || '';
   },
+  circle(value) {
+    // 搜索结果把 circle 序列化成字符串，详情接口则直接返回对象；两种格式都只读原站已声明的社团名。
+    if (!value || typeof value !== 'object') {
+      if (typeof value !== 'string') return {};
+      try { value = JSON.parse(value); } catch (_) { return {}; }
+    }
+    return value && typeof value === 'object' ? value : {};
+  },
+  authors(value) {
+    const circle = this.circle(value?.circle);
+    return [circle.kana || circle.romaji].filter(Boolean);
+  },
   item(value) {
     const id = this.validId(value.rjCode);
     const title = this.title(value.title);
@@ -72,9 +84,11 @@ Park.register({
     const form = ['mp3', 'm4a', 'wav', 'flac'].includes(ext) ? 'audioOnly'
       : ['mp4', 'm3u8'].includes(ext) ? 'videoOnly'
       : value.type === 'audio' ? 'audioOnly' : value.type === 'video' ? 'videoOnly' : '';
+    const authors = this.authors(value);
     return {id, title, cover: this.publicUrl(value.image || value.thumbnail), coverAspect: 1,
       mediaKind: 'voice', workCode: id, duration: String(value.duration || ''),
       ...(language ? {language, voiceLanguageStatus} : {}),
+      ...(authors.length ? {authors} : {}),
       ...(form ? {voiceMediaForm: form} : {})};
   },
   async listing(request, defaultSort, keyword = '') {
@@ -116,10 +130,9 @@ Park.register({
   async detail(id, preview) {
     const value = await this.work(id);
     const item = this.item(value);
-    const circle = value.circle && typeof value.circle === 'object' ? value.circle : {};
     const knownLanguage = preview?.id === item.id ? {language: preview.language, voiceLanguageStatus: preview.voiceLanguageStatus} : {};
     return {...knownLanguage, ...item, url: this.BASE + '/watch/' + item.id,
-      authors: [circle.kana || circle.romaji].filter(Boolean),
+      authors: this.authors(value),
       description: typeof value.description === 'string' ? value.description : ''};
   },
   async videos(id) {
