@@ -595,7 +595,7 @@
                     {
                         "key":  "soop",
                         "name":  "SOOP",
-                        "version":  "0.0.8",
+                        "version":  "0.0.9",
                         "type":  "video",
                         "category":  "live",
                         "file":  "soop.js",

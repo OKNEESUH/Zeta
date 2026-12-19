@@ -92,7 +92,7 @@ Park.register({
       "直播内容不符合本站点范围": "هذا البث خارج نطاق محتوى المصدر"
     }
   },
-  key: 'soop', name: 'SOOP', version: '0.0.8', minAppVersion: '0.9.2', type: 'video', category: 'live', language: 'ko',
+  key: 'soop', name: 'SOOP', version: '0.0.9', minAppVersion: '0.9.2', type: 'video', category: 'live', language: 'ko',
   color: '#0569FF', description: '韩国性感舞蹈直播，按原站标签筛选',
   homepage: 'https://www.sooplive.co.kr/', domains: ['sooplive.co.kr', 'sooplive.com'],
   network: {mode: 'auto', origin: 'https://play.sooplive.co.kr', vpnHint: true},
@@ -135,8 +135,7 @@ Park.register({
     const tags = (Array.isArray(values) ? values : []).filter(x => typeof x === 'string').map(x => x.trim());
     const has = pattern => tags.some(tag => pattern.test(tag));
     return has(/^(?:섹시댄스|섹시여캠|섹시남캠)$/) ||
-      (has(/^(?:여캠|남캠|신입여캠|신입남캠)$/) &&
-        (has(/^(?:비키니|란제리)$/) || (has(/^섹시$/) && has(/^댄스$/))));
+      (has(/^(?:여캠|남캠|신입여캠|신입남캠)$/) && has(/^(?:비키니|란제리|섹시)$/));
   },
   item(row) {
     const id = String(row?.user_id || '') + '/' + String(row?.broad_no || '');
@@ -146,7 +145,7 @@ Park.register({
     if (!this.matchesFocus(row)) return null;
     return {id, title: String(row.broad_title), cover, coverAspect: 16 / 9,
       url: this.PLAY + id, authors: row.user_nick ? [String(row.user_nick)] : [],
-      views: Number(row.total_view_cnt) || 0, tags: this.tags(row.hash_tags), mediaKind: 'video', chapters: null};
+      views: Number(row.total_view_cnt) || 0, tags: this.tags(row.hash_tags ?? row.HASH_TAGS), mediaKind: 'video', chapters: null};
   },
   page(value) { return Math.max(1, Math.floor(Number(value) || 1)); },
   anonymous(row) {
