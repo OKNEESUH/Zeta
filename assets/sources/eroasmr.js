@@ -8,7 +8,7 @@ Park.register({
     ru: {'真人 ASMR 视频，支持浏览和搜索': 'Просмотр и поиск ASMR-видео с актёрами'},
     ar: {'真人 ASMR 视频，支持浏览和搜索': 'تصفح فيديوهات ASMR الحية والبحث فيها'},
   },
-  key: 'eroasmr', name: 'EroASMR', version: '0.0.4', minAppVersion: '0.13.6',
+  key: 'eroasmr', name: 'EroASMR', version: '0.0.5', minAppVersion: '0.13.6',
   type: 'video', category: 'asmr', color: '#6B5676',
   description: '真人 ASMR 视频，支持浏览和搜索',
   homepage: 'https://eroasmr.com', domains: ['eroasmr.com'],
@@ -116,8 +116,9 @@ Park.register({
     if (!title) throw Park.error('PARSE', '媒体数据无效');
     const cover = doc.querySelector('meta[property="og:image"]')?.getAttribute('content') || '';
     const description = doc.querySelector('meta[property="og:description"]')?.getAttribute('content') || '';
+    const uploader = Park.html.text(doc.querySelector('.author-title a[href*="/author/"]') || doc.querySelector('h5.author-title, .viem-video-owner .author-title')).replace(/\s+/g, ' ').trim();
     return {id, title, cover, description, url: this.BASE + '/video/' + id + '/',
-      coverAspect: 16 / 9, mediaKind: 'video', voiceMediaForm: 'videoOnly'};
+      coverAspect: 16 / 9, mediaKind: 'video', voiceMediaForm: 'videoOnly', ...(uploader ? {uploader} : {})};
   },
 
   async videos(id) {
