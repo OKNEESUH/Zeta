@@ -363,7 +363,6 @@ public sealed partial class SourceManager
     /// </summary>
     private async Task<WorkPage?> CrawlFeedAsync(InstalledSourceRecord rec, int page, CancellationToken ct)
     {
-        if (BrowserRelay.FindChrome(null) is null) return null;
         var urls = _js.SourceRequests(rec.Key);
         var candidates = new List<Uri>();
         for (var i = urls.Count - 1; i >= 0 && candidates.Count < 3; i--)
@@ -375,19 +374,53 @@ public sealed partial class SourceManager
         }
         if (candidates.Count == 0) return null;
 
+        var relayAvailable = BrowserRelay.FindChrome(null) is not null;
         foreach (var candidate in candidates)
         {
-            IReadOnlyList<CrawledResponse> responses;
+            // 首选真实浏览器爬虫：运行浏览器里页面自身发出的接口响应、内嵌 JSON 与渲染后的卡片。
+            if (relayAvailable)
+            {
+                try
+                {
+                    var responses = await BrowserRelay.Shared.CrawlAsync(candidate, TimeSpan.FromSeconds(4), ct).ConfigureAwait(false);
+                    var items = ExtractCrawledItems(rec.Key, rec.Manifest.Type, candidate, responses);
+                    if (items.Count > 0)
+                        return new WorkPage(items, [], page, null, null, false, null);
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+                catch (Exception)
+                {
+                    // 浏览器缺失、被启动策略限制或页面未就绪时，不让同一失败在每个候选地址上重复等待；
+                    // 本次立即改用原生 HTTP 爬虫，下一次刷新仍会重新尝试真实浏览器。
+                    relayAvailable = false;
+                }
+            }
+
+            // 浏览器爬虫不可用或没抽到作品时，默认继续用原生 HTTP 爬虫抓同一候选页面。
             try
             {
-                responses = await BrowserRelay.Shared.CrawlAsync(candidate, TimeSpan.FromSeconds(4), ct).ConfigureAwait(false);
+                var options = JsonSerializer.SerializeToElement(new
+                {
+                    url = candidate.AbsoluteUri,
+                    method = "GET",
+                    responseType = "text",
+                    timeout = 15_000,
+                });
+                var response = await _http.SendSourceRequestAsync(rec.Key, rec.Manifest.Domains, "native", options, ct).ConfigureAwait(false);
+                if (response.Status is >= 200 and < 300 && !string.IsNullOrWhiteSpace(response.Body))
+                {
+                    var mime = response.Headers.TryGetValue("Content-Type", out var contentType) ? contentType : string.Empty;
+                    var responses = new List<CrawledResponse>
+                    {
+                        new(response.FinalUrl, mime, response.Body),
+                    };
+                    var items = ExtractCrawledItems(rec.Key, rec.Manifest.Type, candidate, responses);
+                    if (items.Count > 0)
+                        return new WorkPage(items, [], page, null, null, false, null);
+                }
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-            catch (Exception) { continue; }
-
-            var items = ExtractCrawledItems(rec.Key, rec.Manifest.Type, candidate, responses);
-            if (items.Count > 0)
-                return new WorkPage(items, [], page, null, null, false, null);
+            catch (Exception) { }
         }
         return null;
     }

@@ -877,8 +877,8 @@ public sealed class BrowserRelay : IAsyncDisposable
 
             // Chrome 的 crashpad 处理器以 CREATEPROCESS_BREAKAWAY_FROM_JOB 启动；宿主进程若被放在
             // 不允许 breakaway 的 Job Object 里，且 stdio 是匿名管道时，处理器创建会失败，Chrome 随即
-            // 打印 "crash server failed to launch, self-terminating" 并立刻退出。
-            // 首选直接启动；配置或探测到该特征时，改用 cmd + 文件重定向（实测可稳定拉起）。
+            // 退出。某些启动器下只返回 exit=1 而没有 stderr，不能只凭 crashpad 文案判断。
+            // 因此直接启动若在探测窗口内退出，无论是否拿到日志，都改用 cmd + 文件重定向重启。
             if (_options.PreferShellRedirection)
             {
                 _process = StartChromeViaCommandLine(chrome, arguments, _profileDirectory);
@@ -890,15 +890,11 @@ public sealed class BrowserRelay : IAsyncDisposable
                 AttachLog(_process);
                 if (await ExitsQuicklyAsync(_process, TimeSpan.FromSeconds(2.5)))
                 {
-                    var reason = RecentProcessLog();
-                    if (reason.Contains("crashpad", StringComparison.OrdinalIgnoreCase)
-                        || reason.Contains("crash server", StringComparison.OrdinalIgnoreCase))
-                    {
-                        KillQuietly(_process);
-                        lock (_processLog) _processLog.Clear();
-                        _process = StartChromeViaCommandLine(chrome, arguments, _profileDirectory);
-                        StatusText = "已用兼容模式启动";
-                    }
+                    LogDiag("直接用匿名管道启动 Chrome 后退出，改用文件重定向重试：" + RecentProcessLog());
+                    KillQuietly(_process);
+                    lock (_processLog) _processLog.Clear();
+                    _process = StartChromeViaCommandLine(chrome, arguments, _profileDirectory);
+                    StatusText = "已用兼容模式启动";
                 }
             }
             WriteChromePidMarker(_profileDirectory, _process);

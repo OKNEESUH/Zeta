@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Web.WebView2.Core;
+using Park.Core.Configuration;
 using Park.Engine.Network;
 
 namespace Park.Engine.Browser;
@@ -54,7 +55,11 @@ public sealed class BrowserFetcher : IAsyncDisposable
         _uiContext = uiContext;
         var digest = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"browser\0{sourceKey}")));
         _profileName = $"park_browser_{digest[..32]}";
-        _dataDir = Path.Combine(Path.GetTempPath(), "Zeta", "webview_browser", digest[..16]);
+        // WebView2 的用户数据目录必须由应用自己持有且长期存在。放在系统临时目录时，
+        // 系统清理或受限启动上下文会令目录缺失/不可写，控制器创建随即报 E_UNEXPECTED。
+        // 统一放进 Zeta 的数据目录（便携版随 data，安装版随 LocalAppData），
+        // 让所有分区的浏览器会话都能自动创建并复用同一份隔离配置。
+        _dataDir = Path.Combine(AppPaths.WebViewProfilesDir, $"browser_{digest[..16]}");
     }
 
     /// <summary>
@@ -330,6 +335,9 @@ public sealed class BrowserFetcher : IAsyncDisposable
         if (_webView is not null) return;
         var host = new { Handle = hostWindowHandle };
         Console.WriteLine("[fetcher] creating env...");
+        // WebView2 不会自动补建缺失的父级用户数据目录；目录不存在时控制器创建会直接报
+        // E_UNEXPECTED。每次创建环境前都显式确保 per-source profile 目录存在。
+        Directory.CreateDirectory(_dataDir);
         // The WebView2 environment itself is thread-affine to its owning STA apartment, so it
         // must be created on the same host thread that later drives the controller.
         // Hidden-page timer throttling would clamp page-side waits to once per minute.

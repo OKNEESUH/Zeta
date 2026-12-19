@@ -702,23 +702,43 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
                 scope.ReadMethod = method;
             }
         }
+        var requestMethod = payload.TryGetProperty("method", out var requestVerb)
+            ? requestVerb.GetString()?.ToUpperInvariant() ?? "GET"
+            : "GET";
         if (!_sandboxed && mode == "browser")
         {
-            var browserResponse = await FetchViaBrowserAsync(payload, cancellation).ConfigureAwait(false);
-            if (browserResponse is not null)
+            ParkHttpResponse? browserResponse = null;
+            try
             {
+                browserResponse = await FetchViaBrowserAsync(payload, cancellation).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                cancellation.ThrowIfCancellationRequested();
                 if (Environment.GetEnvironmentVariable("PARK_DEBUG") == "1")
-                    Console.WriteLine($"[http] direct-browser status={browserResponse.Status} len={browserResponse.Body.Length} type={browserResponse.Headers.GetValueOrDefault("Content-Type")} head={browserResponse.Body[..Math.Min(120, browserResponse.Body.Length)]}");
+                    Console.WriteLine($"[http] browser mode failed, falling back to native crawler: {ex.GetType().Name}: {ex.Message}");
+            }
+            // 全站统一兜底：浏览器（Chrome 旁路 / WebView2）不可用、超时、报错或返回失败状态时，
+            // 不再直接把错误抛给插件，而是继续走原生 HTTP 爬虫取回资源。这样所有分区及子分区
+            // 都默认拥有“浏览器优先、爬虫兜底”的加载链路，不会因为浏览器环境异常而整页不可用。
+            var browserUsable = browserResponse is not null &&
+                                browserResponse.Status is >= 200 and < 400 &&
+                                (requestMethod == "HEAD" || !string.IsNullOrWhiteSpace(browserResponse.Body));
+            if (browserUsable)
+            {
+                var okBrowser = browserResponse!;
+                if (Environment.GetEnvironmentVariable("PARK_DEBUG") == "1")
+                    Console.WriteLine($"[http] direct-browser status={okBrowser.Status} len={okBrowser.Body.Length} type={okBrowser.Headers.GetValueOrDefault("Content-Type")} head={okBrowser.Body[..Math.Min(120, okBrowser.Body.Length)]}");
                 if (scope != null && originalRead != null &&
-                    Uri.TryCreate(browserResponse.FinalUrl, UriKind.Absolute, out var browserFinal) &&
+                    Uri.TryCreate(okBrowser.FinalUrl, UriKind.Absolute, out var browserFinal) &&
                     originalRead.GetLeftPart(UriPartial.Authority) == browserFinal.GetLeftPart(UriPartial.Authority))
                     scope.ReadAddress = originalRead;
                 return new
                 {
-                    status = browserResponse.Status,
-                    headers = browserResponse.Headers,
-                    body = browserResponse.Body,
-                    url = browserResponse.FinalUrl,
+                    status = okBrowser.Status,
+                    headers = okBrowser.Headers,
+                    body = okBrowser.Body,
+                    url = okBrowser.FinalUrl,
                 };
             }
         }
@@ -727,28 +747,41 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
 
         // Auto-mode document GETs that hit a Cloudflare/403 block are retried in the hidden
         // browser, whose JS engine can pass bot checks. Media/API POSTs stay on native HTTP.
-        var requestMethod = payload.TryGetProperty("method", out var requestVerb)
-            ? requestVerb.GetString()?.ToUpperInvariant() ?? "GET"
-            : "GET";
         if (Environment.GetEnvironmentVariable("PARK_DEBUG") == "1")
             Console.WriteLine($"[http] {requestMethod} status={resp.Status} mode={mode} cf={LooksLikeCloudflareChallenge(resp.Body)} len={resp.Body.Length}");
-        if (!_sandboxed && mode != "native" && scope?.Replaying != true &&
+        // mode=browser 已在上面尝试过浏览器；走到这里说明它失败并已降级为原生爬虫，
+        // 不能再因爬虫返回 403/Cloudflare 又回头调用同一个浏览器，把爬虫的原始结果覆盖成浏览器异常。
+        if (!_sandboxed && mode is not ("native" or "browser") && scope?.Replaying != true &&
             (resp.Status >= 400 || LooksLikeCloudflareChallenge(resp.Body)))
         {
-            var browserResponse = await FetchViaBrowserAsync(payload, cancellation).ConfigureAwait(false);
-            if (browserResponse is not null)
+            ParkHttpResponse? browserResponse = null;
+            try
             {
+                browserResponse = await FetchViaBrowserAsync(payload, cancellation).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                cancellation.ThrowIfCancellationRequested();
                 if (Environment.GetEnvironmentVariable("PARK_DEBUG") == "1")
-                    Console.WriteLine($"[http] browser-retry status={browserResponse.Status} len={browserResponse.Body.Length} head={browserResponse.Body[..Math.Min(120, browserResponse.Body.Length)]}");
-                if (scope != null && originalRead != null && Uri.TryCreate(browserResponse.FinalUrl, UriKind.Absolute, out var browserFinal) &&
+                    Console.WriteLine($"[http] auto fallback browser failed: {ex.GetType().Name}: {ex.Message}");
+            }
+            var browserUsable = browserResponse is not null &&
+                                browserResponse.Status is >= 200 and < 400 &&
+                                (requestMethod == "HEAD" || !string.IsNullOrWhiteSpace(browserResponse.Body));
+            if (browserUsable)
+            {
+                var okBrowser = browserResponse!;
+                if (Environment.GetEnvironmentVariable("PARK_DEBUG") == "1")
+                    Console.WriteLine($"[http] browser-retry status={okBrowser.Status} len={okBrowser.Body.Length} head={okBrowser.Body[..Math.Min(120, okBrowser.Body.Length)]}");
+                if (scope != null && originalRead != null && Uri.TryCreate(okBrowser.FinalUrl, UriKind.Absolute, out var browserFinal) &&
                     originalRead.GetLeftPart(UriPartial.Authority) == browserFinal.GetLeftPart(UriPartial.Authority))
                     scope.ReadAddress = originalRead;
                 return new
                 {
-                    status = browserResponse.Status,
-                    headers = browserResponse.Headers,
-                    body = browserResponse.Body,
-                    url = browserResponse.FinalUrl,
+                    status = okBrowser.Status,
+                    headers = okBrowser.Headers,
+                    body = okBrowser.Body,
+                    url = okBrowser.FinalUrl,
                 };
             }
         }
