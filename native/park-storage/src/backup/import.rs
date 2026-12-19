@@ -16,6 +16,9 @@ use std::{
 };
 use url::Url;
 
+// Bound decompressed input before constructing the JSON document.
+pub(super) const MAX_BACKUP_BYTES: u64 = 512 * 1024 * 1024;
+
 pub struct Import {
     pub files: BTreeMap<String, Value>,
     pub cookies: BTreeMap<String, Partition>,
@@ -116,8 +119,11 @@ impl Import {
         Self::portable(root, data, &mut domains)
     }
     pub(super) fn decode(stream: impl Read) -> Result<Value> {
-        let data: Value =
-            serde_json::from_reader(std::io::BufReader::new(MultiGzDecoder::new(stream)))?;
+        let mut limited = MultiGzDecoder::new(stream).take(MAX_BACKUP_BYTES + 1);
+        let data: Value = serde_json::from_reader(std::io::BufReader::new(&mut limited))?;
+        if limited.limit() == 0 {
+            return Err(Error::Invalid);
+        }
         if data["format"] != "parkbak" || data["version"].as_i64() != Some(1) {
             return Err(Error::Invalid);
         }

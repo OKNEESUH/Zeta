@@ -11,6 +11,10 @@ use std::sync::Arc;
 
 type Result<T> = std::result::Result<T, StorageError>;
 
+const MAX_PAGES: usize = 100_000;
+const MAX_PAGE_BYTES: u64 = 256 * 1024 * 1024;
+const MAX_ARCHIVE_BYTES: u64 = 8 * 1024 * 1024 * 1024;
+
 fn io<T>(result: std::io::Result<T>) -> Result<T> {
     result.map_err(|_| StorageError::IoFailure)
 }
@@ -107,6 +111,9 @@ fn read_archive(archive_path: &str, filename: &str, request: &Request) -> Result
             basename.rsplit_once('.').map(|(_, ext)| ext),
             Some("jpg" | "jpeg" | "png" | "webp" | "gif" | "avif" | "bmp")
         ) {
+            if images.len() >= MAX_PAGES {
+                return Err(StorageError::InvalidDownload);
+            }
             images.push((name, index));
         }
     }
@@ -159,12 +166,20 @@ fn extract_pages(
         let mut image = zip
             .by_index(*index)
             .map_err(|_| StorageError::InvalidDownload)?;
+        let limit = MAX_PAGE_BYTES.min(MAX_ARCHIVE_BYTES - bytes);
+        if image.size() > limit {
+            return Err(StorageError::InvalidDownload);
+        }
         let filename = format!("{:04}.img", position + first);
-        bytes += stream(
-            &mut image,
+        let written = stream(
+            &mut (&mut image).take(limit + 1),
             &mut io(File::create(files.join(&filename)))?,
             request,
         )?;
+        if written > limit {
+            return Err(StorageError::InvalidDownload);
+        }
+        bytes += written;
         pages.push(json!({"index":position, "file":filename}));
     }
     Ok((pages, bytes))
@@ -209,7 +224,7 @@ impl ProgressStore {
             title,
         } = read_archive(&archive_path, &filename, &request)?;
         let count = images.len();
-        if count > 100_000 {
+        if count > MAX_PAGES {
             return Err(StorageError::InvalidDownload);
         }
         let uid = format!("local:{id}:_");
