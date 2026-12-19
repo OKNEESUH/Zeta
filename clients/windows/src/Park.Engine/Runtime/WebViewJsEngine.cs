@@ -541,6 +541,10 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
                 })()
                 """;
 
+            // Poll quickly for short calls, then back off to 64 ms while a page is waiting on the
+            // network. This keeps interactions snappy without executing four scripts per tick
+            // for the whole lifetime of a slow browser request.
+            var pollDelayMs = 16;
             while (true)
             {
                 ct.ThrowIfCancellationRequested();
@@ -554,7 +558,8 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
                         Console.WriteLine($"[eval-error] {raw}");
                     throw new SourceError("PARSE", res?["error"]?.GetValue<string>() ?? "站点调用失败");
                 }
-                await Task.Delay(16, ct);
+                await Task.Delay(pollDelayMs, ct);
+                pollDelayMs = Math.Min(64, pollDelayMs * 2);
             }
         }
         finally

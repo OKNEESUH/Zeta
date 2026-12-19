@@ -139,7 +139,6 @@ public sealed class BrowserFetcher : IAsyncDisposable
                 var status = reply["status"]?.GetValue<int>() ?? 0;
                 if (status == 0)
                 {
-                    Console.WriteLine("[fetcher] payload fetch error: " + (reply["body"]?.GetValue<string>() ?? ""));
                     return null;
                 }
                 var text = reply["body"]?.GetValue<string>() ?? "";
@@ -334,7 +333,6 @@ public sealed class BrowserFetcher : IAsyncDisposable
     {
         if (_webView is not null) return;
         var host = new { Handle = hostWindowHandle };
-        Console.WriteLine("[fetcher] creating env...");
         // WebView2 不会自动补建缺失的父级用户数据目录；目录不存在时控制器创建会直接报
         // E_UNEXPECTED。每次创建环境前都显式确保 per-source profile 目录存在。
         Directory.CreateDirectory(_dataDir);
@@ -347,7 +345,6 @@ public sealed class BrowserFetcher : IAsyncDisposable
         };
         _env ??= await CoreWebView2Environment.CreateAsync(null, _dataDir, envOpts)
             .WaitAsync(TimeSpan.FromSeconds(30), ct);
-        Console.WriteLine("[fetcher] env ok");
         // Per-source user-data folder keeps clearance/age-gate cookies isolated; the controller
         // options API needs a newer WebView2 runtime, so fall back to the default profile.
         try

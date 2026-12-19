@@ -73,8 +73,8 @@ public static class WorkCardBuilder
             rows.Add((L.Tr("上传者"), uploader));
         var characters = Clean(item.Characters);
         if (characters.Count > 0) rows.Add((L.Tr("角色"), string.Join("、", characters)));
-        var franchise = Clean(item.Franchise);
-        if (franchise.Count > 0) rows.Add((L.Tr("作品系列"), string.Join("、", franchise)));
+        // 作品系列往往包含整季标题、版本和特典清单，只适合在详情页展示；
+        // 放进列表卡片会把卡片撑得很长并挤占浏览空间。这里仅保留用于辨识发布者/角色的署名。
         // Never leave the user guessing whether a missing name was simply hidden.
         if (authors.Count == 0 && uploader is null) rows.Add((L.Tr("作者"), L.Tr("原站未标注")));
         return rows;
