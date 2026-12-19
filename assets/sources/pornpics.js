@@ -9,7 +9,7 @@ Park.register({
     "ru": {"国际写真图集，支持评分榜、热门、搜索与整套原图阅读": "Фотогалереи: рейтинг, популярное, поиск и просмотр всех оригиналов", "图集列表解析失败": "Не удалось разобрать список галерей", "图集地址无效": "Недопустимый адрес галереи"},
     "ar": {"国际写真图集，支持评分榜、热门、搜索与整套原图阅读": "معارض صور مع التقييم والشائع والبحث وعرض جميع الصور الأصلية", "图集列表解析失败": "تعذر تحليل قائمة المعارض", "图集地址无效": "عنوان المعرض غير صالح"},
   },
-  key: 'pornpics', name: 'PornPics', version: '0.0.12', minAppVersion: '0.9.2', type: 'comic', category: 'gallery',
+  key: 'pornpics', name: 'PornPics', version: '0.0.13', minAppVersion: '0.9.2', type: 'comic', category: 'gallery',
   language: 'en', color: '#F16E24', homepage: 'https://www.pornpics.com',
   description: '国际写真图集，支持评分榜、热门、搜索与整套原图阅读',
   domains: ['pornpics.com'], network: {mode: 'native', vpnHint: true},
@@ -190,13 +190,35 @@ Park.register({
     const {html} = await this.gallery(id);
     return {items: await this.relatedItems(html, id), page, hasNext: false};
   },
+  attribution(doc) {
+    const names = new Map();
+    const add = (label, value) => {
+      const name = String(value || '').replace(/\s+/g, ' ').trim();
+      if (name && !names.get(label)?.has(name.toLowerCase())) {
+        if (!names.has(label)) names.set(label, new Map());
+        names.get(label).set(name.toLowerCase(), name);
+      }
+    };
+    for (const row of doc.querySelectorAll('.gallery-info__item')) {
+      const heading = Park.html.text(row.querySelector('.gallery-info__title')).trim().toLowerCase();
+      const label = /^models?:$/.test(heading) ? 'models' : /^channels?:$/.test(heading) ? 'channels' : '';
+      if (!label) continue;
+      const anchors = label === 'channels'
+        ? [...row.children].filter(a => a.tagName === 'A' && a.getAttribute('href'))
+        : [...row.querySelectorAll('.gallery-info__content > a[href]')];
+      for (const a of anchors) add(label, Park.html.text(a));
+    }
+    // 兼容旧版图集页面的模特链接。
+    for (const a of doc.querySelectorAll('.gallery-info a[href*="/models/"]')) add('models', Park.html.text(a));
+    return {models: [...(names.get('models')?.values() || [])], channels: [...(names.get('channels')?.values() || [])]};
+  },
   async detail(value, preview) {
     const {id, url, doc} = await this.gallery(value, preview), pages = this.parseImages(doc);
     const title = Park.html.text(doc.querySelector('h1'));
     if (!title || !pages.length) throw Park.error('NOT_FOUND', '图集不存在');
     const tags = [...doc.querySelectorAll('.gallery-info .tags a[href]')].map(a => ({name: Park.html.text(a), keyword: Park.html.text(a)})).filter(x => x.name);
-    const authors = [...doc.querySelectorAll('.gallery-info a[href*="/models/"]')].map(a => Park.html.text(a)).filter(Boolean);
-    return {id, title, url, cover: pages[0].url, tags, authors, chapters: [{id: '_', title, count: pages.length}]};
+    const {models, channels} = this.attribution(doc);
+    return {id, title, url, cover: pages[0].url, tags, authors: models, ...(channels.length ? {uploader: channels.join('、')} : {}), chapters: [{id: '_', title, count: pages.length}]};
   },
   async chapter(value, chapterId) {
     if (chapterId && chapterId !== '_') throw Park.error('NOT_FOUND', '章节编号无效');
