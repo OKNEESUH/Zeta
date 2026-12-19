@@ -9,7 +9,7 @@ Park.register({
     "ru": {"同人动画与游戏角色短片，支持评分榜、搜索和多清晰度 MP4": "Фанатская анимация и ролики с игровыми персонажами: рейтинг, поиск и MP4 разного качества"},
     "ar": {"同人动画与游戏角色短片，支持评分榜、搜索和多清晰度 MP4": "رسوم المعجبين ومقاطع شخصيات الألعاب مع التقييم والبحث وجودات MP4 متعددة"},
   },
-  key: 'rule34video', name: 'Rule34Video', version: '0.0.13', minAppVersion: '0.13.6', type: 'video', category: 'anime',
+  key: 'rule34video', name: 'Rule34Video', version: '0.0.14', minAppVersion: '0.13.6', type: 'video', category: 'anime',
   language: 'en', color: '#88AA44', homepage: 'https://rule34video.com',
   description: '同人动画与游戏角色短片，支持评分榜、搜索和多清晰度 MP4',
   domains: ['rule34video.com'], network: {mode: 'native', vpnHint: true},
@@ -152,7 +152,9 @@ Park.register({
     }
     cover = this.publicUrl(cover)?.href || '';
     if (!title) throw Park.error('NOT_FOUND', '影片不存在');
-        const uploader = Park.html.text(doc.querySelector('a[href*="/members/"]')).trim();
+    // 只取 “Uploaded by” 署名栏，页头面包屑的 Community 链接不是上传者。
+    const uploadedColumn = [...doc.querySelectorAll('.vp-credits .col')].find(c => /^uploaded by$/i.test(Park.html.text(c.querySelector('.label')).trim()));
+    const uploader = Park.html.text(uploadedColumn?.querySelector('a[href*="/members/"]')).trim();
         const models = [...new Set([...doc.querySelectorAll('a.video_meta_pill[href*="/models/"] .name')].map(a => Park.html.text(a)).filter(Boolean))];
         return {id, title, cover, coverAspect: 16/9, url, chapters: null, tags: [], authors: models, ...(uploader ? {uploader} : {}), related: this.cards(doc).filter(x => x.id !== id)};
   },
