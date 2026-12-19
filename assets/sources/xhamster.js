@@ -11,7 +11,7 @@ Park.register({
     ru: {'综合成人视频，支持推荐、搜索和多清晰度播放': 'Видео для взрослых с рекомендациями, поиском и выбором качества'},
     ar: {'综合成人视频，支持推荐、搜索和多清晰度播放': 'فيديوهات للبالغين مع توصيات وبحث وخيارات جودة متعددة'},
   },
-  key: 'xhamster', name: 'xHamster', version: '0.0.4', minAppVersion: '0.13.6',
+  key: 'xhamster', name: 'xHamster', version: '0.0.5', minAppVersion: '0.13.6',
   type: 'video', category: 'adult', language: 'en', color: '#F15B2A',
   homepage: 'https://xhamster.com', description: '综合成人视频，支持推荐、搜索和多清晰度播放',
   domains: ['xhamster.com'], network: {mode: 'auto', vpnHint: true},
@@ -145,7 +145,9 @@ Park.register({
       if ((!tag?.isTag && !tag?.isCategory) || !name || seen.has(name)) continue;
       seen.add(name); tags.push({name, keyword: name});
     }
-    const author = typeof video.author?.name === 'string' ? video.author.name.trim() : '';
+    const rawAuthor = typeof video.author?.name === 'string' ? video.author.name.trim() : '';
+    // 已注销账号的占位串不是真实署名。
+    const author = /^##deleted_/i.test(rawAuthor) ? '' : rawAuthor;
     const relatedRows = data.relatedVideosComponent?.videoTabInitialData?.videoListProps?.videoThumbProps;
     const related = Array.isArray(relatedRows) ? this.items(relatedRows).filter(item => item.id !== id) : [];
     return {id, title, cover: this.publicUrl(info.thumbUrl || video.thumbURL), coverAspect: 16 / 9, url,

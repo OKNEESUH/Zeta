@@ -9,7 +9,7 @@ Park.register({
     "ru": {"综合成人视频搜索，常见来源优先原生播放，其他来源使用网页播放": "Поиск видео для взрослых: нативное воспроизведение популярных поддерживаемых источников, веб-плеер для остальных", "高清": "Высокое качество", "标清": "Стандартное качество"},
     "ar": {"综合成人视频搜索，常见来源优先原生播放，其他来源使用网页播放": "بحث فيديوهات للبالغين؛ تشغيل أصلي للمصادر الشائعة المدعومة وتشغيل ويب للمصادر الأخرى", "高清": "جودة عالية", "标清": "جودة قياسية"},
   },
-  key: 'tubesafari', name: 'TubeSafari', version: '0.0.11', minAppVersion: '0.13.6', type: 'video', category: 'adult', color: '#21B7B5',
+  key: 'tubesafari', name: 'TubeSafari', version: '0.0.12', minAppVersion: '0.13.6', type: 'video', category: 'adult', color: '#21B7B5',
   description: '综合成人视频搜索，常见来源优先原生播放，其他来源使用网页播放', homepage: 'https://tubesafari.com', language: 'en',
   domains: ['tubesafari.com', 'xhcdn.com', 'nv7s.com', 'others-cdn.com', 'txxx.tube', 'phncdn.com'],
   network: {mode: 'native', vpnHint: true}, imageHeaders: {Referer: 'https://tubesafari.com/'},
@@ -95,14 +95,42 @@ Park.register({
     if (!keyword) return {items: [], page: 1, hasNext: false};
     return this.listing(keyword, req);
   },
+  async xhCredit(id) {
+    const domains = ['xh.partners', 'xh.video', 'xhamster.com', 'xhsocial.com'];
+    let source;
+    try {
+      const target = await this.webVideo(id);
+      if (!this.upstreamUrl(target.url, domains)) return {};
+      source = this.upstreamUrl(target.url, domains);
+    } catch (_) { return {}; }
+    // 上游偶发限流或返回过渡页时重试一次；署名解析失败不影响已有详情。
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        let page = await this.upstreamPage(source, domains);
+        let data = this.jsonObject(page.body, /window\.initials\s*=\s*(?=\{)/);
+        if (!data?.videoModel?.author) {
+          // 嵌入播放器只给规范详情页；与播放解析相同，只允许同家族的 /videos/ 路径。
+          const canonical = this.upstreamUrl(data?.sharingComponent?.shareLink, domains);
+          if (!canonical || !/^\/videos\/[^/]+$/.test(new URL(canonical).pathname)) continue;
+          page = await this.upstreamPage(canonical, domains);
+          data = this.jsonObject(page.body, /window\.initials\s*=\s*(?=\{)/);
+        }
+        const author = typeof data?.videoModel?.author?.name === 'string' ? data.videoModel.author.name.trim() : '';
+        // 已注销账号的占位串不是真实署名。
+        if (author && !/^##deleted_/i.test(author)) return {authors: [author], uploader: author};
+      } catch (_) { /* 尝试下一次；最终没有可靠署名就保持为空。 */ }
+    }
+    return {};
+  },
   async detail(id, preview) {
     id = this.validId(id);
     const url = this.BASE + '/video?id=' + encodeURIComponent(id);
     const item = preview && preview.id === id ? preview : {};
     // 保留列表元数据；播放时重新解析，不用源凭据请求上游。
     const title = typeof item.title === 'string' && item.title ? item.title : id;
+    const credits = await this.xhCredit(id);
     return {id, url, title, cover: this.coverUrl(item.cover) ? item.cover : '', coverAspect: 16/9,
-      duration: typeof item.duration === 'string' ? item.duration : '', tags: [], authors: []};
+      duration: typeof item.duration === 'string' ? item.duration : '', tags: [], authors: [], ...credits};
   },
   mediaLink(value, base) {
     // 上游站点的视频与图片 CDN 会更换主机，只要求是公网 HTTPS 地址，播放按会话授权。
