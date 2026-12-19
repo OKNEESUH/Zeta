@@ -36,7 +36,7 @@ Park.register({
       '录播请求失败': 'فشل طلب التسجيل', '录播数据无效': 'بيانات التسجيل غير صالحة', '录播不存在': 'التسجيل غير موجود',
     },
   },
-  key: 'koreanbj_recording', name: 'KoreanBJ.club 录播', version: '0.0.9', minAppVersion: '0.13.6', type: 'video', category: 'recording',
+  key: 'koreanbj_recording', name: 'KoreanBJ.club 录播', version: '0.0.10', minAppVersion: '0.13.6', type: 'video', category: 'recording',
   color: '#8d2738', description: '韩国主播录播，支持热门、分页、搜索与原生播放', language: 'ko',
   homepage: 'https://ww1.koreanbj.club/', domains: ['koreanbj.club'],
   network: {mode: 'auto', vpnHint: true},
@@ -149,17 +149,23 @@ Park.register({
     const id = this.validId(value);
     const url = this.BASE + '/video/' + id + '/';
     const doc = this.document(await this.text('/video/' + id + '/'));
-    const title = String(doc.querySelector('h1')?.textContent || preview?.title || '').trim();
+    const title = String(doc.querySelector('h2.entry-title, h1')?.textContent || preview?.title || '').trim();
     let cover = this.safeSiteUrl(doc.querySelector('meta[property="og:image"]')?.getAttribute('content') || preview?.cover);
     if (!title || !cover) throw Park.error('NOT_FOUND', '录播不存在');
     const duration = String(doc.querySelector('[itemprop="duration"]')?.getAttribute('content') || preview?.duration || '').trim();
     const tags = [...doc.querySelectorAll('.tags-list a')]
       .map(node => String(node.textContent || '').trim()).filter(Boolean)
       .map(name => ({name, keyword: name}));
+    // 详情页的 From / Models 是站内明确标注的署名；只取对应链接，不从标题拆名字。
+    const uniq = values => [...new Set(values.map(value => String(value || '').trim()).filter(Boolean))];
+    const models = uniq([...doc.querySelectorAll('a[href*="/video/actor/"]')].map(node => Park.html.text(node)));
+    const postedBy = uniq([...doc.querySelectorAll('a[href*="/video/author/"]')].map(node => Park.html.text(node)));
     return {
       id, title, url, cover: cover.href, coverAspect: 16 / 9, mediaKind: 'video', chapters: null,
       ...(duration ? {duration} : {}),
       ...(tags.length ? {tags: [{namespace: 'tag', label: '标签', tags}]} : {}),
+      ...(models.length ? {authors: models} : {}),
+      ...(postedBy.length ? {uploader: postedBy.join('、')} : {}),
     };
   },
   async videos(value) {
@@ -256,7 +262,8 @@ Park.register({
       throw Park.error('UNSUPPORTED', '录播暂无可用播放地址');
     }
     // 直链与清单 CDN 会更换主机，按会话授权，只按路径识别。
-    if (/^\/self\/data\/[A-Za-z0-9_-]+\.mp4$/i.test(media.pathname)) {
+    // 部分站内 iframe 播放器由脚本把 /videos/kbj_<id>.mp4 写入 source.src。
+    if (/^\/(?:self\/data|videos)\/[A-Za-z0-9_-]+\.mp4$/i.test(media.pathname)) {
       return [{url: media.href, format: 'mp4', label: '原画', preferred: true,
         headers: {Referer: detailUrl}}];
     }
