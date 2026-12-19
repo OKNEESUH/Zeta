@@ -8,7 +8,7 @@ Park.register({
     ru: {"频道": "Канал"},
     ar: {"频道": "القناة"},
   },
-  key: 'catalog-mgs', name: 'MGStage', version: '0.0.8', minAppVersion: '0.11.0',
+  key: 'catalog-mgs', name: 'MGStage', version: '0.0.9', minAppVersion: '0.11.0',
   type: 'video', category: 'jav', metadataOnly: true,
   description: '排行榜与作品资料', homepage: 'https://www.mgstage.com/',
   domains: ['mgstage.com'],
@@ -28,15 +28,23 @@ Park.register({
     {key: 'genre', label: '分类', dynamic: true, default: ''},
     {key: 'maker', label: '制作商', dynamic: true, default: ''},
   ],
+  async apiJson(url) {
+    try { return await this.http.json(url); }
+    catch (error) {
+      if (/响应不是 JSON|Unexpected token|<html/i.test(String(error?.message || '')))
+        throw Park.error('BLOCKED', 'MGStage 原站拒绝当前网络访问，请使用日本地区 VPN 或代理后重试');
+      throw error;
+    }
+  },
   async filterOptions(req) {
     const base = 'https://sp.mgstage.com/api/n/search/';
     if (req.filter === 'sort') {
-      const data = await this.http.json(base + 'search_parts.php?type=top');
+      const data = await this.apiJson(base + 'search_parts.php?type=top');
       if (!Array.isArray(data.sort_list) || !data.sort_list.length) throw Park.error('PARSE', '动态筛选选项无效');
       return data.sort_list.map(row => ({value: row.value, label: row.name}));
     }
     if (!['genre', 'maker'].includes(req.filter)) throw Park.error('CONFIG', '筛选参数无效');
-    const data = await this.http.json(base + 'facet/?type=top&facet_key=' + req.filter);
+    const data = await this.apiJson(base + 'facet/?type=top&facet_key=' + req.filter);
     const rows = data.facet?.[req.filter]?.word;
     if (!Array.isArray(rows) || !rows.length) throw Park.error('PARSE', '动态筛选选项无效');
     return [{value: '', label: '全部'}, ...rows.map(row => ({value: String(row.id), label: row.name}))];
@@ -46,7 +54,7 @@ Park.register({
     const query = new URLSearchParams({type: 'top', page: String(page), sort: options.sort || 'popular'});
     if (keyword) query.set('search_word', keyword);
     for (const key of ['genre', 'maker']) if (options[key]) query.set(key, options[key]);
-    const data = await this.http.json('https://sp.mgstage.com/api/n/search/index.php?' + query);
+    const data = await this.apiJson('https://sp.mgstage.com/api/n/search/index.php?' + query);
     if (!Array.isArray(data.search_result) || !Number.isFinite(Number(data.all_pages_count))) throw Park.error('PARSE', '作品资料无效');
     const items = data.search_result.map(row => {
       const id = String(row.sku || '');
