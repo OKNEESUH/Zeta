@@ -9,7 +9,7 @@ Park.register({
     "ru": {"已编辑": "Изменено", "已删除": "Удалено", "影片列表解析失败":"Не удалось разобрать список видео","里番目录、排行与搜索；支持应用内多清晰度播放":"Каталог аниме, рейтинг и поиск; воспроизведение в приложении с выбором качества","视频解析失败":"Не удалось получить видео"},
     "ar": {"已编辑": "معدّل", "已删除": "محذوف", "影片列表解析失败":"تعذر تحليل قائمة الفيديو","里番目录、排行与搜索；支持应用内多清晰度播放":"دليل الأنمي والترتيب والبحث؛ تشغيل داخل التطبيق بجودات متعددة","视频解析失败":"تعذر تحليل الفيديو"},
   },
-  key: 'hanime', name: 'Hanime.tv', version: '0.0.11', minAppVersion: '0.13.6', type: 'video', category: 'anime',
+  key: 'hanime', name: 'Hanime.tv', version: '0.0.12', minAppVersion: '0.13.6', type: 'video', category: 'anime',
   language: 'en', color: '#EC407A', homepage: 'https://hanime.tv',
   description: '里番目录、排行与搜索；支持应用内多清晰度播放',
   domains: ['hanime.tv', 'hanime-cdn.com', 'guest.freeanimehentai.net'],
@@ -39,8 +39,27 @@ Park.register({
     try {
       const id = this.idValue(row.slug), cover = this.cover(row.cover_url);
       if (!row.name) return null;
-      return {id, title: row.name, cover, url: this.BASE + '/videos/hentai/' + id, uploader: row.brand || ''};
+      const brand = String(row.brand || '').trim();
+      return {id, title: row.name, cover, url: this.BASE + '/videos/hentai/' + id, ...(brand ? {authors: [brand], uploader: brand} : {})};
     } catch (_) { return null; }
+  },
+  brandFromPage(doc) {
+    // 详情页把制作社团写在品牌链接内（Studio <strong>…</strong>）；不要用推荐卡片里的品牌冒充本作作者。
+    const link = doc.querySelector('main a[href^="/browse/brands/"]');
+    if (!link) return '';
+    return (Park.html.text(link.querySelector('strong')) || Park.html.text(link) || '').trim();
+  },
+  async withBrands(items) {
+    if (!items.length) return items;
+    try {
+      const rows = await this.records();
+      const brands = new Map(rows.map(r => [r.slug, String(r.brand || '').trim()]));
+      for (const item of items) {
+        const brand = brands.get(item.id);
+        if (brand) { item.authors = [brand]; item.uploader = brand; }
+      }
+    } catch (_) { /* 品牌目录只是署名补充，不能影响热门列表本身。 */ }
+    return items;
   },
   async records() {
     if (this.database && Date.now() - this.databaseAt < 15 * 60 * 1000) return this.database;
@@ -90,7 +109,7 @@ Park.register({
     if (key === 'rank') return this.searchData(await this.records(), {...req, keyword: ''}, true);
     if (key !== 'trending') throw Park.error('CONFIG', '未知列表');
     if (Number(req.page) > 1) return {items: [], page: Number(req.page), hasNext: false};
-    return {items: this.cards(await this.page('/browse/trending')), page: 1, hasNext: false};
+    return {items: await this.withBrands(this.cards(await this.page('/browse/trending'))), page: 1, hasNext: false};
   },
   async search(req) {
     if (!String(req.keyword || '').trim() && !req.filters?.tag && !req.filters?.brand) return {items: [], page: 1, hasNext: false};
@@ -104,7 +123,8 @@ Park.register({
     }
     if (!meta?.name) throw Park.error('NOT_FOUND', '影片不存在');
     const tags = [...doc.querySelectorAll('main a[href*="/browse/tags/"]')].map(a => ({name: Park.html.text(a), keyword: Park.html.text(a)})).filter(x => x.name);
-    return {id, title: meta.name, cover: this.cover(meta.thumbnailUrl), url, description: meta.description || '', duration: meta.duration || '', chapters: null, tags, authors: [], related: this.cards(doc).filter(x => x.id !== id)};
+    const brand = this.brandFromPage(doc);
+    return {id, title: meta.name, cover: this.cover(meta.thumbnailUrl), url, description: meta.description || '', duration: meta.duration || '', chapters: null, tags, ...(brand ? {authors: [brand], uploader: brand} : {}), related: this.cards(doc).filter(x => x.id !== id)};
   },
   commentItem(row, type, parentId) {
     if (!row || row.type !== type || !/^\d+$/.test(String(row.id)) || typeof row.text !== 'string') {
