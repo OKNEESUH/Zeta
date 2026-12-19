@@ -29,7 +29,7 @@
       ru: {'中文配音与汉化同人音声，支持多轨字幕': 'Китайские и переведённые додзин-аудио с субтитрами для дорожек', '乙女向': 'Отомэ', '时长最长': 'Самые длинные', '浏览': 'Обзор', '播放量': 'Просмотры', '随机': 'Случайно'},
       ar: {'中文配音与汉化同人音声，支持多轨字幕': 'أعمال صوتية صينية ومترجمة مع ترجمة للمقاطع المتعددة', '乙女向': 'أوتومي', '时长最长': 'الأطول', '浏览': 'تصفح', '播放量': 'المشاهدات', '随机': 'عشوائي'},
     },
-    key: 'hentaiasmr', name: 'Hentai ASMR', version: '0.0.6', minAppVersion: '0.13.6',
+    key: 'hentaiasmr', name: 'Hentai ASMR', version: '0.0.7', minAppVersion: '0.13.6',
     type: 'voice', category: 'asmr', color: '#765A80',
     description: '中文配音与汉化同人音声，支持多轨字幕',
     homepage: BASE, domains: ['hentaiasmr.moe'], network: {mode: 'auto', vpnHint: true},
@@ -180,17 +180,35 @@
       const identities = parsed.flatMap(track => [track.source.identity, ...track.captions.map(caption => caption.identity)]);
       const hashes = identities.length ? await Park.crypto.md5Hex(identities) : [];
       let offset = 0;
+      // 原站文章页的 Written by 署名是发布账号，不是作品中的声优或社团。
+      let uploader = '';
+      for (const match of doc.querySelectorAll('script[type="application/ld+json"]')) {
+        try {
+          const data = JSON.parse(match.textContent || match.innerHTML || '');
+          const objects = Array.isArray(data) ? data : (Array.isArray(data?.['@graph']) ? data['@graph'] : [data]);
+          for (const value of objects) {
+            if (!value || value['@type'] !== 'VideoObject') continue;
+            const names = (Array.isArray(value.author) ? value.author : [value.author])
+              .map(author => typeof author === 'string' ? author : author?.name)
+              .filter(name => typeof name === 'string' && name.trim());
+            if (names.length) uploader = names.join('、').slice(0, 200);
+            break;
+          }
+        } catch (_) { continue; }
+        if (uploader) break;
+      }
       const tracks = parsed.map(track => {
         const idPart = hashes[offset++];
         const subtitles = track.captions.map(caption => ({...caption, id: id + '/s/' + hashes[offset++]}));
         return {...track, id: id + '/t/' + idPart, subtitles};
       });
-      return {id, title, cover, description, language, tracks};
+      return {id, title, cover, description, language, tracks, uploader};
     },
     async detail(id, preview) {
       const work = await this.readWork(id, preview);
       return {id: work.id, title: work.title, cover: work.cover, description: work.description,
         url: BASE + '/' + work.id + '.html', mediaKind: 'voice',
+        ...(work.uploader ? {uploader: work.uploader} : {}),
         ...(/^rj[0-9]{5,12}$/i.test(work.id) ? {workCode: work.id.toUpperCase()} : {}),
         ...(work.language ? {voiceLanguageStatus: work.language} : {}),
         voiceRoot: {id: work.id, name: work.title, type: 'directory'},
