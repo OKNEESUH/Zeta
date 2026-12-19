@@ -9,7 +9,7 @@ Park.register({
     "ru": {"成人视频，支持热门、搜索和多清晰度 MP4 播放": "Видео для взрослых: популярное, поиск и MP4 в разных качествах"},
     "ar": {"成人视频，支持热门、搜索和多清晰度 MP4 播放": "فيديوهات البالغين مع قوائم شائعة وبحث وتشغيل MP4 بجودات متعددة"},
   },
-  key: 'thumbzilla', name: 'Thumbzilla', version: '0.0.12', minAppVersion: '0.13.6', type: 'video', category: 'adult', color: '#FF9900',
+  key: 'thumbzilla', name: 'Thumbzilla', version: '0.0.13', minAppVersion: '0.13.6', type: 'video', category: 'adult', color: '#FF9900',
   description: '成人视频，支持热门、搜索和多清晰度 MP4 播放', homepage: 'https://www.thumbzilla.com',
   domains: ['thumbzilla.com'], language: 'en',
   network: {mode: 'auto', origin: 'https://www.thumbzilla.com', vpnHint: true}, imageHeaders: {Referer: 'https://www.thumbzilla.com/'},
@@ -110,13 +110,38 @@ Park.register({
     if (!["", "views", "rating", "date", "duration"].includes(sort)) throw Park.error('CONFIG', '筛选参数无效');
     return this.listing(this.BASE + '/search/' + (sort ? sort + '/' : '') + '?query=' + encodeURIComponent(keyword), req, 'search');
   },
-  async detail(id) {
+  uploaderFromPage(doc) {
+    const objects = [];
+    const visit = value => {
+      if (!value || typeof value !== 'object') return;
+      if (Array.isArray(value)) { value.forEach(visit); return; }
+      objects.push(value);
+      if (Array.isArray(value['@graph'])) visit(value['@graph']);
+    };
+    for (const node of doc.querySelectorAll('script[type="application/ld+json"]')) {
+      try { visit(JSON.parse(node.textContent || node.innerHTML || '')); } catch (_) {}
+    }
+    for (const value of objects) {
+      const types = Array.isArray(value['@type']) ? value['@type'] : [value['@type']];
+      if (!types.includes('ImageObject')) continue;
+      const authors = (Array.isArray(value.author) ? value.author : [value.author])
+        .map(author => typeof author === 'string' ? author : author?.name)
+        .filter(name => typeof name === 'string' && name.trim());
+      if (authors.length) return authors[0].replace(/\s+/g, ' ').trim().slice(0, 200);
+    }
+    return '';
+  },
+  async detail(id, preview) {
     id = this.validId(id);
     const {doc, url} = await this.getPage(this.BASE + '/watch/' + id + '/');
     const title = doc.querySelector('meta[property="og:title"]')?.getAttribute('content');
     const cover = doc.querySelector('meta[property="og:image"]')?.getAttribute('content');
     if (!title) throw Park.error('PARSE', '成人视频详情解析失败');
+    // 列表作者、详情 JSON-LD 的 ImageObject.author 都是上传账号（业余或表演者），不是作品角色。
+    const fromPreview = preview?.id === id ? String(preview.uploader || '').replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+    const uploader = this.uploaderFromPage(doc) || fromPreview;
     return {id, title, cover: this.coverUrl(cover), coverAspect: 16/9, url, tags: [], authors: [],
+      ...(uploader ? {uploader} : {}),
       related: this.cards(doc).filter(item => item.id !== id)};
   },
   mediaUrl(value) { return this.coverUrl(value); },

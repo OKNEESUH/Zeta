@@ -385,7 +385,7 @@
                     {
                         "key":  "thumbzilla",
                         "name":  "Thumbzilla",
-                        "version":  "0.0.12",
+                        "version":  "0.0.13",
                         "type":  "video",
                         "category":  "adult",
                         "file":  "thumbzilla.js",
