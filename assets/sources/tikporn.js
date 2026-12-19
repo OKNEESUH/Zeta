@@ -9,7 +9,7 @@ Park.register({
     "ru": {"竖屏短视频推荐，支持连续播放和搜索": "Рекомендации вертикальных видео с непрерывным просмотром и поиском"},
     "ar": {"竖屏短视频推荐，支持连续播放和搜索": "اقتراحات مقاطع عمودية تدعم التشغيل المتواصل والبحث"},
   },
-  key: 'tikporn', name: 'Tik.porn', version: '0.0.10', minAppVersion: '0.13.6', type: 'video', category: 'shortvideo',
+  key: 'tikporn', name: 'Tik.porn', version: '0.0.11', minAppVersion: '0.13.6', type: 'video', category: 'shortvideo',
   color: '#FF427B', description: '竖屏短视频推荐，支持连续播放和搜索', language: 'en',
   homepage: 'https://tik.porn/', domains: ['tik.porn'],
   network: {mode: 'browser', origin: 'https://tik.porn', vpnHint: true},
@@ -45,7 +45,17 @@ Park.register({
     const cover = this.publicUrl(v.poster || v.poster_url)?.href || '';
     return {id, title, cover, coverAspect: 9/16, url: this.BASE + '/video/' + id,
       duration: v.duration ? String(v.duration) : undefined, likes: Number(v.likes ?? v.like_count) || null,
-      views: Number(v.views ?? v.view_count) || null};
+      views: Number(v.views ?? v.view_count) || null, ...this.credits(v)};
+  },
+  credits(v) {
+    // 只读取 Tik.porn 页面明确给出的账号与演员字段，不从标题或简介推断。
+    const names = (values) => [...new Set((Array.isArray(values) ? values : []).map(x => typeof x === 'string' ? x : x?.name)
+      .map(x => typeof x === 'string' ? x.trim() : '').filter(Boolean))];
+    const uploaders = names([v?.user]);
+    const creators = names(v?.creator?.map(x => x?.name ? x : {name: x?.user?.name}));
+    const performers = names(v?.pornstars);
+    const authors = performers.length ? performers : creators.length ? creators : uploaders;
+    return {...(authors.length ? {authors} : {}), ...(uploaders.length ? {uploader: uploaders[0]} : {})};
   },
   cursor(ids, next) {
     return JSON.stringify({ids: [...new Set(ids)].slice(-200), next: this.validId(next)});
