@@ -19,7 +19,7 @@ Park.register({
   },
   key: 'jm',
   name: '禁漫天堂',
-  version: '0.0.15', minAppVersion: '0.9.2',
+  version: '0.0.16', minAppVersion: '0.9.2',
   type: 'comic',
   category: 'doujin',
   color: '#F7841E',
@@ -404,10 +404,14 @@ Park.register({
   toItem(e) {
     const cat = (e.category && e.category.title) || '';
     const sub = (e.category_sub && e.category_sub.title) || '';
+    const author = String(e.author || '').trim();
     return {
       id: String(e.id),
       title: e.name || `JM${e.id}`,
-      subtitle: e.author || '',
+      subtitle: author,
+      // The list API labels author names explicitly. Keep them as credits so
+      // every card and section can show the author, not only the detail page.
+      authors: author ? [author] : [],
       cover: this.cover(e.id),
       coverAspect: 0.75,
       category: sub && sub !== cat ? `${cat}·${sub}` : cat,
