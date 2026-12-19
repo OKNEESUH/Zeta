@@ -3,7 +3,7 @@ Park.register({
   i18n: {
     "zh-Hant": {"成人插画图库，支持评分排序、搜索与原图": "成人插畫圖庫，支援評分排序、搜尋與原圖"}, ja: {"成人插画图库，支持评分排序、搜索与原图": "成人イラストギャラリー。評価順・検索・原寸画像に対応"}, ko: {"成人插画图库，支持评分排序、搜索与原图": "성인 일러스트 갤러리, 점수순 정렬·검색·원본 이미지 지원"}, en: {"成人插画图库，支持评分排序、搜索与原图": "Adult illustration gallery with score sorting, search and originals"}, es: {"成人插画图库，支持评分排序、搜索与原图": "Galería de ilustraciones para adultos con puntuación, búsqueda y originales"}, ru: {"成人插画图库，支持评分排序、搜索与原图": "Галерея иллюстраций для взрослых с рейтингом, поиском и оригиналами"}, ar: {"成人插画图库，支持评分排序、搜索与原图": "معرض رسوم للبالغين مع الترتيب والبحث والصور الأصلية"},
   },
-  key: 'yandere', name: 'yande.re', version: '0.0.11', minAppVersion: '0.10.5', type: 'comic', category: 'illustration', language: 'en', color: '#6b7ea8',
+  key: 'yandere', name: 'yande.re', version: '0.0.12', minAppVersion: '0.10.5', type: 'comic', category: 'illustration', language: 'en', color: '#6b7ea8',
   homepage: 'https://yande.re/', description: '成人插画图库，支持评分排序、搜索与原图', domains: ['yande.re'], network: {mode: 'native', vpnHint: true},
   imageHeaders: {Referer: 'https://yande.re/'},
   idPattern: '^\\d{1,12}$', defaultFeed: 'popular', feeds: [{key: 'popular', label: '热门', commonFilters: {score: {range: true}}, options: [
@@ -26,7 +26,12 @@ Park.register({
   },
   validId(v) { const id = String(v || ''); if (!/^\d{1,12}$/.test(id)) throw Park.error('NOT_FOUND', '图片编号无效'); return id; },
   async api(params) { const r = await this.http.get('https://yande.re/post.json', {params, headers: {Referer: 'https://yande.re/'}}); if (!r.ok) throw Park.error('HTTP', 'yande.re 请求失败', {status: r.status}); try { const d = r.json(); if (!Array.isArray(d)) throw 0; return d; } catch (_) { throw Park.error('PARSE', 'yande.re 返回的数据无效'); } },
-  item(p) { const id = this.validId(p?.id), cover = String(p?.preview_url || p?.sample_url || ''), original = String(p?.file_url || p?.jpeg_url || ''); if (!cover || !original) return null; const tags = String(p.tags || '').split(/\s+/).filter(Boolean); return {id, title: tags.slice(0, 8).join(' ') || 'yande.re #' + id, cover, coverAspect: Number(p.preview_width) && Number(p.preview_height) ? Number(p.preview_width) / Number(p.preview_height) : 1, url: 'https://yande.re/post/show/' + id, pages: 1, description: 'rating:' + String(p.rating || 'unknown') + (Number.isFinite(Number(p.score)) ? '\nscore:' + p.score : ''), tags: tags.map(name => ({name, keyword: name}))}; },
+  item(p) {
+    const id = this.validId(p?.id), cover = String(p?.preview_url || p?.sample_url || ''), original = String(p?.file_url || p?.jpeg_url || '');
+    if (!cover || !original) return null;
+    const tags = String(p.tags || '').split(/\s+/).filter(Boolean), uploader = String(p.author || p.creator || '').trim();
+    return {id, title: tags.slice(0, 8).join(' ') || 'yande.re #' + id, cover, coverAspect: Number(p.preview_width) && Number(p.preview_height) ? Number(p.preview_width) / Number(p.preview_height) : 1, url: 'https://yande.re/post/show/' + id, pages: 1, description: 'rating:' + String(p.rating || 'unknown') + (Number.isFinite(Number(p.score)) ? '\nscore:' + p.score : ''), tags: tags.map(name => ({name, keyword: name})), ...(uploader ? {uploader} : {})};
+  },
   async listing(req = {}, feed = false) {
     const options = feed ? req.options : req.filters;
     const rating = String(options?.rating ?? (feed ? 'safe' : '')), sort = String(options?.sort ?? (feed ? 'score' : ''));
@@ -55,7 +60,13 @@ Park.register({
   async detail(value) {
     const item = this.item(await this.post(value));
     if (!item) throw Park.error('NOT_FOUND', '图片不存在');
-    return {...item, chapters: [{id: '_', title: '原图', count: 1}]};
+    // 列表接口只有混合标签字符串；详情页才标明画师、角色和作品分类。署名从详情页的分类标签读取，缺失时不猜测。
+    const r = this.http.ensureOk(await this.http.get(item.url, {headers: {Referer: 'https://yande.re/'}}));
+    const doc = Park.html.parse(r.body);
+    const names = type => [...new Set([...doc.querySelectorAll(`li.tag-type-${type} a[href*="tags="]`)]
+      .map(a => Park.html.text(a).replace(/_/g, ' ').trim()).filter(Boolean))];
+    const authors = names('artist'), characters = names('character'), franchise = names('copyright');
+    return {...item, ...(authors.length ? {authors} : {}), ...(characters.length ? {characters} : {}), ...(franchise.length ? {franchise} : {}), chapters: [{id: '_', title: '原图', count: 1}]};
   },
   async comments(value, req = {}) {
     const id = this.validId(value);
