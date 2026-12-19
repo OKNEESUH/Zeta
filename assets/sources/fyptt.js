@@ -9,7 +9,7 @@ Park.register({
     "ru": {"竖屏短视频，支持连续播放和搜索": "Вертикальные видео с непрерывным просмотром и поиском"},
     "ar": {"竖屏短视频，支持连续播放和搜索": "مقاطع عمودية تدعم التشغيل المتواصل والبحث"},
   },
-  key: 'fyptt', name: 'Fyptt', version: '0.0.9', minAppVersion: '0.13.6', type: 'video', category: 'shortvideo',
+  key: 'fyptt', name: 'Fyptt', version: '0.0.10', minAppVersion: '0.13.6', type: 'video', category: 'shortvideo',
   color: '#F34468', description: '竖屏短视频，支持连续播放和搜索', language: 'en',
   homepage: 'https://fyptt.to/', domains: ['fyptt.to'], network: {mode: 'auto', vpnHint: true},
   imageHeaders: {Referer: 'https://fyptt.to/'},
@@ -59,8 +59,11 @@ Park.register({
       const cover = img.getAttribute('data-src') || img.getAttribute('src');
       if (!this.siteUrl(u) || !id || !title || !/^https:\/\//.test(cover || '') || seen.has(id)) continue;
       seen.add(id);
+      // WordPress 文章 class 中的 girl-<handle> 是站点明确标注的创作者；unknown 不算署名。
+      const creator = /(?:^|\s)girl-([a-z0-9._-]+)(?=\s|$)/i.exec(c.getAttribute('class') || '')?.[1];
       items.push({id, title, cover, coverAspect: Number(img.getAttribute('width')) / Number(img.getAttribute('height')) || 9/16,
-        url: u.href, uploaded: Park.html.text(c.querySelector('.fl-post-grid-date'))});
+        url: u.href, uploaded: Park.html.text(c.querySelector('.fl-post-grid-date')),
+        ...(creator && !/^unknown$/i.test(creator) ? {authors: [creator]} : {})});
     }
     return items;
   },
@@ -93,13 +96,14 @@ Park.register({
     if (!(u.pathname.startsWith('/' + id + '/') || u.pathname === '/' && u.searchParams.get('p') === id)) throw Park.error('NOT_FOUND', '影片不存在');
     return result;
   },
-  async detail(id) {
+  async detail(id, preview) {
     id = this.validId(id);
     const {doc, url} = await this.detailDocument(id);
     const title = Park.html.text(doc.querySelector('h1.fl-post-title, h1.entry-title')) || doc.querySelector('meta[property="og:title"]')?.getAttribute('content');
     const cover = doc.querySelector('meta[property="og:image"]')?.getAttribute('content');
     if (!title || !cover) throw Park.error('PARSE', '短视频数据解析失败');
-    return {id, title, cover, coverAspect: 9/16, url, tags: [], chapters: null};
+    return {id, title, cover, coverAspect: 9/16, url, tags: [], chapters: null,
+      ...(preview?.authors?.length ? {authors: preview.authors} : {})};
   },
   mediaUrl(value) {
     try {
