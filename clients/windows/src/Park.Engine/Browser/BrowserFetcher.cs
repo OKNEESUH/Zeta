@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Web.WebView2.Core;
 using Park.Core.Configuration;
+using Park.Engine.Access;
 using Park.Engine.Network;
 
 namespace Park.Engine.Browser;
@@ -35,6 +36,8 @@ public sealed class BrowserFetcher : IAsyncDisposable
     private readonly SynchronizationContext? _uiContext;
     private readonly string _dataDir;
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly AgeGateRule? _ageGateRule;
+    private readonly Uri? _ageGateOrigin;
 
     private CoreWebView2Controller? _controller;
     private CoreWebView2? _webView;
@@ -47,12 +50,16 @@ public sealed class BrowserFetcher : IAsyncDisposable
         string sourceKey,
         IReadOnlyList<string> domains,
         SourceCookieStore cookies,
-        SynchronizationContext? uiContext = null)
+        SynchronizationContext? uiContext = null,
+        AgeGateRule? ageGateRule = null,
+        Uri? ageGateOrigin = null)
     {
         _sourceKey = sourceKey;
         _domains = domains;
         _cookies = cookies;
         _uiContext = uiContext;
+        _ageGateRule = ageGateRule;
+        _ageGateOrigin = ageGateOrigin;
         var digest = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"browser\0{sourceKey}")));
         _profileName = $"park_browser_{digest[..32]}";
         // WebView2 的用户数据目录必须由应用自己持有且长期存在。放在系统临时目录时，
@@ -276,12 +283,32 @@ public sealed class BrowserFetcher : IAsyncDisposable
 
             var html = string.Empty;
             var deadline = DateTime.UtcNow + SettleTimeout;
+            var ageGateSatisfied = false;
             while (DateTime.UtcNow < deadline)
             {
                 await Task.Delay(500, ct);
                 html = await EvalStringAsync("document.documentElement ? document.documentElement.outerHTML : ''", ct)
                     ;
-                if (html.Length > 0 && !LooksLikeChallenge(html)) break;
+                if (html.Length > 0 && !LooksLikeChallenge(html))
+                {
+                    if (_ageGateRule is not null && !ageGateSatisfied &&
+                        (_ageGateOrigin is null || string.Equals(_ageGateOrigin.Authority, uri.Authority, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        try
+                        {
+                            ageGateSatisfied = await AccessChallengeEngine.TryHandleAgeGateAsync(_webView!, _ageGateRule, ct);
+                        }
+                        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+                        catch { /* 页面结构不符时不强行操作，由插件侧返回可重试错误。 */ }
+                        if (ageGateSatisfied)
+                        {
+                            // 点击确认后页面可能异步更新 DOM 或写入 Cookie，再读一次稳定后的内容。
+                            await Task.Delay(700, ct);
+                            html = await EvalStringAsync("document.documentElement ? document.documentElement.outerHTML : ''", ct) ?? html;
+                        }
+                    }
+                    break;
+                }
             }
 
             var finalUrl = await EvalStringAsync("location.href", ct);

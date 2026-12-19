@@ -580,6 +580,22 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
         _ = task.ContinueWith(t => _bridgeTasks.TryRemove(t, out _), TaskScheduler.Default);
     }
 
+    // WebView2 只能在 UI 线程访问。桥接任务在 await 之后可能在线程池续体上运行，
+    // 直接 PostWebMessageAsJson 会抛线程错误；异常又被 fire-and-forget 的 ContinueWith 吞掉，
+    // 导致 JS 的 park.request Promise 永不结束。这里显式切回创建 WebView 的 UI 上下文。
+    private void PostToWebView(CoreWebView2 sender, string json)
+    {
+        if (_uiContext is not null && !ReferenceEquals(SynchronizationContext.Current, _uiContext))
+        {
+            _uiContext.Post(_ =>
+            {
+                try { sender.PostWebMessageAsJson(json); } catch { /* 页面或控件已关闭。 */ }
+            }, null);
+            return;
+        }
+        sender.PostWebMessageAsJson(json);
+    }
+
     private async Task HandleBridgeMessageAsync(CoreWebView2 sender, string rawJson)
     {
         if (Environment.GetEnvironmentVariable("PARK_DEBUG") == "1")
@@ -629,7 +645,7 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
             };
 
             var reply = JsonSerializer.Serialize(new { id, __value = result });
-            sender.PostWebMessageAsJson(reply);
+            PostToWebView(sender, reply);
         }
         catch (SourceError se)
         {
@@ -646,7 +662,7 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
                     diagnostics = se.Diagnostics,
                 },
             });
-            sender.PostWebMessageAsJson(errReply);
+            PostToWebView(sender, errReply);
         }
         catch (Exception ex)
         {
@@ -657,7 +673,7 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
                 id,
                 __error = new { code = "NETWORK", message = ex.Message },
             });
-            sender.PostWebMessageAsJson(errReply);
+            PostToWebView(sender, errReply);
         }
     }
 
@@ -973,7 +989,20 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
         // 2) 回退既有 WebView2 路径。
         if (_hostWindowHandle == 0) return null;
 
-        _browserFetcher ??= new BrowserFetcher(_sourceKey, _manifest?.Domains ?? [], cookies: _cookies, uiContext: _uiContext);
+        AgeGateRule? fallbackGate = null;
+        Uri? fallbackGateOrigin = null;
+        if (_manifest?.RawManifest["network"] is JsonObject fallbackNetwork &&
+            AccessChallengeEngine.ParseConfirmation(fallbackNetwork) is { } fallbackRule)
+        {
+            fallbackGate = fallbackRule;
+            if (fallbackNetwork["origin"] is JsonValue fallbackOriginValue &&
+                fallbackOriginValue.TryGetValue<string>(out var fallbackOriginText) &&
+                Uri.TryCreate(fallbackOriginText, UriKind.Absolute, out var fallbackOrigin))
+                fallbackGateOrigin = fallbackOrigin;
+        }
+        _browserFetcher ??= new BrowserFetcher(
+            _sourceKey, _manifest?.Domains ?? [], cookies: _cookies, uiContext: _uiContext,
+            ageGateRule: fallbackGate, ageGateOrigin: fallbackGateOrigin);
         try
         {
             // WebView2 调用会被派发到 UI 线程；UI 线程忙时任务永不完成，必须硬限时，

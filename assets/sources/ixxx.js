@@ -10,7 +10,7 @@ Park.register({
     "ru": {"站点年龄确认未自动完成，请重试":"Автоматическое подтверждение возраста не завершено. Повторите попытку.","演员":"Исполнители","综合成人视频搜索，常见来源优先原生播放，其他来源使用网页播放":"Поиск видео для взрослых: нативное воспроизведение популярных поддерживаемых источников, веб-плеер для остальных","站点搜索表单无效":"Форма поиска на сайте недействительна","高清":"Высокое качество","标清":"Стандартное качество"},
     "ar": {"站点年龄确认未自动完成，请重试":"لم يكتمل تأكيد العمر تلقائيًا. يرجى إعادة المحاولة.","演员":"المؤدون","综合成人视频搜索，常见来源优先原生播放，其他来源使用网页播放":"بحث فيديوهات للبالغين؛ تشغيل أصلي للمصادر الشائعة المدعومة وتشغيل ويب للمصادر الأخرى","站点搜索表单无效":"نموذج البحث في الموقع غير صالح","高清":"جودة عالية","标清":"جودة قياسية"},
   },
-  key: 'ixxx', name: 'iXXX', version: '0.0.20', minAppVersion: '0.13.6', type: 'video', category: 'adult', color: '#F97316',
+  key: 'ixxx', name: 'iXXX', version: '0.0.21', minAppVersion: '0.13.6', type: 'video', category: 'adult', color: '#F97316',
   description: '综合成人视频搜索，常见来源优先原生播放，其他来源使用网页播放',
   homepage: 'https://www.ixxx.com', domains: ['ixxx.com'], language: 'en',
   media: {mode: 'native', scope: 'session', origin: 'https://www.ixxx.com', referrerDomains: ['abxxx.com', 'xmilf.com', 'txxx.me', 'pornl.com', 'porntop.com', 'xozilla.xxx', 'pornid.xxx', 'theyarehuge.com', 'inxxx.com', 'dafreeporn.com', 'xhand.net', 'amateur8.com', 'maturetubehere.com', 'sortporn.com', 'lesbian8.com', 'ok.xxx']},
@@ -116,14 +116,19 @@ Park.register({
     } catch (_) {}
     throw Park.error('CONFIG', '视频列表地址无效');
   },
-  async request(url, form) {
+  async request(url, form, ageRetry = true) {
     const r = form ? await this.http.post(url, {form, readOnly: true, timeout: 30000}) : await this.http.get(url, {timeout: 30000});
     if (!r.ok) throw Park.error('HTTP', '成人视频请求失败');
     const finalUrl = Park.url.response(this, r, url);
     if (r.body.length > 4 * 1024 * 1024) throw Park.error('PARSE', '影片页面过大');
     const doc = Park.html.parse(r.body);
     if (doc.querySelector(this.network.confirmation.selector)) {
-      const cookies = await this.cookies.get(this.BASE + '/');
+      let cookies = await this.cookies.get(this.BASE + '/');
+      // iXXX 的年龄确认按钮只写这个 Cookie；内置抓取没有脚本环境，补上同等的确认状态后重取页面。
+      if (!cookies.splashPageAccepted && ageRetry && doc.querySelector('#splash-page[open]')) {
+        await this.cookies.set(this.BASE + '/', {splashPageAccepted: '1'});
+        return this.request(url, form, false);
+      }
       if (!cookies.splashPageAccepted || doc.querySelector('#age-verification[open], #age-verification:not(dialog)')) {
         throw Park.error('CONFIRM_REQUIRED', '站点年龄确认未自动完成，请重试', {url: r.url || url});
       }
