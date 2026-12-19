@@ -62,7 +62,7 @@ public sealed class AppSettings
             [
                 "dataSavingMode", "proxy", "imageConcurrency", "cacheLimitMb",
                 "downloadConcurrency", "downloadSiteConcurrency", "downloadTaskConcurrency",
-                "downloadWifiOnly", "downloadDirectory", "pdfPagesPerFile",
+                "downloadWifiOnly", "downloadDirectory", "pdfPagesPerFile", "resourceFetchMode",
             ],
             [SettingsDomain.Privacy] =
             [
@@ -385,6 +385,16 @@ public sealed class AppSettings
     {
         get => GetString("dataSavingMode", GetBool("dataSavingMode", false) ? "standard" : "off");
         set => Set("dataSavingMode", value is "standard" or "super" ? value : "off");
+    }
+
+    /// <summary>
+    /// 资源获取的优先方式：native = Zeta 内置直连优先，browser = 浏览器爬虫优先。
+    /// 两者始终保留安全回退；仅改变列表、详情等只读同站页面先尝试哪一种通道。
+    /// </summary>
+    public string ResourceFetchMode
+    {
+        get => GetString("resourceFetchMode", "native") == "browser" ? "browser" : "native";
+        set => Set("resourceFetchMode", value == "browser" ? "browser" : "native");
     }
 
     public double PlayerVolume

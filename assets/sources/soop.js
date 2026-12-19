@@ -11,7 +11,11 @@ Park.register({
       "韩国性感舞蹈直播，按原站标签筛选": "韓國性感舞蹈直播，依原站標籤篩選",
       "性感直播": "性感直播",
       "性感舞蹈": "性感舞蹈",
-      "直播内容不符合本站点范围": "直播內容不符合本站點範圍"
+      "直播内容不符合本站点范围": "直播內容不符合本站點範圍",
+      "SOOP 账号": "SOOP 帳號",
+      "登录用于读取 SOOP 公开直播及账号有权访问的内容；成人认证与订阅权限由原站决定，Cookie 只保存在本机。": "登入用於讀取 SOOP 公開直播及帳號有權存取的內容；成人認證與訂閱權限由原站決定，Cookie 只儲存在本機。",
+      "SOOP 登录信息无效或已过期，请重新登录": "SOOP 登入資訊無效或已過期，請重新登入",
+      "直播间需要 SOOP 登录、成人认证或订阅；请使用上方登录按钮": "直播間需要 SOOP 登入、成人認證或訂閱；請使用上方登入按鈕"
     },
     "ja": {
       "直播请求失败": "ライブ配信の取得に失敗しました",
@@ -24,7 +28,11 @@ Park.register({
       "韩国性感舞蹈直播，按原站标签筛选": "韓国のセクシーダンス配信。元サイトのタグで絞り込み",
       "性感直播": "セクシー配信",
       "性感舞蹈": "セクシーダンス",
-      "直播内容不符合本站点范围": "この配信はソースの対象外です"
+      "直播内容不符合本站点范围": "この配信はソースの対象外です",
+      "SOOP 账号": "SOOP アカウント",
+      "登录用于读取 SOOP 公开直播及账号有权访问的内容；成人认证与订阅权限由原站决定，Cookie 只保存在本机。": "ログインは SOOP の公開配信およびアカウントで閲覧できるコンテンツの取得に使用されます。成人認証と購読権限は元サイトで決まり、Cookie はこの端末にのみ保存されます。",
+      "SOOP 登录信息无效或已过期，请重新登录": "SOOP のログイン情報が無効または期限切れです。もう一度ログインしてください",
+      "直播间需要 SOOP 登录、成人认证或订阅；请使用上方登录按钮": "この配信には SOOP のログイン、成人認証、または購読が必要です。上部のログインボタンを使用してください"
     },
     "ko": {
       "直播请求失败": "라이브 요청에 실패했습니다",
@@ -37,7 +45,11 @@ Park.register({
       "韩国性感舞蹈直播，按原站标签筛选": "원본 태그로 선별한 한국 섹시 댄스 방송",
       "性感直播": "섹시 방송",
       "性感舞蹈": "섹시 댄스",
-      "直播内容不符合本站点范围": "이 방송은 소스의 콘텐츠 범위에 맞지 않습니다"
+      "直播内容不符合本站点范围": "이 방송은 소스의 콘텐츠 범위에 맞지 않습니다",
+      "SOOP 账号": "SOOP 계정",
+      "登录用于读取 SOOP 公开直播及账号有权访问的内容；成人认证与订阅权限由原站决定，Cookie 只保存在本机。": "로그인은 SOOP 공개 방송 및 계정으로 접근할 수 있는 콘텐츠를 불러오는 데 사용됩니다. 성인 인증과 구독 권한은 원본 사이트가 결정하며 Cookie는 이 기기에만 저장됩니다.",
+      "SOOP 登录信息无效或已过期，请重新登录": "SOOP 로그인 정보가 유효하지 않거나 만료되었습니다. 다시 로그인해 주세요",
+      "直播间需要 SOOP 登录、成人认证或订阅；请使用上方登录按钮": "방송을 보려면 SOOP 로그인, 성인 인증 또는 구독이 필요합니다. 위쪽의 로그인 버튼을 사용하세요"
     },
     "en": {
       "直播请求失败": "Live request failed",
@@ -50,7 +62,11 @@ Park.register({
       "韩国性感舞蹈直播，按原站标签筛选": "Korean sexy dance streams filtered by original tags",
       "性感直播": "Sexy streams",
       "性感舞蹈": "Sexy dance",
-      "直播内容不符合本站点范围": "This stream is outside the source content scope"
+      "直播内容不符合本站点范围": "This stream is outside the source content scope",
+      "SOOP 账号": "SOOP account",
+      "登录用于读取 SOOP 公开直播及账号有权访问的内容；成人认证与订阅权限由原站决定，Cookie 只保存在本机。": "Signing in is used to load public SOOP streams and content your account can access. Age verification and subscription rights are determined by SOOP; cookies stay on this device.",
+      "SOOP 登录信息无效或已过期，请重新登录": "Your SOOP sign-in is invalid or has expired. Please sign in again",
+      "直播间需要 SOOP 登录、成人认证或订阅；请使用上方登录按钮": "This stream requires a SOOP sign-in, age verification or subscription. Use the login button at the top"
     },
     "es": {
       "直播请求失败": "Error al solicitar el directo",
@@ -63,7 +79,11 @@ Park.register({
       "韩国性感舞蹈直播，按原站标签筛选": "Directos coreanos de baile sexy filtrados por etiquetas originales",
       "性感直播": "Directos sensuales",
       "性感舞蹈": "Baile sexy",
-      "直播内容不符合本站点范围": "Este directo queda fuera del contenido de la fuente"
+      "直播内容不符合本站点范围": "Este directo queda fuera del contenido de la fuente",
+      "SOOP 账号": "Cuenta de SOOP",
+      "登录用于读取 SOOP 公开直播及账号有权访问的内容；成人认证与订阅权限由原站决定，Cookie 只保存在本机。": "Iniciar sesión se usa para cargar directos públicos de SOOP y contenido al que tu cuenta tiene acceso. La verificación de edad y los derechos de suscripción los determina SOOP; las cookies solo se guardan en este dispositivo.",
+      "SOOP 登录信息无效或已过期，请重新登录": "Tu sesión de SOOP no es válida o ha caducado. Vuelve a iniciar sesión",
+      "直播间需要 SOOP 登录、成人认证或订阅；请使用上方登录按钮": "Este directo requiere iniciar sesión en SOOP, verificación de edad o suscripción. Usa el botón de inicio de sesión de la parte superior"
     },
     "ru": {
       "直播请求失败": "Ошибка запроса эфира",
@@ -76,7 +96,11 @@ Park.register({
       "韩国性感舞蹈直播，按原站标签筛选": "Корейские эфиры с соблазнительными танцами, отобранные по тегам",
       "性感直播": "Соблазнительные эфиры",
       "性感舞蹈": "Соблазнительные танцы",
-      "直播内容不符合本站点范围": "Этот эфир не соответствует тематике источника"
+      "直播内容不符合本站点范围": "Этот эфир не соответствует тематике источника",
+      "SOOP 账号": "Аккаунт SOOP",
+      "登录用于读取 SOOP 公开直播及账号有权访问的内容；成人认证与订阅权限由原站决定，Cookie 只保存在本机。": "Вход используется для загрузки публичных эфиров SOOP и контента, доступного вашему аккаунту. Проверка возраста и права подписки определяются SOOP; файлы cookie хранятся только на этом устройстве.",
+      "SOOP 登录信息无效或已过期，请重新登录": "Данные входа SOOP недействительны или устарели. Войдите снова",
+      "直播间需要 SOOP 登录、成人认证或订阅；请使用上方登录按钮": "Для эфира нужен вход в SOOP, проверка возраста или подписка. Используйте кнопку входа вверху"
     },
     "ar": {
       "直播请求失败": "فشل طلب البث",
@@ -89,10 +113,14 @@ Park.register({
       "韩国性感舞蹈直播，按原站标签筛选": "بث كوري للرقص المثير حسب وسوم الموقع الأصلية",
       "性感直播": "بث مثير",
       "性感舞蹈": "رقص مثير",
-      "直播内容不符合本站点范围": "هذا البث خارج نطاق محتوى المصدر"
+      "直播内容不符合本站点范围": "هذا البث خارج نطاق محتوى المصدر",
+      "SOOP 账号": "حساب SOOP",
+      "登录用于读取 SOOP 公开直播及账号有权访问的内容；成人认证与订阅权限由原站决定，Cookie 只保存在本机。": "يُستخدم تسجيل الدخول لتحميل بثوث SOOP العامة والمحتوى الذي يستطيع حسابك الوصول إليه. التحقق من العمر وحقوق الاشتراك يحددهما SOOP، وتبقى ملفات تعريف الارتباط على هذا الجهاز فقط.",
+      "SOOP 登录信息无效或已过期，请重新登录": "بيانات تسجيل الدخول إلى SOOP غير صالحة أو منتهية الصلاحية. سجّل الدخول مرة أخرى",
+      "直播间需要 SOOP 登录、成人认证或订阅；请使用上方登录按钮": "يتطلب هذا البث تسجيل الدخول إلى SOOP أو التحقق من العمر أو الاشتراك. استخدم زر تسجيل الدخول في الأعلى"
     }
   },
-  key: 'soop', name: 'SOOP', version: '0.0.9', minAppVersion: '0.9.2', type: 'video', category: 'live', language: 'ko',
+  key: 'soop', name: 'SOOP', version: '0.0.10', minAppVersion: '0.9.2', type: 'video', category: 'live', language: 'ko',
   color: '#0569FF', description: '韩国性感舞蹈直播，按原站标签筛选',
   homepage: 'https://www.sooplive.co.kr/', domains: ['sooplive.co.kr', 'sooplive.com'],
   network: {mode: 'auto', origin: 'https://play.sooplive.co.kr', vpnHint: true},
@@ -106,6 +134,79 @@ Park.register({
     {key: 'sexy', label: '性感直播'}, {key: 'sexyDance', label: '性感舞蹈'},
   ],
   BASE: 'https://live.sooplive.co.kr', PLAY: 'https://play.sooplive.co.kr/',
+  HOME_URL: 'https://www.sooplive.com/',
+  LOGIN_URL: 'https://login.sooplive.com/afreeca/login.php?szFrom=full',
+  AUTH_URL: 'https://afevent2.sooplive.com/api/get_private_info.php',
+  SESSION_HOSTS: [
+    'https://login.sooplive.com/', 'https://www.sooplive.com/',
+    'https://afevent2.sooplive.com/', 'https://live.sooplive.co.kr/',
+    'https://sch.sooplive.co.kr/', 'https://livestream-manager.sooplive.com/',
+  ],
+  account: {
+    type: 'cookies', title: 'SOOP 账号', required: false,
+    hint: '登录用于读取 SOOP 公开直播及账号有权访问的内容；成人认证与订阅权限由原站决定，Cookie 只保存在本机。',
+    loginUrl: 'https://login.sooplive.com/afreeca/login.php?szFrom=full',
+    cookieUrl: 'https://www.sooplive.com/',
+    requiredCookies: ['AuthTicket'],
+    fields: [],
+    async login(values) {
+      const cookies = {};
+      for (const [name, value] of Object.entries(values || {})) {
+        if (/^[A-Za-z0-9_.-]{1,128}$/.test(name) && typeof value === 'string' &&
+            value.length > 0 && value.length <= 8192 && !/[\r\n;]/.test(value)) cookies[name] = value;
+      }
+      if (!cookies.AuthTicket) throw Park.error('LOGIN_REQUIRED', 'SOOP 登录信息无效或已过期，请重新登录');
+      // 浏览器登录拿到的 Cookie 需要显式复制到各业务子域；Cookie 值绝不写入日志或存储。
+      await this.saveSession(cookies);
+      try {
+        const info = await this.accountInfo();
+        if (!info) throw Park.error('LOGIN_REQUIRED', 'SOOP 登录信息无效或已过期，请重新登录');
+        this.store.set('account', {id: info.id, name: info.name});
+        await this.store.flush();
+        return {name: info.name};
+      } catch (e) {
+        await this.clearSession();
+        this.store.set('account', null);
+        await this.store.flush();
+        if (e?.code === 'LOGIN_REQUIRED') throw Park.error('LOGIN_REQUIRED', 'SOOP 登录信息无效或已过期，请重新登录');
+        throw e;
+      }
+    },
+    async logout() {
+      await this.clearSession();
+      this.store.set('account', null);
+      await this.store.flush();
+    },
+    async status() {
+      const account = this.store.get('account') || {};
+      const cookies = await this.cookies.get(this.HOME_URL);
+      if (!cookies.AuthTicket) return {loggedIn: false, configured: false, name: ''};
+      try {
+        const info = await this.accountInfo();
+        if (!info) return {loggedIn: false, configured: true, name: String(account.name || '')};
+        this.store.set('account', {id: info.id, name: info.name});
+        await this.store.flush();
+        return {loggedIn: true, configured: true, name: info.name};
+      } catch (e) {
+        if (e?.code !== 'LOGIN_REQUIRED') throw e;
+        return {loggedIn: false, configured: true, name: String(account.name || '')};
+      }
+    },
+  },
+  async saveSession(cookies) {
+    for (const url of this.SESSION_HOSTS) await this.cookies.set(url, cookies);
+  },
+  async clearSession() {
+    for (const url of this.SESSION_HOSTS) await this.cookies.clear(url);
+  },
+  async accountInfo() {
+    const data = await this.json(this.AUTH_URL);
+    const channel = data?.CHANNEL;
+    if (!channel || typeof channel !== 'object') return null;
+    const id = String(channel.LOGIN_ID || '').trim().slice(0, 100);
+    if (!id) return null;
+    return {id, name: String(channel.LOGIN_NICK || id).trim().slice(0, 100) || 'SOOP'};
+  },
 
   validId(value) {
     const id = String(value || '');
@@ -141,15 +242,16 @@ Park.register({
     const id = String(row?.user_id || '') + '/' + String(row?.broad_no || '');
     const cover = this.cover(row?.broad_thumb || row?.broad_img);
     if (!/^[A-Za-z0-9_]{1,64}\/[1-9]\d{0,11}$/.test(id) || !row?.broad_title) return null;
-    if (!this.anonymous(row)) return null;
+    if (!this.listed(row)) return null;
     if (!this.matchesFocus(row)) return null;
     return {id, title: String(row.broad_title), cover, coverAspect: 16 / 9,
       url: this.PLAY + id, authors: row.user_nick ? [String(row.user_nick)] : [],
       views: Number(row.total_view_cnt) || 0, tags: this.tags(row.hash_tags ?? row.HASH_TAGS), mediaKind: 'video', chapters: null};
   },
   page(value) { return Math.max(1, Math.floor(Number(value) || 1)); },
-  anonymous(row) {
-    return row.is_password !== 'Y' && !(Number(row.subscription_only) > 0) && !(Number(row.broad_grade) > 0);
+  listed(row) {
+    // 年龄认证、订阅直播间保留在列表中，详情由原站返回登录/权限要求；仅排除密码房。
+    return row.is_password !== 'Y';
   },
   list(rows, page, hasNext) {
     if (!Array.isArray(rows)) throw Park.error('PARSE', '直播数据无效');
@@ -158,7 +260,7 @@ Park.register({
       throw Park.error('PARSE', '直播数据无效');
     }
     const items = rows.map(row => this.item(row)).filter(Boolean);
-    if (rows.length && !items.length && rows.some(row => this.matchesFocus(row) && this.anonymous(row))) {
+    if (rows.length && !items.length && rows.some(row => this.matchesFocus(row) && this.listed(row))) {
       throw Park.error('PARSE', '直播数据无效');
     }
     return {items, page, hasNext};
@@ -180,7 +282,7 @@ Park.register({
   checkChannel(channel) {
     if (!channel || typeof channel !== 'object') throw Park.error('PARSE', '直播数据无效');
     if (Number(channel.RESULT) === 0) throw Park.error('NOT_FOUND', '直播间不存在或已下线');
-    if (Number(channel.RESULT) === -6) throw Park.error('LOGIN_REQUIRED', '直播间需要原站认证或订阅');
+    if (Number(channel.RESULT) === -6) throw Park.error('LOGIN_REQUIRED', '直播间需要 SOOP 登录、成人认证或订阅；请使用上方登录按钮');
     if (Number(channel.RESULT) < 0) throw Park.error('UNSUPPORTED', '直播间暂无可用播放地址');
     if (Number(channel.RESULT) !== 1) throw Park.error('PARSE', '直播数据无效');
     if (channel.BPWD === 'Y') throw Park.error('AUTH', '直播间需要密码');
@@ -209,7 +311,7 @@ Park.register({
   },
   async liveChat(value) {
     const id = this.validId(value), channel = await this.channel(id);
-    if (Number(channel.GRADE) > 0) throw Park.error('LOGIN_REQUIRED', '直播间需要原站认证或订阅');
+    if (Number(channel.GRADE) > 0) throw Park.error('LOGIN_REQUIRED', '直播间需要 SOOP 登录、成人认证或订阅；请使用上方登录按钮');
     const host = String(channel.CHDOMAIN || '').toLowerCase(), room = String(channel.CHATNO || '');
     const ticket = String(channel.FTK || '');
     // 原站按房间动态分配节点；授权只覆盖单层子域的固定端口，业务层进一步约束节点名称。

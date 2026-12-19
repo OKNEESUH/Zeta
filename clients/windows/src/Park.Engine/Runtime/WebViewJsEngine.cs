@@ -666,7 +666,8 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
             _recentRequests.Enqueue(requestedUri.AbsoluteUri);
         }
         var domains = _manifest?.Domains ?? [];
-        var mode = _manifest?.NetworkMode ?? "auto";
+        var declaredMode = _manifest?.NetworkMode ?? "auto";
+        var mode = declaredMode;
         // runtime.js re-sends a request with mode:"browser" when the native attempt was
         // rate-limited / challenged; honour that request-scoped override as well.
         if (payload.TryGetProperty("mode", out var payloadMode) &&
@@ -705,7 +706,23 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
         var requestMethod = payload.TryGetProperty("method", out var requestVerb)
             ? requestVerb.GetString()?.ToUpperInvariant() ?? "GET"
             : "GET";
-        if (!_sandboxed && mode == "browser")
+        // 用户在“设置 → 资源获取方式”里选择优先通道。这里只改变同源只读页面
+        // （GET/HEAD，无请求体）的尝试顺序；API 写请求、带自定义表单的请求和媒体流
+        // 继续走原生传输，显式声明 native 的插件接口不会被浏览器改写。
+        Uri.TryCreate(payload.TryGetProperty("url", out var targetUrl) && targetUrl.ValueKind == JsonValueKind.String
+            ? targetUrl.GetString() : null, UriKind.Absolute, out var targetUri);
+        var plainSameSourceRead = requestMethod is "GET" or "HEAD" &&
+            targetUri is not null && PublicAddressValidator.HostInDomains(targetUri.IdnHost, domains) &&
+            !new[] { "body", "json", "form", "multipart", "bodyBase64", "connectAddress" }
+                .Any(k => payload.TryGetProperty(k, out var value) && value.ValueKind != JsonValueKind.Null);
+        var browserPreferred = AppSettings.Instance.ResourceFetchMode == "browser";
+        var canApplyPreference = !_sandboxed && scope?.Replaying != true && plainSameSourceRead;
+        // 浏览器优先：原本自动选择的源先试浏览器；原生接口/媒体仍由各自规则处理。
+        var browserFirstForAuto = browserPreferred && canApplyPreference && mode == "auto";
+        // 内置直连优先：原本必须走浏览器的源先试原生爬虫；403、限流挑战或连接异常时再开浏览器。
+        var nativeFirstForBrowserSource = !browserPreferred && canApplyPreference && declaredMode == "browser" && mode == "browser";
+        var browserFirst = !_sandboxed && ((mode == "browser" && !nativeFirstForBrowserSource) || browserFirstForAuto);
+        if (browserFirst)
         {
             ParkHttpResponse? browserResponse = null;
             try
@@ -742,8 +759,43 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
                 };
             }
         }
-        var resp = await _http.SendSourceRequestAsync(_sourceKey, domains, mode, payload, cancellation,
-            replay: scope?.Replaying == true);
+        ParkHttpResponse resp;
+        try
+        {
+            resp = await _http.SendSourceRequestAsync(_sourceKey, domains, mode, payload, cancellation,
+                replay: scope?.Replaying == true);
+        }
+        catch (Exception ex) when (nativeFirstForBrowserSource)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            ParkHttpResponse? browserResponse = null;
+            try
+            {
+                browserResponse = await FetchViaBrowserAsync(payload, cancellation).ConfigureAwait(false);
+            }
+            catch (Exception browserError)
+            {
+                cancellation.ThrowIfCancellationRequested();
+                if (Environment.GetEnvironmentVariable("PARK_DEBUG") == "1")
+                    Console.WriteLine($"[http] native-first error, browser fallback failed: {browserError.GetType().Name}: {browserError.Message}");
+            }
+            if (browserResponse is not null &&
+                browserResponse.Status is >= 200 and < 400 &&
+                (requestMethod == "HEAD" || !string.IsNullOrWhiteSpace(browserResponse.Body)))
+            {
+                var okBrowser = browserResponse;
+                return new
+                {
+                    status = okBrowser.Status,
+                    headers = okBrowser.Headers,
+                    body = okBrowser.Body,
+                    url = okBrowser.FinalUrl,
+                };
+            }
+            if (Environment.GetEnvironmentVariable("PARK_DEBUG") == "1")
+                Console.WriteLine($"[http] native-first error, browser fallback unavailable; original: {ex.GetType().Name}: {ex.Message}");
+            throw;
+        }
 
         // Auto-mode document GETs that hit a Cloudflare/403 block are retried in the hidden
         // browser, whose JS engine can pass bot checks. Media/API POSTs stay on native HTTP.
@@ -751,7 +803,8 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
             Console.WriteLine($"[http] {requestMethod} status={resp.Status} mode={mode} cf={LooksLikeCloudflareChallenge(resp.Body)} len={resp.Body.Length}");
         // mode=browser 已在上面尝试过浏览器；走到这里说明它失败并已降级为原生爬虫，
         // 不能再因爬虫返回 403/Cloudflare 又回头调用同一个浏览器，把爬虫的原始结果覆盖成浏览器异常。
-        if (!_sandboxed && mode is not ("native" or "browser") && scope?.Replaying != true &&
+        if (!_sandboxed && !browserFirst && scope?.Replaying != true &&
+            (mode is not ("native" or "browser") || nativeFirstForBrowserSource) &&
             (resp.Status >= 400 || LooksLikeCloudflareChallenge(resp.Body)))
         {
             ParkHttpResponse? browserResponse = null;
@@ -853,7 +906,6 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
         // 1) CDP 旁路优先：独立 profile 的真实 Chrome 完成 Cloudflare / 年龄确认后原样发请求，
         //    可以拿到 WebView2 拿不到的响应；旁路不可用（无 Chrome、未过挑战）时回退 WebView2。
         var relay = BrowserRelay.Shared;
-        Console.WriteLine($"[fx] enter {method} {uri} hwnd={_hostWindowHandle} key={_sourceKey}");
         try
         {
             RelayGate? gate = null;
@@ -872,11 +924,9 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
                 if (gateApplies)
                     gate = new RelayGate(rule.Selector, rule.ClickSelector, rule.ReadySelector, rule.RequiredCookies);
             }
-            Console.WriteLine("[fx] relay begin");
             var relayResponse = await relay.FetchAsync(
                 new RelayRequest(uri, method, headers, body is null ? null : Encoding.UTF8.GetBytes(body)), gate, ct)
                 .WaitAsync(TimeSpan.FromSeconds(50), ct).ConfigureAwait(false);
-            Console.WriteLine($"[fx] relay done status={(relayResponse is null ? "null" : relayResponse.Status.ToString())}");
             if (relayResponse is not null)
             {
                 // 旁路浏览器里完成的年龄确认会把关键 Cookie 种进 relay profile；
@@ -898,19 +948,17 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
                     relayResponse.FinalUri?.AbsoluteUri ?? uri.AbsoluteUri);
             }
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { Console.WriteLine("[fx] relay oce-ct"); throw; }
-        catch (OperationCanceledException) { Console.WriteLine("[fx] relay oce"); /* 旁路自身超时 → 回退 WebView2 */ }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (OperationCanceledException) { /* 旁路自身超时 → 回退 WebView2 */ }
         catch (InvalidOperationException ex) when (ex.Message.Contains("WAF", StringComparison.OrdinalIgnoreCase))
         {
             // 站点被 CloudFront/WAF 按 IP 拦截：WebView2 与原生请求同样拿不到内容，
             // 直接抛 BLOCKED 快速失败，绝不回退（否则 WAF 页面会挂死 WebView2 导航）。
-            Console.WriteLine("[fx] relay waf");
             throw new SourceError("BLOCKED", "站点已被防护系统拦截（WAF/CloudFront）");
         }
-        catch (Exception ex) { Console.WriteLine($"[fx] relay fallback {ex.GetType().Name}: {ex.Message}"); /* 旁路不可用 → 回退 WebView2 */ }
+        catch (Exception) { /* 旁路不可用 → 回退 WebView2 */ }
 
         // 2) 回退既有 WebView2 路径。
-        Console.WriteLine($"[fx] fallback hwnd={_hostWindowHandle}");
         if (_hostWindowHandle == 0) return null;
 
         _browserFetcher ??= new BrowserFetcher(_sourceKey, _manifest?.Domains ?? [], cookies: _cookies, uiContext: _uiContext);
@@ -935,31 +983,25 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
                     apiBound.CancelAfter(TimeSpan.FromSeconds(30));
                     try
                     {
-                        Console.WriteLine("[fx] api-nav begin");
                         var api = await _browserFetcher.FetchJsonViaNavigationAsync(uri, _hostWindowHandle, apiBound.Token)
                             .WaitAsync(TimeSpan.FromSeconds(35), ct).ConfigureAwait(false);
-                        Console.WriteLine("[fx] api-nav done");
                         if (api != null && api.Body.TrimStart().StartsWith('{')) return api;
                     }
-                    catch (OperationCanceledException) when (!bounded.IsCancellationRequested) { Console.WriteLine("[fx] api-nav oce"); }
+                    catch (OperationCanceledException) when (!bounded.IsCancellationRequested) { }
                 }
-                Console.WriteLine("[fx] fetch begin");
                 return await _browserFetcher.FetchAsync(uri, _hostWindowHandle, bounded.Token)
                     .WaitAsync(TimeSpan.FromSeconds(45), ct).ConfigureAwait(false);
             }
-            Console.WriteLine("[fx] payload begin");
             return await _browserFetcher.FetchWithPayloadAsync(uri, method, headers, body, _hostWindowHandle, bounded.Token)
                 .WaitAsync(TimeSpan.FromSeconds(45), ct).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { Console.WriteLine("[fx] oce-ct"); throw; }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (OperationCanceledException)
         {
-            Console.WriteLine("[fx] oce");
             throw new SourceError("NETWORK", "浏览器请求超时");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[fx] ex {ex.GetType().Name}: {ex.Message}");
             throw new SourceError("NETWORK", $"浏览器请求失败：{ex.Message}");
         }
     }
