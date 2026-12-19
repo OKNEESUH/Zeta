@@ -9,7 +9,7 @@ Park.register({
     "ru": {"综合成人视频搜索，常见来源优先原生播放，其他来源使用网页播放": "Поиск видео для взрослых: нативное воспроизведение популярных поддерживаемых источников, веб-плеер для остальных", "高清": "Высокое качество", "标清": "Стандартное качество"},
     "ar": {"综合成人视频搜索，常见来源优先原生播放，其他来源使用网页播放": "بحث فيديوهات للبالغين؛ تشغيل أصلي للمصادر الشائعة المدعومة وتشغيل ويب للمصادر الأخرى", "高清": "جودة عالية", "标清": "جودة قياسية"},
   },
-  key: 'tubesafari', name: 'TubeSafari', version: '0.0.12', minAppVersion: '0.13.6', type: 'video', category: 'adult', color: '#21B7B5',
+  key: 'tubesafari', name: 'TubeSafari', version: '0.0.13', minAppVersion: '0.13.6', type: 'video', category: 'adult', color: '#21B7B5',
   description: '综合成人视频搜索，常见来源优先原生播放，其他来源使用网页播放', homepage: 'https://tubesafari.com', language: 'en',
   domains: ['tubesafari.com', 'xhcdn.com', 'nv7s.com', 'others-cdn.com', 'txxx.tube', 'phncdn.com'],
   network: {mode: 'native', vpnHint: true}, imageHeaders: {Referer: 'https://tubesafari.com/'},
@@ -255,6 +255,59 @@ Park.register({
     candidates.sort((a, b) => b.rank - a.rank);
     return this.upstreamVariants(candidates.map(({rank, ...entry}) => entry), {Referer: base + '/'});
   },
+  // xHamster 播放器新增的密文格式：自定义 base64url 字母表、可变 PRNG 异或流与末尾校验。
+  decodeXhCipher(value) {
+    const KEY = 1237489019;
+    const TABLE = 'mK5kEwoGMevnTQcqLdYz-jt394J6xy_10hSIPAROBW8lCUrZiHVDp2gNufsbX7aF';
+    const ORDER = [4, 5, 1, 0, 2, 3];
+    const rotl = (e, n) => ((e << n) | (e >>> (32 - n))) >>> 0;
+    if (typeof value !== 'string' || !value || value.length % 4 === 1) return '';
+    const bytes = [];
+    for (let i = 0; i < value.length; i += 4) {
+      const chunk = value.slice(i, i + 4);
+      let acc = 0;
+      for (let j = 0; j < 4; j++) {
+        const idx = j < chunk.length ? TABLE.indexOf(chunk[j]) : 0;
+        if (idx < 0) return '';
+        acc = (acc << 6) | idx;
+      }
+      for (let j = 0; j < chunk.length - 1; j++) bytes.push((acc >>> (16 - 8 * j)) & 255);
+    }
+    if (bytes.length <= 5) return '';
+    const r = bytes.length - 4;
+    const seed = ((bytes[r] | bytes[r + 1] << 8 | bytes[r + 2] << 16 | bytes[r + 3] << 24) ^ KEY) >>> 0;
+    const kind = ORDER[(Math.imul(seed, 0xe8980ba3) >>> 16) % 6];
+    let state = (seed + KEY) >>> 0;
+    const out = [];
+    for (let i = 0; i < r; i++) {
+      let e, n, o, b;
+      if (kind === 0) {
+        e = (state + 0x8164d35d) >>> 0; n = Math.imul(e ^ (e >>> 15), 0x37c82373);
+        o = Math.imul(n ^ (n >>> 13), 0xa4955d1); b = (o ^ (o >>> 16)) & 255;
+      } else if (kind === 1) {
+        e = (Math.imul(state, 0xc2569a5d) + 0x299b133) >>> 0;
+        b = ((e ^ (e >>> 17)) >>> ((e >>> 28) + 8)) & 255;
+      } else if (kind === 2) {
+        e = (state + 0x697d0bb7) >>> 0; n = e ^ (e << 7);
+        b = (Math.imul(n ^ (n >>> 11), 0xfb43a483) >>> 19) & 255;
+      } else if (kind === 3) {
+        e = (state + 0xe5939839) >>> 0; n = ((rotl(e, 11) ^ e) + 0x2965c351) >>> 0;
+        b = (Math.imul(n ^ (n >>> 12), 0x228ce65) >>> 21) & 255;
+      } else if (kind === 4) {
+        e = (Math.imul(state, 0xaadad1e9) + 0xec5e86a1) >>> 0;
+        b = rotl((e ^ (e >>> 13)) >>> 0, 32 - (e >>> 27)) & 255;
+      } else {
+        e = (state + 0xa645b893) >>> 0; n = Math.imul(e, 0x6a077c9d);
+        o = Math.imul(n ^ (n >>> 16), 0xd6ea4269);
+        b = (((o ^ (o >>> 12)) + (e >>> 7)) >>> 0 >>> 8) & 255;
+      }
+      state = e; out.push(bytes[i] ^ b);
+    }
+    const body = out.slice(0, -1);
+    if (!body.every(c => c >= 32 && c <= 126)) return '';
+    if ((body.reduce((acc, c) => Math.imul(acc ^ c, 0x7b18fb91), KEY) >>> 24) !== out[out.length - 1]) return '';
+    return String.fromCharCode(...body);
+  },
   decipherXh(value) {
     if (typeof value !== 'string' || value.length > 16384) return '';
     const decode = hex => {
@@ -283,6 +336,8 @@ Park.register({
       return out;
     };
     if (/^[a-f0-9]+$/i.test(value)) return decode(value);
+    const fresh = this.decodeXhCipher(value);
+    if (fresh) return fresh;
     // 部分播放器将密文放在 URL 的首个路径段。
     try {
       const u = new URL(value), parts = u.pathname.split('/');
@@ -305,17 +360,29 @@ Park.register({
       }
     }
     const sources = data?.xplayerSettings?.sources, out = [];
-    const add = (value, quality, format) => {
+    const add = (value, quality = 0, forcedFormat = '') => {
       const url = this.mediaLink(this.decipherXh(value));
-      if (url && !out.some(x => x.url === url)) out.push({url, quality, format, label: quality ? quality + 'P' : format.toUpperCase()});
+      if (!url || out.some(x => x.url === url)) return;
+      const format = forcedFormat || (/\.m3u8(?:[/?]|$)/i.test(url) ? 'hls' : 'mp4');
+      out.push({url, quality, format, label: quality ? quality + 'P' : format.toUpperCase()});
     };
-    // 优先通用 H.264，避免设备不支持 AV1 时无法播放。
-    for (const entry of Array.isArray(sources?.standard?.h264) ? sources.standard.h264 : []) {
-      const quality = parseInt(entry.quality, 10) || 0;
-      add(entry.url, quality, /\.m3u8(?:[/?]|$)/.test(this.decipherXh(entry.url)) ? 'hls' : 'mp4');
-      add(entry.fallback, quality, /\.m3u8(?:[/?]|$)/.test(this.decipherXh(entry.fallback)) ? 'hls' : 'mp4');
+    const addEntry = (entry, quality) => {
+      if (!entry || typeof entry !== 'object') return;
+      add(entry.url, quality);
+      add(entry.fallback, quality);
+    };
+    // 优先通用 H.264，避免设备不支持 AV1 时无法播放。新版播放器每个清晰度是一个条目。
+    const standard = sources?.standard?.h264;
+    for (const entry of Array.isArray(standard) ? standard : standard ? [standard] : []) {
+      addEntry(entry, parseInt(entry?.quality, 10) || 0);
     }
-    if (sources?.hls?.url) add(sources.hls.url, 0, 'hls');
+    // HLS 在不同页面版本里可能是直接的 {url,fallback}，也可能按编码分两个条目。
+    const hlsSettings = sources?.hls;
+    if (hlsSettings?.url || hlsSettings?.fallback) addEntry(hlsSettings);
+    for (const codec of ['h264', 'av1']) {
+      const entry = hlsSettings?.[codec];
+      if (entry && typeof entry === 'object') addEntry(entry);
+    }
     const hls = out.filter(x => x.format === 'hls');
     return this.upstreamVariants(hls.length ? hls : out, {});
   },
