@@ -1638,8 +1638,10 @@ public sealed partial class SourceManager
             if (!string.IsNullOrEmpty(name) && value.Length > 0) valid[name] = value;
         await _cookies.ImportCookiesAsync(source.Key, cookieUri, valid);
         var payload = localStorage is null ? new JsonObject() : (JsonObject)localStorage.DeepClone();
+        // 浏览器登录拿到的是 Cookie 键值对，插件的 account.login 同时支持按名称读取及旧版整段 Cookie 字段。
+        foreach (var (name, value) in valid) payload[name] = value;
         var header = _cookies.BuildCookieHeader(source.Key, cookieUri);
-        if (payload["cookie"] is null && header.Length > 0 &&
+        if (header.Length > 0 &&
             account["fields"] is JsonArray fields && fields.OfType<JsonObject>().Any(f => f["key"]?.ToString() == "cookie"))
             payload["cookie"] = header;
         await InvokeRawAsync(source, "account.login", [payload], ct, expectedScript: hash);
