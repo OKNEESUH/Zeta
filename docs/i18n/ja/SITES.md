@@ -32,7 +32,7 @@ E-Hentai、nhentai、JM、WNACG の作品詳細で「タグを複数選択」を
 | AI ショートドラマ | 黄豆短剧 · 91短剧 · 黄果短剧 · 肉视频短剧 |
 | 録画 | KoreanBJ.club 录播 · SOOP 录播 · PopkonTV 录播 · CamwhoresBay 亚洲录播 |
 | ライブ配信 | Stripchat 亚洲直播 · CAM4 · SOOP · XloveCam · SinParty |
-| クリエイターコミュニティ | Pixiv · Reddit · X / Twitter · myfans.jp · pixivFANBOX · Telegram |
+| クリエイターコミュニティ | Pixiv · Reddit · X / Twitter · myfans.jp · Telegram |
 | 小説 | 禁忌書屋 · 色文網 · CA官能小説 · 69成人小説網 · Literotica · Lush Stories · StoriesOnline |
 | ゲーム資料 | KUN Galgame · GalgameX · 次元茶馆 |
 

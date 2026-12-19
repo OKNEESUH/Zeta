@@ -32,7 +32,7 @@ E-Hentai, nhentai, JM, WNACG의 작품 상세에서 **태그 여러 개 선택**
 | AI 단편 드라마 | 黄豆短剧 · 91短剧 · 黄果短剧 · 肉视频短剧 |
 | 녹화 | KoreanBJ.club 录播 · SOOP 录播 · PopkonTV 录播 · CamwhoresBay 亚洲录播 |
 | 라이브 | Stripchat 亚洲直播 · CAM4 · SOOP · XloveCam · SinParty |
-| 창작 커뮤니티 | Pixiv · 레딧 · X / 트위터 · myfans.jp · pixivFANBOX · 텔레그램 |
+| 창작 커뮤니티 | Pixiv · 레딧 · X / 트위터 · myfans.jp · 텔레그램 |
 | 소설 | Cool18 · Book18 · Canovel · 69story · Literotica · Lush Stories · StoriesOnline |
 | 게임 자료 | KUN Galgame · GalgameX · 次元茶馆 |
 

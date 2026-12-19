@@ -32,7 +32,7 @@ En los ajustes del sitio puedes definir el User-Agent y las cabeceras de las sol
 | Dramas con IA | 黄豆短剧 · 91短剧 · 黄果短剧 · 肉视频短剧 |
 | Grabaciones | KoreanBJ.club 录播 · SOOP 录播 · PopkonTV 录播 · CamwhoresBay 亚洲录播 |
 | Directos | Stripchat 亚洲直播 · CAM4 · SOOP · XloveCam · SinParty |
-| Comunidades de creadores | Pixiv · Reddit · X / Twitter · myfans.jp · pixivFANBOX · Telegram |
+| Comunidades de creadores | Pixiv · Reddit · X / Twitter · myfans.jp · Telegram |
 | Novelas | Cool18 · Book18 · Canovel · 69story · Literotica · Lush Stories · StoriesOnline |
 | Recursos de juegos | KUN Galgame · GalgameX · 次元茶馆 |
 

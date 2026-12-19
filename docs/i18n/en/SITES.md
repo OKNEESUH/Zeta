@@ -32,7 +32,7 @@ In site settings, you can set the User-Agent and headers for HTTPS requests the 
 | AI dramas | 黄豆短剧 · 91短剧 · 黄果短剧 · 肉视频短剧 |
 | Recordings | KoreanBJ.club 录播 · SOOP 录播 · PopkonTV 录播 · CamwhoresBay 亚洲录播 |
 | Live streams | Stripchat 亚洲直播 · CAM4 · SOOP · XloveCam · SinParty |
-| Creator communities | Pixiv · Reddit · X / Twitter · myfans.jp · pixivFANBOX · Telegram |
+| Creator communities | Pixiv · Reddit · X / Twitter · myfans.jp · Telegram |
 | Novels | Cool18 · Book18 · Canovel · 69story · Literotica · Lush Stories · StoriesOnline |
 | Game resources | KUN Galgame · GalgameX · 次元茶馆 |
 
