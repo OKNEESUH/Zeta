@@ -48,7 +48,7 @@ internal static class WorkInformation
                 AddText(data["description"]?.ToString() ?? "");
                 foreach (var (key, label) in new[] {
                     ("releaseDate", "发行日期"), ("duration", "时长"), ("director", "导演"), ("studio", "制作商"),
-                    ("publisher", "发行商"), ("series", "系列"), ("rating", "评分"), ("actors", "演员"), ("authors", "作者"), ("tags", "标签") })
+                    ("publisher", "发行商"), ("series", "系列"), ("rating", "评分"), ("actors", "演员"), ("authors", "作者"), ("characters", "角色"), ("tags", "标签") })
                 {
                     var value = data[key] is JsonArray array
                         ? string.Join(", ", array.Select(item => item?.ToString()).Where(item => !string.IsNullOrWhiteSpace(item)))

@@ -1,5 +1,5 @@
 Park.register({
-  key: 'catalog-toranoana', name: '虎之穴', version: '0.0.6', minAppVersion: '0.10.8',
+  key: 'catalog-toranoana', name: '虎之穴', version: '0.0.7', minAppVersion: '0.10.8',
   type: 'comic', category: 'doujin', metadataOnly: true,
   description: '排行榜与作品资料', homepage: 'https://ec.toranoana.jp/',
   domains: ['toranoana.jp'], network: { vpnHint: true },
@@ -104,20 +104,25 @@ Park.register({
       catch (_) { return ''; }
     };
     const fields = {};
+    // Stock-alert buttons are appended inside the same cells as the real values.
+    for (const action of doc.querySelectorAll('.product-detail-spec-table .product-detail-spec-alert a[href="#"], .product-detail-spec-table a[onclick*="addAlertCircle"], .product-detail-spec-table a[data-view-circle-id]')) action.remove();
     for (const row of doc.querySelectorAll(".product-detail-spec-table tr")) {
-      const label = Park.html.text(row.querySelector('th')).replace(/[:：\s]/g, '');
-      const value = Park.html.text(row.querySelector('td'));
+      const cells = [...row.querySelectorAll('th, td')];
+      const label = Park.html.text(cells[0]).replace(/[:：\s]/g, '');
+      const value = Park.html.text(cells[1]);
       if (label && value) fields[label] = value;
     }
     const field = pattern => Object.entries(fields).find(([key]) => pattern.test(key))?.[1] || '';
+    const list = value => [...new Set(String(value || '').split(/\s+/).map(x => x.trim()).filter(Boolean))];
     return { id, code: id, title, url, cover: image(doc.querySelector('.product-detail-image-thumb-item')?.getAttribute('data-src')),
       description: text(".product-detail-comment") || meta('og:description'),
-      studio: field(/サークル名/), releaseDate: field(/発行日/),
-      authors: field(/作者|作家|著者/) ? [field(/作者|作家|著者/)] : [],
+      studio: field(/サークル名/), releaseDate: field(/発行日|発売日/),
+      authors: list(field(/作者|作家|著者/)),
+      characters: list(field(/メインキャラ|キャラクター/)),
       duration: field(/収録時間|再生時間|長度|时长/),
       series: field(/シリーズ|系列/),
       actors: [...new Set([...doc.querySelectorAll(".detail_data a[href*=\"actor\"], main a[href*=\"/actor/\"]")].map(Park.html.text).filter(Boolean))],
-      tags: [...new Set([...doc.querySelectorAll(".product-detail-spec-table a[href*=\"/genre/\"]")].map(Park.html.text).filter(Boolean))],
+      tags: [...new Set([...doc.querySelectorAll(".product-detail-spec-table a[href*=\"/genre/\"]")].map(Park.html.text).filter(Boolean).concat(list(field(/ジャンル/))))],
       images: [...new Set(([...doc.querySelectorAll('.product-detail-image-thumb-item[data-src]')].map(e => e.getAttribute('data-src'))).map(image).filter(Boolean))].slice(0, 100) };
   },
   async ranking(_, req) {

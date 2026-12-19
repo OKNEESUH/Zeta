@@ -655,7 +655,7 @@
                     {
                         "key":  "myfans",
                         "name":  "myfans.jp",
-                        "version":  "0.0.14",
+                        "version":  "0.0.15",
                         "type":  "comic",
                         "category":  "other",
                         "file":  "myfans.js",
@@ -873,7 +873,7 @@
                     {
                         "key":  "catalog-dlsite",
                         "name":  "DLsite",
-                        "version":  "0.0.8",
+                        "version":  "0.0.9",
                         "type":  "comic",
                         "category":  "doujin",
                         "file":  "catalog-dlsite.js",
@@ -884,7 +884,7 @@
                     {
                         "key":  "catalog-toranoana",
                         "name":  "虎之穴",
-                        "version":  "0.0.6",
+                        "version":  "0.0.7",
                         "type":  "comic",
                         "category":  "doujin",
                         "file":  "catalog-toranoana.js",
@@ -917,7 +917,7 @@
                     {
                         "key":  "catalog-fc2",
                         "name":  "FC2",
-                        "version":  "0.0.12",
+                        "version":  "0.0.13",
                         "type":  "video",
                         "category":  "jav",
                         "file":  "catalog-fc2.js",
@@ -928,7 +928,7 @@
                     {
                         "key":  "catalog-studios",
                         "name":  "无码厂商",
-                        "version":  "0.0.12",
+                        "version":  "0.0.13",
                         "type":  "video",
                         "category":  "jav",
                         "file":  "catalog-studios.js",

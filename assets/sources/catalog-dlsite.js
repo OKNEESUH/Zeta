@@ -1,5 +1,5 @@
 Park.register({
-  key: 'catalog-dlsite', name: 'DLsite', version: '0.0.8', minAppVersion: '0.11.0',
+  key: 'catalog-dlsite', name: 'DLsite', version: '0.0.9', minAppVersion: '0.11.0',
   type: 'comic', category: 'doujin', metadataOnly: true,
   description: '排行榜与作品资料', homepage: 'https://www.dlsite.com/',
   domains: ['dlsite.com', 'dlsite.jp'], network: { vpnHint: true },
@@ -120,21 +120,34 @@ Park.register({
       try { const u = new URL(value, url); return u.protocol === 'https:' && !u.username && !u.password && !u.port ? u.href : ''; }
       catch (_) { return ''; }
     };
-    const fields = {};
+    const fields = {}, listFields = {};
     for (const row of doc.querySelectorAll("#work_outline tr, #work_maker tr")) {
       const label = Park.html.text(row.querySelector('th')).replace(/[:：\s]/g, '');
       const value = Park.html.text(row.querySelector('td'));
       if (label && value) fields[label] = value;
     }
+    // The current product page renders a description list instead of the old tables.
+    for (const key of doc.querySelectorAll(".c-productInfo__key")) {
+      const label = Park.html.text(key).replace(/[:：\s]/g, '');
+      const value = Park.html.text(key.nextElementSibling);
+      if (label && value && !fields[label]) fields[label] = value;
+      const names = [...(key.nextElementSibling?.querySelectorAll('a') || [])].map(Park.html.text).filter(Boolean);
+      if (label && names.length) listFields[label] = names;
+    }
     const field = pattern => Object.entries(fields).find(([key]) => pattern.test(key))?.[1] || '';
+    const list = value => [...new Set(String(value || '').split(/\s+/).map(x => x.trim()).filter(Boolean))];
+    const names = pattern => [...new Set(Object.keys(fields)
+      .filter(key => pattern.test(key))
+      .flatMap(key => listFields[key]?.length ? listFields[key] : list(fields[key])))];
+    const authors = names(/^(?:作者|作家|著者|イラスト|原作|シナリオ|漫画|作画)$/);
     return { id, code: id, title, url, cover: image(meta('og:image')),
       description: text(".work_parts_container") || meta('og:description'),
       studio: field(/サークル名|著者/), releaseDate: field(/販売日/),
-      authors: field(/作者|作家|著者/) ? [field(/作者|作家|著者/)] : [],
+      authors,
       duration: field(/収録時間|再生時間|長度|时长/),
       series: field(/シリーズ|系列/),
-      actors: [...new Set([...doc.querySelectorAll(".detail_data a[href*=\"actor\"], main a[href*=\"/actor/\"]")].map(Park.html.text).filter(Boolean))],
-      tags: [...new Set([...doc.querySelectorAll("#work_outline a[href*=\"/genre/\"]")].map(Park.html.text).filter(Boolean))],
+      actors: [...new Set([...doc.querySelectorAll(".detail_data a[href*=\"actor\"], main a[href*=\"/actor/\"]")].map(Park.html.text).filter(Boolean).concat(names(/声優|出演/)))],
+      tags: [...new Set([...doc.querySelectorAll("#work_outline a[href*=\"/genre/\"]")].map(Park.html.text).filter(Boolean).concat(names(/ジャンル/)))],
       images: [...doc.querySelectorAll('[data-src]')].filter(row => /_smp\d+\./.test(row.getAttribute('data-src') || '')).map(row => ({
         url: image(row.getAttribute('data-src')), thumbnail: image(row.getAttribute('data-thumb')),
       })).filter(row => row.url).slice(0, 100) };

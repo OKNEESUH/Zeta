@@ -8,7 +8,7 @@ Park.register({
     ru: {"上月": "Прошлый месяц", "官方卖家榜": "Официальный рейтинг продавцов"},
     ar: {"上月": "الشهر الماضي", "官方卖家榜": "ترتيب البائعين الرسمي"},
   },
-  key: 'catalog-fc2', name: 'FC2', version: '0.0.12', minAppVersion: '0.11.0',
+  key: 'catalog-fc2', name: 'FC2', version: '0.0.13', minAppVersion: '0.11.0',
   type: 'video', category: 'jav', metadataOnly: true,
   description: '排行榜与作品资料', homepage: 'https://adult.contents.fc2.com/',
   domains: ['fc2.com'],
@@ -156,9 +156,12 @@ Park.register({
       if (label && value) fields[label] = value;
     }
     const field = pattern => Object.entries(fields).find(([key]) => pattern.test(key))?.[1] || '';
+    // FC2 shows the seller in a dedicated header card instead of the old table.
+    const seller = doc.querySelector('.items_article_seller_container a[data-article-seller-name], .items_article_seller_container a.items_article_seller');
+    const sellerName = Park.html.text(seller).replace(/^\s*by\s+/i, '').trim();
     return { id, code: id, title, url, cover: image(meta('og:image')),
       description: meta('og:description'),
-      studio: field(/販売者/), releaseDate: field(/販売日/) || text(".items_article_Releasedate"),
+      studio: field(/販売者/) || sellerName, releaseDate: field(/販売日/) || text(".items_article_Releasedate"),
       duration: field(/収録時間|再生時間|長度|时长/),
       series: field(/シリーズ|系列/),
       actors: [...new Set([...doc.querySelectorAll(".detail_data a[href*=\"actor\"], main a[href*=\"/actor/\"]")].map(Park.html.text).filter(Boolean))],

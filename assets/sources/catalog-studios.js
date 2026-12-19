@@ -8,7 +8,7 @@ Park.register({
     ru: {"官方女优榜": "Официальный рейтинг актрис"},
     ar: {"官方女优榜": "ترتيب الممثلات الرسمي"},
   },
-  key: 'catalog-studios', name: '无码厂商', version: '0.0.12', minAppVersion: '0.13.6',
+  key: 'catalog-studios', name: '无码厂商', version: '0.0.13', minAppVersion: '0.13.6',
   type: 'video', category: 'jav', metadataOnly: true,
   description: '排行榜与作品资料', homepage: 'https://www.1pondo.tv/',
   domains: ['1pondo.tv', '10musume.com', 'pacopacomama.com', 'caribbeancom.com'],
@@ -90,7 +90,7 @@ Park.register({
     const id=String(row.MovieID || '');
     if (!/^\d{6}_\d{2,3}$/.test(id) || !row.Title) throw Park.error('PARSE','作品资料无效');
     return {id:site+':'+id,code:id,workCode:id,title:row.Title,cover:row.ThumbHigh || row.MovieThumb || '',
-      url:this.origin(site)+'/movies/'+id+'/',authors:row.ActressesJa || [],tags:row.UCNAME || [],uploaded:row.Release || ''};
+      url:this.origin(site)+'/movies/'+id+'/',authors:[...new Set((Array.isArray(row.ActressesJa)?row.ActressesJa:[]).map(name=>typeof name==='string'?name.trim():'').filter(Boolean))],tags:row.UCNAME || [],uploaded:row.Release || ''};
   },
   async catalogChunk(site,sort,offset) {
     // 目录分片为原站公开数据；内存缓存避免翻页重复下载，不持久化到账号配置。
@@ -263,7 +263,7 @@ Park.register({
       cover: work.ThumbHigh || work.MovieThumb || '', description: work.Desc || '',
       releaseDate: work.Release || '', duration: work.Duration == null ? '' : String(work.Duration),
       series: work.Series || '', rating: work.AvgRating == null ? '' : String(work.AvgRating),
-      actors: (work.ActressesJa || []).filter(name => typeof name === 'string'),
+      actors: [...new Set((Array.isArray(work.ActressesJa) ? work.ActressesJa : []).map(name => typeof name === 'string' ? name.trim() : '').filter(Boolean))],
       tags: Object.values(work.UcNameList || {}).map(row => typeof row === 'string' ? row : row?.NameJa || row?.NameEn).filter(Boolean) };
   },
   async ranking(studio, req) {
