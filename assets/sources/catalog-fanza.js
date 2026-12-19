@@ -8,7 +8,7 @@ Park.register({
     ru: {"已购买": "Куплено", "分类累计排序（非周期榜）": "Накопительный рейтинг по жанру (без периода)", "月度女优榜": "Ежемесячный рейтинг актрис", "累计人气": "Популярность за всё время", "累计销量": "Продажи за всё время", "评价排序": "По оценкам"},
     ar: {"已购买": "تم الشراء", "分类累计排序（非周期榜）": "ترتيب تراكمي حسب النوع (غير دوري)", "月度女优榜": "ترتيب الممثلات الشهري", "累计人气": "الشعبية الإجمالية", "累计销量": "المبيعات الإجمالية", "评价排序": "حسب التقييم"},
   },
-  key: 'catalog-fanza', name: 'FANZA', version: '0.0.13', minAppVersion: '0.11.0',
+  key: 'catalog-fanza', name: 'FANZA', version: '0.0.14', minAppVersion: '0.11.0',
   type: 'video', category: 'jav', metadataOnly: true,
   description: '排行榜与作品资料', homepage: 'https://video.dmm.co.jp/',
   domains: ['dmm.co.jp'], network: { vpnHint: true },
@@ -144,6 +144,7 @@ Park.register({
     if (!/^[a-z0-9_]{2,60}$/i.test(id)) throw Park.error('NOT_FOUND', '作品编号无效');
     const data = await this.query(`query WorkInformation($id: ID!) {
       ppvContent(id: $id) { id title makerContentId deliveryStartDate description duration packageImage { largeUrl mediumUrl }
+        maker { id name } label { id name } series { id name } authors { id name } directors { id name }
         actresses { name } genres { name } sampleImages { imageUrl largeImageUrl } }
     }`, { id });
     const work = data.ppvContent;
@@ -155,6 +156,9 @@ Park.register({
       releaseDate: work.deliveryStartDate || "",
       duration: work.duration == null ? '' : String(work.duration),
       actors: (work.actresses || []).map(row => row.name).filter(Boolean),
+      authors: (work.authors || []).map(row => row.name).filter(Boolean),
+      studio: String(work.maker?.name || '').trim(), publisher: String(work.label?.name || '').trim(),
+      director: (work.directors || []).map(row => row.name).filter(Boolean).join('、'), series: String(work.series?.name || '').trim(),
       tags: (work.genres || []).map(row => row.name).filter(Boolean),
       images: (work.sampleImages || []).filter(row => row.largeImageUrl || row.imageUrl)
         .map(row => ({url: row.largeImageUrl || row.imageUrl, thumbnail: row.imageUrl || row.largeImageUrl})).slice(0, 100) };
