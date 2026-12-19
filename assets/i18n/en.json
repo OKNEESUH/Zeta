@@ -2162,5 +2162,7 @@
   "资源获取方式": "Resource fetch method",
   "Zeta 内置抓取（优先）": "Prefer Zeta built-in fetching",
   "浏览器爬虫（优先）": "Prefer browser crawler",
-  "列表、详情等只读页面会先使用所选方式；失败时自动尝试另一种。接口、登录验证和视频流仍按源站要求处理。": "Read-only pages such as lists and details try the selected method first, then automatically try the other if it fails. APIs, sign-in checks and video streams still follow the source site's requirements."
+  "自动（失败时启用浏览器）": "Auto (use browser on failure)",
+  "列表、详情等只读页面会先使用所选方式；失败时自动尝试另一种。接口、登录验证和视频流仍按源站要求处理。": "Read-only pages such as lists and details try the selected method first, then automatically try the other if it fails. APIs, sign-in checks and video streams still follow the source site's requirements.",
+  "自动模式先用 Zeta 内置抓取，连接失败、超时、被拦截或没有取到内容时自动启动浏览器重试。接口、登录验证和视频流仍按源站要求处理。": "Auto mode tries Zeta's built-in fetch first. If the connection fails, times out, is blocked, or returns no content, it automatically launches the browser and retries. APIs, sign-in checks and video streams still follow the source site's requirements."
 }

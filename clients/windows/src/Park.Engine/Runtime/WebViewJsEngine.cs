@@ -715,13 +715,17 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
             targetUri is not null && PublicAddressValidator.HostInDomains(targetUri.IdnHost, domains) &&
             !new[] { "body", "json", "form", "multipart", "bodyBase64", "connectAddress" }
                 .Any(k => payload.TryGetProperty(k, out var value) && value.ValueKind != JsonValueKind.Null);
-        var browserPreferred = AppSettings.Instance.ResourceFetchMode == "browser";
+        var fetchPreference = AppSettings.Instance.ResourceFetchMode;
+        var browserPreferred = fetchPreference == "browser";
         var canApplyPreference = !_sandboxed && scope?.Replaying != true && plainSameSourceRead;
+        // 自动模式：同源只读请求先走内置抓取；若原生失败或没有取到可用页面，再启动浏览器重试。
+        var autoFetchFallback = fetchPreference == "auto" && canApplyPreference;
         // 浏览器优先：原本自动选择的源先试浏览器；原生接口/媒体仍由各自规则处理。
-        var browserFirstForAuto = browserPreferred && canApplyPreference && mode == "auto";
+        var browserFirstForAutoDeclaredMode = browserPreferred && canApplyPreference && mode == "auto";
         // 内置直连优先：原本必须走浏览器的源先试原生爬虫；403、限流挑战或连接异常时再开浏览器。
         var nativeFirstForBrowserSource = !browserPreferred && canApplyPreference && declaredMode == "browser" && mode == "browser";
-        var browserFirst = !_sandboxed && ((mode == "browser" && !nativeFirstForBrowserSource) || browserFirstForAuto);
+        var browserFirst = !_sandboxed && ((mode == "browser" && !nativeFirstForBrowserSource) || browserFirstForAutoDeclaredMode);
+        var autoFallbackAfterNativeFailure = autoFetchFallback && !browserFirst;
         if (browserFirst)
         {
             ParkHttpResponse? browserResponse = null;
@@ -765,7 +769,7 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
             resp = await _http.SendSourceRequestAsync(_sourceKey, domains, mode, payload, cancellation,
                 replay: scope?.Replaying == true);
         }
-        catch (Exception ex) when (nativeFirstForBrowserSource)
+        catch (Exception ex) when (nativeFirstForBrowserSource || autoFallbackAfterNativeFailure)
         {
             cancellation.ThrowIfCancellationRequested();
             ParkHttpResponse? browserResponse = null;
@@ -803,9 +807,12 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
             Console.WriteLine($"[http] {requestMethod} status={resp.Status} mode={mode} cf={LooksLikeCloudflareChallenge(resp.Body)} len={resp.Body.Length}");
         // mode=browser 已在上面尝试过浏览器；走到这里说明它失败并已降级为原生爬虫，
         // 不能再因爬虫返回 403/Cloudflare 又回头调用同一个浏览器，把爬虫的原始结果覆盖成浏览器异常。
+        var autoResponseUnusable = autoFallbackAfterNativeFailure &&
+            (resp.Status is < 200 or >= 300 ||
+             (requestMethod != "HEAD" && string.IsNullOrWhiteSpace(resp.Body)));
         if (!_sandboxed && !browserFirst && scope?.Replaying != true &&
-            (mode is not ("native" or "browser") || nativeFirstForBrowserSource) &&
-            (resp.Status >= 400 || LooksLikeCloudflareChallenge(resp.Body)))
+            (mode is not ("native" or "browser") || nativeFirstForBrowserSource || autoFallbackAfterNativeFailure) &&
+            (resp.Status >= 400 || LooksLikeCloudflareChallenge(resp.Body) || autoResponseUnusable))
         {
             ParkHttpResponse? browserResponse = null;
             try

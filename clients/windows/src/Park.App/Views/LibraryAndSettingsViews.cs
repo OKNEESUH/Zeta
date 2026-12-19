@@ -1068,9 +1068,9 @@ public static class LibraryAndSettingsViews
         foreach (var label in new[] { "关闭", "普通省流", "超级省流" }) saving.Items.Add(L.Tr(label));
         saving.SelectedIndex = Math.Max(0, Array.IndexOf(levels, AppSettings.Instance.DataSavingLevel));
         saving.SelectionChanged += (_, _) => { if (saving.SelectedIndex >= 0) AppSettings.Instance.DataSavingLevel = levels[saving.SelectedIndex]; };
-        var fetchModes = new[] { "native", "browser" };
-        var fetchCombo = new ComboBox { MinWidth = 180 };
-        foreach (var label in new[] { "Zeta 内置抓取（优先）", "浏览器爬虫（优先）" }) fetchCombo.Items.Add(L.Tr(label));
+        var fetchModes = new[] { "auto", "native", "browser" };
+        var fetchCombo = new ComboBox { MinWidth = 220 };
+        foreach (var label in new[] { "自动（失败时启用浏览器）", "Zeta 内置抓取（优先）", "浏览器爬虫（优先）" }) fetchCombo.Items.Add(L.Tr(label));
         fetchCombo.SelectedIndex = Math.Max(0, Array.IndexOf(fetchModes, AppSettings.Instance.ResourceFetchMode));
         fetchCombo.SelectionChanged += (_, _) => { if (fetchCombo.SelectedIndex >= 0) AppSettings.Instance.ResourceFetchMode = fetchModes[fetchCombo.SelectedIndex]; };
         var subscriptionChecks = new ToggleSwitch { IsOn = AppSettings.Instance.SubscriptionUpdateHours > 0,
@@ -1084,7 +1084,7 @@ public static class LibraryAndSettingsViews
             MakeSettingRow(L.Tr("资源获取方式"), fetchCombo),
             new TextBlock
             {
-                Text = L.Tr("列表、详情等只读页面会先使用所选方式；失败时自动尝试另一种。接口、登录验证和视频流仍按源站要求处理。"),
+                Text = L.Tr("自动模式先用 Zeta 内置抓取，连接失败、超时、被拦截或没有取到内容时自动启动浏览器重试。接口、登录验证和视频流仍按源站要求处理。"),
                 TextWrapping = TextWrapping.Wrap,
             },
             subscriptionChecks,

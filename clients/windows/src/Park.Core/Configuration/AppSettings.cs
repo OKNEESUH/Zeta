@@ -388,13 +388,19 @@ public sealed class AppSettings
     }
 
     /// <summary>
-    /// 资源获取的优先方式：native = Zeta 内置直连优先，browser = 浏览器爬虫优先。
-    /// 两者始终保留安全回退；仅改变列表、详情等只读同站页面先尝试哪一种通道。
+    /// 资源获取方式：auto = 先走 Zeta 内置，失败或没有取到内容时自动启动浏览器；
+    /// native = Zeta 内置直连优先；browser = 浏览器爬虫优先。
+    /// 仅影响列表、详情等只读同站页面；接口写请求和媒体流仍按源站要求处理。
     /// </summary>
     public string ResourceFetchMode
     {
-        get => GetString("resourceFetchMode", "native") == "browser" ? "browser" : "native";
-        set => Set("resourceFetchMode", value == "browser" ? "browser" : "native");
+        get => GetString("resourceFetchMode", "auto") switch
+        {
+            "native" => "native",
+            "browser" => "browser",
+            _ => "auto",
+        };
+        set => Set("resourceFetchMode", value is "native" or "browser" ? value : "auto");
     }
 
     public double PlayerVolume
