@@ -9,7 +9,7 @@ Park.register({
     ru: {"成人视频目录、搜索与多清晰度 MP4": "Каталог видео для взрослых, поиск и MP4 разных качеств"},
     ar: {"成人视频目录、搜索与多清晰度 MP4": "دليل فيديو للبالغين مع البحث وملفات MP4 متعددة الجودة"},
   },
-  key: 'eporner', name: 'Eporner', version: '0.0.12', minAppVersion: '0.13.6', type: 'video', category: 'adult', language: 'en',
+  key: 'eporner', name: 'Eporner', version: '0.0.13', minAppVersion: '0.13.6', type: 'video', category: 'adult', language: 'en',
   color: '#e84b39', homepage: 'https://www.eporner.com/', description: '成人视频目录、搜索与多清晰度 MP4',
   domains: ['eporner.com'], network: {mode: 'native', vpnHint: true},
   media: {mode: 'native', scope: 'session', origin: 'https://www.eporner.com'},
@@ -111,7 +111,16 @@ Park.register({
     const id = this.validId(value), data = await this.api('/id/', {id});
     const v = data?.video || data; const item = this.item(v);
     if (!item) throw Park.error('NOT_FOUND', '视频不存在');
-    return {...item, description: String(v.description || ''), tags: String(v.keywords || '').split(',').map(x => x.trim()).filter(Boolean).map(name => ({name, keyword: name})), chapters: null};
+    // 目录 API 不含署名；详情页明确区分频道/上传账号与出演者。只读取页面标注的名称，失败时保留 API 详情。
+    let uploader = '', performers = [];
+    try {
+      const doc = await this.html('/video-' + id + '/');
+      const credit = doc.querySelector('li.vit-channel a, li.vit-uploader a');
+      uploader = Park.html.text(credit);
+      performers = [...new Set([...doc.querySelectorAll('li.vit-pornstar a')].map(a => Park.html.text(a)).filter(Boolean))];
+    } catch (_) {}
+    return {...item, description: String(v.description || ''), authors: performers,
+      ...(uploader ? {uploader} : {}), tags: String(v.keywords || '').split(',').map(x => x.trim()).filter(Boolean).map(name => ({name, keyword: name})), chapters: null};
   },
   async videos(value) {
     const id = this.validId(value), data = await this.api('/id/', {id}), v = data?.video || data;
