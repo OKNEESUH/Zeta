@@ -3,25 +3,33 @@
 - 这是 Zeta 0.0.6 的新补丁版。
 
 ### 改进
-
-- 资源获取恢复为 0.0.6 之前的方式：需要浏览器的站点直接使用浏览器，其余站点优先使用 Zeta 内置抓取，遇到拦截、请求失败或空页面时再回退到浏览器。设置页不再提供单独的“资源获取方式”选项。
-- 现在可以随时切换“浏览器启动方式”。选择“正常启动”或“无痕启动”后会自动保存设置并重启 Zeta，让新的启动方式立即生效。
+- 优化 Windows 资源请求的超时和备用通道切换，翻页时显示加载反馈。
+- 支持从浏览分区进入人工验证，完成后可重新读取原内容。
 
 ### 修复
+- 修复分组列表被误判为空、筛选后空页中断翻页以及备用抓取返回错误分区的问题。
+- 修复验证后页面未恢复及部分站点 Cookie 域匹配失败的问题。
 
-- 完善正常启动模式下的退出清理：关闭 Zeta 时清理浏览器缓存、浏览历史、会话记录、网站图标等残留，同时保留登录 Cookie 和站点登录状态。
-- 修复浏览器通道启动失败后，本次运行期间不再重试浏览器的问题；切换启动方式时如果自动重启失败，会恢复原来的启动方式并在设置页提示。
+### 插件更新
+- SOOP 录播 0.0.10：跳过有限数量的筛选空页并保留原站分页位置。
+
+### 注意事项
+- 此补丁保持版本号 0.0.6，请手动下载并安装最新补丁包。Windows 安装包和便携包均未签名，使用前请核对来源及 SHA-256。
 
 ## English
 
 - This is a new patch build of Zeta 0.0.6.
 
 ### Improvements
-
-- Resource fetching now follows the behavior from before 0.0.6: sites that require a browser use it directly, while other sites try Zeta's built-in fetcher first and fall back to the browser when blocked, when a request fails, or when an empty page is returned. The separate Resource fetching option has been removed from Settings.
-- Browser launch mode can now be switched at any time. Choosing Normal launch or Incognito launch saves the setting and automatically restarts Zeta so the new mode takes effect immediately.
+- Improved Windows request timeouts and fallback switching, with loading feedback while fetching more results.
+- Added access to interactive verification from browse feeds and rereading of the original content after verification.
 
 ### Fixes
+- Fixed grouped lists being treated as empty, filtered pages interrupting pagination, and fallback results from the wrong feed.
+- Fixed the page failing to return after verification and cookie domain matching for some sites.
 
-- Improved cleanup when exiting Normal launch mode: browser cache, browsing history, session data, site icons, and other leftovers are now removed when Zeta closes, while sign-in cookies and site login state are preserved.
-- Fixed the browser channel not being retried for the rest of the session after it failed to start. If an automatic restart fails while switching launch modes, the previous launch mode is restored and a message is shown in Settings.
+### Plugin updates
+- SOOP Recordings 0.0.10: skips a bounded number of filtered empty pages while preserving the upstream pagination position.
+
+### Notes
+- The version remains 0.0.6. Download and install the new patch package manually. Windows packages are unsigned. Verify the source and SHA-256 before use.
