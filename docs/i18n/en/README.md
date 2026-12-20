@@ -31,18 +31,18 @@ The 0.0.6 patch build is available for Windows x64 and ARM64. The table shows x6
 
 | Asset | Description |
 | --- | --- |
-| `Zeta-0.0.6-9-windows-x64-setup-unsigned.exe` | Installer: follow the setup wizard; you can also install the bundled Brave browser at the same time |
-| `Zeta-0.0.6-9-windows-x64-setup-unsigned.exe.sha256` | SHA-256 checksum file for the installer |
-| `Zeta-0.0.6-9-windows-x64-portable-unsigned.zip` | Portable: extract to any folder and run `Zeta.exe` |
-| `Zeta-0.0.6-9-windows-x64-portable-unsigned.zip.sha256` | SHA-256 checksum file for the portable build |
+| `Zeta-0.0.6-10-windows-x64-setup-unsigned.exe` | Installer: follow the setup wizard; you can also install the bundled Brave browser at the same time |
+| `Zeta-0.0.6-10-windows-x64-setup-unsigned.exe.sha256` | SHA-256 checksum file for the installer |
+| `Zeta-0.0.6-10-windows-x64-portable-unsigned.zip` | Portable: extract to any folder and run `Zeta.exe` |
+| `Zeta-0.0.6-10-windows-x64-portable-unsigned.zip.sha256` | SHA-256 checksum file for the portable build |
 
 The installer keeps personal data in `%LOCALAPPDATA%\Zeta` by default. The portable build stores it in the `data` folder inside its extraction directory — keep that folder when moving or backing up the app.
 
 After downloading, check the file against its `.sha256` checksum. For example, for the portable build:
 
 ```powershell
-Get-FileHash .\Zeta-0.0.6-9-windows-x64-portable-unsigned.zip -Algorithm SHA256
-Get-Content .\Zeta-0.0.6-9-windows-x64-portable-unsigned.zip.sha256
+Get-FileHash .\Zeta-0.0.6-10-windows-x64-portable-unsigned.zip -Algorithm SHA256
+Get-Content .\Zeta-0.0.6-10-windows-x64-portable-unsigned.zip.sha256
 ```
 
 If both hashes match (case-insensitive), the file is intact. These assets are not code-signed, so Windows SmartScreen may warn about an unknown publisher on first launch; if you are unsure about a file's source or integrity, do not run it. [Platform notes](PLATFORMS.md) · [Code signing policy](../../../CODE_SIGNING.md)

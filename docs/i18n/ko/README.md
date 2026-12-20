@@ -31,18 +31,18 @@ Zeta는 여러 사이트에 흩어진 콘텐츠를 하나의 Windows 클라이�
 
 | 에셋 | 설명 |
 | --- | --- |
-| `Zeta-0.0.6-9-windows-x64-setup-unsigned.exe` | 설치 프로그램: 안내에 따라 설치하며, 함께 제공되는 Brave 브라우저도 함께 설치할 수 있습니다 |
-| `Zeta-0.0.6-9-windows-x64-setup-unsigned.exe.sha256` | 설치 프로그램의 SHA-256 체크섬 파일 |
-| `Zeta-0.0.6-9-windows-x64-portable-unsigned.zip` | 포터블 버전: 원하는 폴더에 압축을 풀고 `Zeta.exe`를 실행하세요 |
-| `Zeta-0.0.6-9-windows-x64-portable-unsigned.zip.sha256` | 포터블 버전의 SHA-256 체크섬 파일 |
+| `Zeta-0.0.6-10-windows-x64-setup-unsigned.exe` | 설치 프로그램: 안내에 따라 설치하며, 함께 제공되는 Brave 브라우저도 함께 설치할 수 있습니다 |
+| `Zeta-0.0.6-10-windows-x64-setup-unsigned.exe.sha256` | 설치 프로그램의 SHA-256 체크섬 파일 |
+| `Zeta-0.0.6-10-windows-x64-portable-unsigned.zip` | 포터블 버전: 원하는 폴더에 압축을 풀고 `Zeta.exe`를 실행하세요 |
+| `Zeta-0.0.6-10-windows-x64-portable-unsigned.zip.sha256` | 포터블 버전의 SHA-256 체크섬 파일 |
 
 설치 버전은 기본적으로 개인 데이터를 `%LOCALAPPDATA%\Zeta`에 저장합니다. 포터블 버전의 데이터는 압축을 푼 폴더 아래의 `data` 폴더에 있으므로 이동하거나 백업할 때 함께 보관하세요.
 
 다운로드한 뒤에는 해당 `.sha256` 파일로 무결성을 확인하세요. 포터블 버전을 예로 들면:
 
 ```powershell
-Get-FileHash .\Zeta-0.0.6-9-windows-x64-portable-unsigned.zip -Algorithm SHA256
-Get-Content .\Zeta-0.0.6-9-windows-x64-portable-unsigned.zip.sha256
+Get-FileHash .\Zeta-0.0.6-10-windows-x64-portable-unsigned.zip -Algorithm SHA256
+Get-Content .\Zeta-0.0.6-10-windows-x64-portable-unsigned.zip.sha256
 ```
 
 두 해시 값이 일치하면(대소문자 구분 없음) 검증을 통과한 것입니다. 현재 에셋은 코드 서명이 되어 있지 않아 첫 실행 시 Windows SmartScreen이 알 수 없는 게시자 경고를 표시할 수 있습니다. 파일의 출처나 무결성이 의심스럽다면 실행하지 마세요. [플랫폼 안내](PLATFORMS.md) · [코드 서명 정책](../../../CODE_SIGNING.md)

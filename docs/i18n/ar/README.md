@@ -31,18 +31,18 @@
 
 | الملف | الوصف |
 | --- | --- |
-| `Zeta-0.0.6-9-windows-x64-setup-unsigned.exe` | المثبِّت: اتبع معالج التثبيت، ويمكنك أيضًا تثبيت متصفح Brave المرفق مع الحزمة |
-| `Zeta-0.0.6-9-windows-x64-setup-unsigned.exe.sha256` | ملف تجزئة SHA-256 الخاص بالمثبِّت |
-| `Zeta-0.0.6-9-windows-x64-portable-unsigned.zip` | النسخة المحمولة: فُكّ الضغط في أي مجلد ثم شغّل `Zeta.exe` |
-| `Zeta-0.0.6-9-windows-x64-portable-unsigned.zip.sha256` | ملف تجزئة SHA-256 الخاص بالنسخة المحمولة |
+| `Zeta-0.0.6-10-windows-x64-setup-unsigned.exe` | المثبِّت: اتبع معالج التثبيت، ويمكنك أيضًا تثبيت متصفح Brave المرفق مع الحزمة |
+| `Zeta-0.0.6-10-windows-x64-setup-unsigned.exe.sha256` | ملف تجزئة SHA-256 الخاص بالمثبِّت |
+| `Zeta-0.0.6-10-windows-x64-portable-unsigned.zip` | النسخة المحمولة: فُكّ الضغط في أي مجلد ثم شغّل `Zeta.exe` |
+| `Zeta-0.0.6-10-windows-x64-portable-unsigned.zip.sha256` | ملف تجزئة SHA-256 الخاص بالنسخة المحمولة |
 
 يحفظ إصدار المثبِّت البيانات الشخصية افتراضيًا في `%LOCALAPPDATA%\Zeta`. أما النسخة المحمولة فتحفظها في مجلد `data` داخل مجلد فكّ الضغط، لذا احتفظ بهذا المجلد عند نقل التطبيق أو النسخ الاحتياطي.
 
 بعد التنزيل، تحقّق من سلامة الملف باستخدام ملف `.sha256` المقابل. مثال على النسخة المحمولة:
 
 ```powershell
-Get-FileHash .\Zeta-0.0.6-9-windows-x64-portable-unsigned.zip -Algorithm SHA256
-Get-Content .\Zeta-0.0.6-9-windows-x64-portable-unsigned.zip.sha256
+Get-FileHash .\Zeta-0.0.6-10-windows-x64-portable-unsigned.zip -Algorithm SHA256
+Get-Content .\Zeta-0.0.6-10-windows-x64-portable-unsigned.zip.sha256
 ```
 
 إذا تطابقت قيمتا التجزئة (مع تجاهل حالة الأحرف) فقد نجح التحقق. هذه الملفات غير موقّعة برمجيًا، لذلك قد يعرض Windows SmartScreen تحذيرًا بناشر غير معروف عند أول تشغيل. إذا كان مصدر الملف أو سلامته موضع شك فلا تشغّله. [المنصات وطريقة التثبيت](PLATFORMS.md) · [سياسة توقيع الشيفرة](../../../CODE_SIGNING.md)
