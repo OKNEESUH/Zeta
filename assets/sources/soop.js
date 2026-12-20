@@ -127,7 +127,7 @@ Park.register({
       "直播间需要 SOOP 登录、成人认证或订阅；请使用上方登录按钮": "يتطلب هذا البث تسجيل الدخول إلى SOOP أو التحقق من العمر أو الاشتراك. استخدم زر تسجيل الدخول في الأعلى"
     }
   },
-  key: 'soop', name: 'SOOP', version: '0.0.12', minAppVersion: '0.9.2', type: 'video', category: 'live', language: 'ko',
+  key: 'soop', name: 'SOOP', version: '0.0.13', minAppVersion: '0.9.2', type: 'video', category: 'live', language: 'ko',
   color: '#0569FF', description: 'SOOP 直播分类与账号关注频道',
   homepage: 'https://www.sooplive.co.kr/', domains: ['sooplive.co.kr', 'sooplive.com'],
   network: {mode: 'auto', origin: 'https://play.sooplive.co.kr', vpnHint: true},
@@ -221,7 +221,7 @@ Park.register({
     return id;
   },
   async json(url, options = {}, post = false) {
-    const request = {...options, readOnly: true, headers: {Referer: this.PLAY, ...options.headers}, timeout: 15000};
+    const request = {...options, readOnly: true, headers: {Accept: 'application/json', Referer: this.PLAY, ...options.headers}, timeout: 15000};
     const r = post ? await this.http.post(url, request) : await this.http.get(url, request);
     if (!r.ok) throw Park.error('HTTP', '直播请求失败', {status: r.status});
     try { return r.json(); } catch (_) { throw Park.error('PARSE', '直播数据无效'); }
@@ -294,8 +294,9 @@ Park.register({
     const data = await this.json('https://myapi.sooplive.com/api/favorite', {headers: {Referer: this.HOME_URL}});
     if (Number(data?.code) === -10000) throw Park.error('LOGIN_REQUIRED', 'SOOP 登录信息无效或已过期，请重新登录');
     if (!Array.isArray(data?.data)) throw Park.error('PARSE', '直播数据无效');
-    const start = (page - 1) * pageSize, favorites = data.data.slice(start, start + pageSize);
-    const items = favorites.filter(favorite => favorite?.is_live === true).map(favorite => {
+    // 先筛出正在直播的关注账号再分页。关注列表中离线账号很多时，
+    // 若先取前 20 个再过滤，首屏会误显示为空，即使后面有正在直播的房间。
+    const items = data.data.filter(favorite => favorite?.is_live === true).map(favorite => {
       const channel = Array.isArray(favorite.broad_info) ? favorite.broad_info[0] : null;
       if (!channel || typeof channel !== 'object') return null;
       return this.item({
@@ -310,7 +311,8 @@ Park.register({
         is_password: channel.is_password ?? channel.BPWD,
       }, false);
     }).filter(Boolean);
-    return {items, page, hasNext: start + favorites.length < data.data.length};
+    const start = (page - 1) * pageSize;
+    return {items: items.slice(start, start + pageSize), page, hasNext: start + pageSize < items.length};
   },
   checkChannel(channel) {
     if (!channel || typeof channel !== 'object') throw Park.error('PARSE', '直播数据无效');
