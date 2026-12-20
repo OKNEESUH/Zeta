@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: windows-release-${{ github.ref }}
+  group: zeta-release-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   checks:
