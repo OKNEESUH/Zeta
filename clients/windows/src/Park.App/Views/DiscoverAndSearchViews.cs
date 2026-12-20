@@ -630,7 +630,7 @@ public static class DiscoverAndSearchViews
                 }
                 var page = link is not null ? await AppHost.Instance.Sources.SearchLinkAsync(sourceKey, link, requestedPage, currentCursor, request.Token, Review) : searching
                     ? await AppHost.Instance.Sources.SearchSourceAsync(sourceKey, currentKeyword, requestedPage, currentCursor, preset["filters"] as JsonObject, request.Token, Review, category)
-                    : await AppHost.Instance.Sources.FetchFeedAsync(sourceKey, currentFeed, requestedPage, currentCursor, preset["filters"] as JsonObject, request.Token);
+                    : await AppHost.Instance.Sources.FetchFeedAsync(sourceKey, currentFeed, requestedPage, currentCursor, preset["filters"] as JsonObject, request.Token, Review);
                 if (generation != requestGeneration || request.IsCancellationRequested) return;
 
                 ShowPage(page, requestedPage, append);

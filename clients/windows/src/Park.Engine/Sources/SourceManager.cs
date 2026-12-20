@@ -296,7 +296,7 @@ public sealed partial class SourceManager
         int page = 1,
         string? cursor = null,
         JsonObject? options = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default, ReviewSitePage? review = null)
     {
         var rec = RequireSource(sourceKey);
         var effectiveFeed = feedKey
@@ -321,7 +321,7 @@ public sealed partial class SourceManager
         _js.ClearSourceRequests(rec.Key);
         try
         {
-            res = await InvokeRawAsync(rec, "feed", [effectiveFeed, req], ct);
+            res = await InvokeRawAsync(rec, "feed", [effectiveFeed, req], ct, review: review);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex) { failure = ex; }
