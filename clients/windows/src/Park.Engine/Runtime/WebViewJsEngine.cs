@@ -297,6 +297,9 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
         public CancellationToken Token { get; } = token;
         public Uri? ReadAddress { get; set; }
         public string? ReadMethod { get; set; }
+        public Uri? FirstAddress { get; set; }
+        public string? FirstMethod { get; set; }
+        public bool OnlySameRead { get; set; } = true;
         public int Requests { get; set; }
         public bool Replaying { get; set; }
     }
@@ -498,7 +501,8 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
                 Uri.TryCreate(error.Url, UriKind.Absolute, out var page) && page.Scheme == "https" &&
                 page.IsDefaultPort && page.UserInfo.Length == 0 && PublicAddressValidator.HostInDomains(page.IdnHost, Manifest.Domains))
             {
-                var canRead = scope.Requests == 1 && scope.ReadAddress is { } original &&
+                var canRead = scope.OnlySameRead && scope.ReadAddress is { } original &&
+                    original == scope.FirstAddress && scope.ReadMethod == scope.FirstMethod &&
                     original.GetLeftPart(UriPartial.Authority) == page.GetLeftPart(UriPartial.Authority);
                 var accepted = await review(page, canRead, operation.Token);
                 operation.Token.ThrowIfCancellationRequested();
@@ -714,6 +718,15 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
             var readOnly = method is "GET" or "HEAD" && !new[] { "body", "json", "form", "multipart", "bodyBase64", "connectAddress" }
                 .Any(k => payload.TryGetProperty(k, out var value) && value.ValueKind != JsonValueKind.Null);
             Uri.TryCreate(payload.GetProperty("url").GetString(), UriKind.Absolute, out var address);
+            if (!scope.Replaying)
+            {
+                if (scope.Requests == 0)
+                {
+                    scope.FirstAddress = address;
+                    scope.FirstMethod = method;
+                }
+                scope.OnlySameRead &= readOnly && address is not null && address == scope.FirstAddress && method == scope.FirstMethod;
+            }
             scope.Requests++;
             if (scope.Replaying && (!readOnly || scope.Requests != 1 || address != scope.ReadAddress || method != scope.ReadMethod))
                 throw new SourceError("BLOCKED", "访问受限");

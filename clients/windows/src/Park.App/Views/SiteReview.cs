@@ -20,16 +20,21 @@ internal static class SiteReview
         var finish = new Button { Content = L.Tr(replay ? "重新读取原内容" : "完成"), IsEnabled = false };
         var back = new Button { Content = L.Tr("返回"), IsEnabled = false };
         var cancel = new Button { Content = L.Tr("取消") };
+        var status = new TextBlock { Text = L.Tr("站点验证暂未完成"), Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center };
         var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         bar.Children.Add(new TextBlock { Text = page.IdnHost, VerticalAlignment = VerticalAlignment.Center });
         bar.Children.Add(back);
         bar.Children.Add(visit);
         bar.Children.Add(cancel);
+        bar.Children.Add(status);
         var panel = new Grid { RowSpacing = 8 };
         panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         panel.RowDefinitions.Add(new RowDefinition());
         panel.Children.Add(bar);
-        host.Children.Clear();
+        var previous = host.Children.Select(child => (Child: child, Visibility: child.Visibility)).ToArray();
+        foreach (var item in previous) item.Child.Visibility = Visibility.Collapsed;
+        Grid.SetRowSpan(panel, Math.Max(1, host.RowDefinitions.Count));
+        Canvas.SetZIndex(panel, 1000);
         host.Children.Add(panel);
         var viewport = new Grid { MinHeight = 220 };
         Grid.SetRow(viewport, 1);
@@ -49,10 +54,25 @@ internal static class SiteReview
         viewport.LayoutUpdated += Layout;
         bool Allowed(string address) => Uri.TryCreate(address, UriKind.Absolute, out var target) &&
             target.Scheme == page.Scheme && target.Authority == page.Authority && target.UserInfo.Length == 0;
+        bool AllowedResource(string address) => Allowed(address) ||
+            (Uri.TryCreate(address, UriKind.Absolute, out var target) && target.Scheme == "https" &&
+             target.IsDefaultPort && target.UserInfo.Length == 0 &&
+             target.IdnHost.Equals("challenges.cloudflare.com", StringComparison.OrdinalIgnoreCase));
         cancel.Click += (_, _) => answer.TrySetResult(false);
         finish.Click += async (_, _) =>
         {
             if (!finish.IsEnabled || window.IsGated) { answer.TrySetResult(false); return; }
+            if (controller?.CoreWebView2 is not { } currentWeb) return;
+            try
+            {
+                var challenged = await currentWeb.ExecuteScriptAsync("""
+                    (() => !!document.querySelector('#challenge-form, #challenge-running, .cf-browser-verification, #cf-please-wait') ||
+                      /just a moment|checking your browser|verify you are human/i.test(document.title || ''))()
+                    """);
+                status.Visibility = challenged == "true" ? Visibility.Visible : Visibility.Collapsed;
+                if (challenged == "true") return;
+            }
+            catch { return; }
             if (sourceKey is not null && controller?.CoreWebView2 is { } finishedWeb)
             {
                 try
@@ -64,7 +84,7 @@ internal static class SiteReview
                     {
                         var domain = cookie.Domain.TrimStart('.');
                         if (cookie.Name.Length > 0 && (string.Equals(domain, host, StringComparison.OrdinalIgnoreCase) ||
-                            domain.EndsWith("." + host, StringComparison.OrdinalIgnoreCase)))
+                            host.EndsWith("." + domain, StringComparison.OrdinalIgnoreCase)))
                             values[cookie.Name] = cookie.Value;
                     }
                     if (values.Count > 0)
@@ -99,7 +119,7 @@ internal static class SiteReview
                 web.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
                 web.NewWindowRequested += (_, e) => e.Handled = true;
                 web.DownloadStarting += (_, e) => e.Cancel = true;
-                web.FrameNavigationStarting += (_, e) => e.Cancel = !Allowed(e.Uri);
+                web.FrameNavigationStarting += (_, e) => e.Cancel = !AllowedResource(e.Uri);
                 web.NavigationStarting += (_, e) =>
                 {
                     finish.IsEnabled = false;
@@ -108,7 +128,7 @@ internal static class SiteReview
                 web.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
                 web.WebResourceRequested += (_, e) =>
                 {
-                    if (!Allowed(e.Request.Uri))
+                    if (!AllowedResource(e.Request.Uri))
                         e.Response = env.CreateWebResourceResponse(null, 403, "Forbidden", "");
                 };
                 web.NavigationCompleted += (_, e) =>
@@ -135,6 +155,8 @@ internal static class SiteReview
             viewport.LayoutUpdated -= Layout;
             controller?.Close();
             host.Children.Remove(panel);
+            foreach (var item in previous)
+                if (host.Children.Contains(item.Child)) item.Child.Visibility = item.Visibility;
         }
     }
 }
