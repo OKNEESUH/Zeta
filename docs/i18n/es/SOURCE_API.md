@@ -355,7 +355,6 @@ Implementa `searchSuggestions(keyword, context = {})` para exportar `capabilitie
 
 Usa `coverImages` si la publicación carece de portada estándar. `authorSearch` acepta una consulta o la URL verificada del autor.
 
-Un resultado `type: "search"` para la lista completa de un creador puede incluir `authorPlaylist: true`. La fuente debe implementar `videos` y devolver todas las páginas del mismo creador mediante `searchLink`, en el orden del sitio. Android puede guardar la lista localmente.
 
 ```js
 {
@@ -425,7 +424,6 @@ Devuelve `[{ quality: 1080, label: '1080P', url, headers?, format?, preferred?, 
 - `type: 'video', category: 'live'` identifica directos públicos en 3D con tarjetas solo de imagen. `videos()` devuelve el HLS de la sala pública actual; no inventes resultados reproducibles para salas privadas, de pago o desconectadas. Se usan listas móviles sin progreso VOD ni descargas. La grabación requiere una acción explícita y solo guarda segmentos posteriores a la ventana inicial. Termina al detenerla o salir de la aplicación, sin reanudarse al reiniciar. Una sesión independiente y una tarea en segundo plano validan y descifran cada segmento y guardan una lista local completa. Al reconectar se resuelve de nuevo el medio; los cambios de codificación y las grabaciones largas pueden crear nuevas partes. Se conservan los datos guardados si falla. Solo se admite MPEG-TS multiplexado; MAP/fMP4, PART de baja latencia, BYTERANGE y GAP no se admiten.
 - VOD requiere listas MPEG-TS o fMP4 completas y continuas con `#EXT-X-ENDLIST`. fMP4 admite un solo segmento de inicialización `#EXT-X-MAP` antes de los medios, sin cambios ni rangos de bytes. Se autorizan, validan y reescriben localmente ambos tipos de segmento; la reproducción sin conexión y la exportación conservan la inicialización. Los directos siguen usando MPEG-TS con listas móviles y discontinuidades. Ambos descifran `METHOD=AES-128`, `KEYFORMAT=identity` con CBC/PKCS7 y claves de 16 bytes. El IV de los medios es explícito o derivado de la secuencia; la inicialización cifrada exige un IV explícito. Las claves permanecen en la memoria de la sesión. No se admiten SAMPLE-AES, otros KEYFORMAT, BYTERANGE ni GAP; VOD tampoco admite discontinuidades. Se elimina `#EXT-X-TOKEN`.
 - Las listas HLS y los segmentos MPEG-TS admiten envolturas PNG `roUd` (sin compresión o con zlib). Se extraen antes de analizar, validar o descifrar, con límites de 2 MiB por lista y 32 MiB por segmento extraído. Los plugins siguen devolviendo `format: 'hls'` sin permisos adicionales.
-- La reproducción usa un puerto aleatorio ligado a `127.0.0.1` y un token aleatorio, y sirve bajo demanda segmentos verificados desde un registro limitado de URL; cerrar la sesión cancela las solicitudes. Las descargas HLS sin conexión solo funcionan en Android por ahora: cada segmento se verifica y se guarda su SHA-256, se pueden reanudar y cancelar, y Media3 crea al final un MP4; solo los archivos completos llegan a la biblioteca sin conexión. fMP4 conserva la inicialización y los medios en orden, sin conversión TS mediante Media3.
 
 ### Novelas: `textChapter`
 
@@ -660,7 +658,6 @@ Un repositorio es un solo `index.json` en cualquier alojamiento estático. Los u
 
 - «Buscar actualizaciones de plugins al iniciar», en Más → Sitios y Más → Acerca de → Actualizaciones, está activado por defecto: cada arranque solo lee el índice oficial, avisa de versiones nuevas y descarga, verifica e instala solo tras confirmar el usuario. Al volver al primer plano se respeta un intervalo de 12 horas y los fallos también registran la hora. Con las comprobaciones automáticas apagadas siguen funcionando las manuales. Solo se comprueban los plugins integrados y oficiales instalados; no se instalan plugins nuevos automáticamente ni se sustituyen plugins de terceros con la misma key.
 - La instalación vuelve a verificar identidad, versión, origen, API y resumen, y solo termina cuando la inicialización y el guardado del estado salen bien; si falla, se conservan el script antiguo y el estado del usuario, y una instalación interrumpida se recupera en el siguiente arranque. Arrancar nunca sobrescribe plugins instalados con los scripts incluidos; si falta un script, se conservan su registro y sus datos hasta que el usuario lo restaure o actualice. «Restaurar la versión integrada» vuelve, tras confirmar, a la versión incluida en el paquete actual.
-- Las actualizaciones de la app también se comprueban por defecto: en Android, tras confirmar, la app descarga el APK oficial adecuado, verifica tamaño, SHA-256, nombre de paquete, versión y firma y abre el instalador del sistema, con progreso, cancelación y reintento; la página oficial de versiones es la alternativa.
 
 ### Publicar los plugins oficiales
 
@@ -682,7 +679,6 @@ Usa [@mtproto/core 6.3.0](https://github.com/alik0211/mtproto-core) (GPL-3.0, [l
 
 La reproducción web resuelve Cloudflare en una sesión temporal aislada. Solo permite el marco de verificación exacto `challenges.cloudflare.com`, nunca la navegación principal a ese host. `network.confirmation` solo se aplica a los dominios declarados por la fuente, no a reproductores externos. Si la verificación automática no termina, la página permanece disponible para el usuario; no se importan ni exportan cookies del reproductor. `CONFIRM_REQUIRED` conserva el mensaje del plugin y permite completar la verificación en la app y sincronizar la sesión de la fuente, sin repetir la operación original.
 
-Los proveedores compatibles de iXXX y TubeSafari priorizan la reproducción nativa, con reanudación y guardado sin conexión. Los demás usan reproducción web integrada, que puede requerir confirmación del sitio y no permite descargas de la app ni reanudación precisa. En Android, la reproducción web requiere un Android System WebView reciente con sesiones aisladas.
 
 El entorno exporta `capabilities.webVideo` automáticamente. Si solo se implementa `webVideo`, abre una página web integrada. Si se implementan `videos` y `webVideo`, prioriza la reproducción nativa y solo pasa a la web cuando `videos` devuelve `UNSUPPORTED`. Los errores de HTTP, red, Cloudflare, inicio de sesión, análisis, contenido eliminado y cancelación se muestran sin cambios. Las descargas requieren medios nativos resueltos correctamente y nunca pasan a una página web.
 

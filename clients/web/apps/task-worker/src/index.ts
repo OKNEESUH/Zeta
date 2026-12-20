@@ -1289,7 +1289,7 @@ export class WorkerScheduler {
                                 continue;
                             this.options.onError?.(error);
                             const failures = Number(row.failures ?? 0) + 1;
-                            // Exponential backoff aligned with Android: 2 min * 2^(failures-1), capped at 24 hours
+                            // Exponential backoff: 2 min * 2^(failures-1), capped at 24 hours
                             const delay = Math.min(86_400_000, 120_000 * 2 ** Math.min(Math.max(0, failures - 1), 10));
                             const next = new Date(Date.now() + delay).toISOString();
                             this.db.exec('BEGIN IMMEDIATE');

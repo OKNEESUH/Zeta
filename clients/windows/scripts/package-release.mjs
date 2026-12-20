@@ -22,12 +22,12 @@ const scriptDir = dirname(fileURLToPath(import.meta.url));
 const windowsRoot = resolve(scriptDir, '..');
 const repoRoot = resolve(windowsRoot, '../..');
 
-const pubspec = readFileSync(join(repoRoot, 'pubspec.yaml'), 'utf8');
-const versionMatch = /^version:\s*(\d+\.\d+\.\d+)\+(\d+)\s*$/m.exec(pubspec);
-if (!versionMatch) {
-  throw new Error('pubspec.yaml 必须声明应用版本和构建号');
+const versionInfo = JSON.parse(readFileSync(join(windowsRoot, 'version.json'), 'utf8'));
+const appVersion = versionInfo?.version;
+const buildNumber = String(versionInfo?.buildNumber ?? '');
+if (typeof appVersion !== 'string' || !/^\d+\.\d+\.\d+$/.test(appVersion) || !/^\d+$/.test(buildNumber)) {
+  throw new Error('clients/windows/version.json 必须声明有效的应用版本和构建号');
 }
-const [, appVersion, buildNumber] = versionMatch;
 
 // 随安装包一起分发的 Brave 浏览器独立安装器版本（固定版本，缓存于被忽略的 test/）。
 const BRAVE_VERSION = '1.101.63';
@@ -253,14 +253,15 @@ const command = process.argv[2];
 
 if (command === 'metadata') {
   const refTag = process.env.GITHUB_REF_TYPE === 'tag' ? process.env.GITHUB_REF_NAME : '';
-  if (refTag && refTag !== `v${appVersion}`) {
-    throw new Error(`标签 (${refTag}) 必须与 pubspec.yaml 版本 (v${appVersion}) 一致`);
+  const releaseTag = `v${appVersion}+${buildNumber}`;
+  if (refTag && refTag !== releaseTag) {
+    throw new Error(`标签 (${refTag}) 必须与 Windows 版本配置 (${releaseTag}) 一致`);
   }
   const archChoice = (process.env.WINDOWS_ARCH ?? 'all').trim();
   const archList = archChoice === 'x64' ? ['x64'] : archChoice === 'arm64' ? ['arm64'] : ['x64', 'arm64'];
   output('version', appVersion);
   output('build_number', buildNumber);
-  output('tag', `v${appVersion}`);
+  output('tag', releaseTag);
   output('matrix', JSON.stringify({ include: archList.map((arch) => ({ arch })) }));
 } else if (command === 'package') {
   const arch = process.argv[3];

@@ -6,7 +6,7 @@ using Park.Core.Configuration;
 namespace Park.Engine.Security;
 
 /// <summary>
-/// Native cryptography primitives exposed to source scripts via Park.crypto.* (aligned with lib/engine/crypto_bridge.dart).
+/// Native cryptography primitives exposed to source scripts via Park.crypto.*.
 /// </summary>
 public static class CryptoBridge
 {

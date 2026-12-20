@@ -1,6 +1,6 @@
 import type {Page} from 'playwright';
 
-/** Android's bounded standard challenge input, with DOM identity and hit testing. */
+/** Bounded standard challenge input with DOM identity and hit testing. */
 export async function clickChallengeCheckbox(page:Page,url:string,generation:number,signal:AbortSignal):Promise<boolean>{
   const session=await page.context().newCDPSession(page);let objectId:string|undefined,pressed=false;
   const current=()=>!signal.aborted&&!page.isClosed()&&page.url()===url;

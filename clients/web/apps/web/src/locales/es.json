@@ -1883,7 +1883,6 @@
   "备份包含未加密的账号或密钥": "La copia incluye cuentas o claves sin cifrar",
   "你勾选了站点账号、Cookie 或模型 API 密钥。导出的备份文件以明文或压缩格式存储这些凭据，请勿公开分享。确认继续导出？": "Has seleccionado sesiones, cookies o claves API. El archivo exportado guarda estas credenciales sin cifrar; no lo compartas públicamente. ¿Continuar?",
   "确认导出": "Confirmar exportación",
-  "已触发 .parkbak 备份下载（兼容 Android 客户端）": "Descarga de copia .parkbak iniciada (compatible con Android)",
   "无法读取备份文件，请选择有效的 .parkbak 或 JSON 备份。": "No se pudo leer la copia de seguridad. Selecciona un archivo .parkbak o JSON válido.",
   "备份导入成功": "Copia de seguridad importada con éxito",
   "应用锁 PIN 至少需要 4 个字符。": "El PIN de bloqueo debe tener al menos 4 caracteres.",
@@ -1901,7 +1900,6 @@
   "立即锁定": "Bloquear ahora",
   "应用锁触发时以毛玻璃遮罩锁定画面，不会卸载阅读或播放进度。": "El bloqueo protege la pantalla con un velo translúcido sin cerrar la lectura ni la reproducción activa.",
   "缓存和下载文件由当前实例统一管理；清理和离线内容入口分别位于下载页。": "Esta instancia gestiona la caché y los archivos descargados; la limpieza y el acceso sin conexión están en Descargas.",
-  "支持与 Android 客户端互通的 .parkbak 压缩备份及 Web JSON 备份。导出敏感分区前会确认明文凭据风险。": "Admite copias .parkbak compatibles con Android y JSON web, avisando antes de exportar credenciales sin cifrar.",
   "导出 .parkbak 备份": "Exportar copia .parkbak",
   "导出 JSON 备份": "Exportar copia JSON",
   "裁剪搜索区域": "Recortar zona de búsqueda",
@@ -1997,7 +1995,6 @@
   "未恢复的项目": "Elementos sin restaurar",
   "已选择导出站点凭据。备份未加密，确认继续？": "¿Exportar las credenciales de los sitios en esta copia sin cifrar?",
   "已开始下载 .parkbak 备份": "Se ha iniciado la descarga de la copia .parkbak",
-  "Web JSON 用于 Web 恢复。与 Android 交换时请选择 .parkbak，平台专用数据只能在原客户端恢复。": "Usa JSON para restaurar en Web y .parkbak para transferir datos a Android. Restaura los datos específicos de cada plataforma en su cliente original.",
   "标记本章已读": "Marcar capítulo como leído",
   "搜索章节": "Buscar capítulos",
   "本章搜索": "Buscar en este capítulo",
@@ -2086,5 +2083,8 @@
   "移除任务（保留文件）": "Quitar tarea (conservar archivo)",
   "解压密码": "Contraseña del archivo",
   "重新下载": "Descargar de nuevo",
-  "链接 {number}": "Enlace {number}"
+  "链接 {number}": "Enlace {number}",
+  "已触发 .parkbak 备份下载": "Descarga de copia .parkbak iniciada",
+  "支持 .parkbak 压缩备份及 Web JSON 备份。导出敏感分区前会确认明文凭据风险。": "Admite copias .parkbak y copias JSON web; avisa antes de exportar credenciales sin cifrar.",
+  "Web JSON 用于 Web 恢复。与 Windows 交换时请选择 .parkbak，平台专用数据只能在原客户端恢复。": "Usa JSON web para restaurar en Web y .parkbak para intercambiar datos con Windows. Los datos específicos de cada plataforma solo se restauran en su cliente original."
 }

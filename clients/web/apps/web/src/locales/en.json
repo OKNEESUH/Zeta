@@ -1883,7 +1883,6 @@
   "备份包含未加密的账号或密钥": "Backup includes unencrypted accounts or keys",
   "你勾选了站点账号、Cookie 或模型 API 密钥。导出的备份文件以明文或压缩格式存储这些凭据，请勿公开分享。确认继续导出？": "You selected site sessions, cookies, or model API keys. The exported backup stores these credentials unencrypted (compressed) — never share it publicly. Continue exporting?",
   "确认导出": "Export Anyway",
-  "已触发 .parkbak 备份下载（兼容 Android 客户端）": "Started .parkbak backup download (compatible with Android client)",
   "无法读取备份文件，请选择有效的 .parkbak 或 JSON 备份。": "Could not read backup file. Please select a valid .parkbak or JSON backup.",
   "备份导入成功": "Backup imported successfully",
   "应用锁 PIN 至少需要 4 个字符。": "App Lock PIN must be at least 4 characters.",
@@ -1901,7 +1900,6 @@
   "立即锁定": "Lock Now",
   "应用锁触发时以毛玻璃遮罩锁定画面，不会卸载阅读或播放进度。": "App Lock shields the screen with a frosted overlay without unmounting active readers or players.",
   "缓存和下载文件由当前实例统一管理；清理和离线内容入口分别位于下载页。": "Caches and downloaded files are managed by this instance; cleanup and offline entries live on Downloads.",
-  "支持与 Android 客户端互通的 .parkbak 压缩备份及 Web JSON 备份。导出敏感分区前会确认明文凭据风险。": "Supports Android-compatible .parkbak archives and Web JSON backups, warning before exporting unencrypted credentials.",
   "导出 .parkbak 备份": "Export .parkbak Backup",
   "导出 JSON 备份": "Export JSON Backup",
   "裁剪搜索区域": "Crop Search Region",
@@ -1997,7 +1995,6 @@
   "未恢复的项目": "Items not restored",
   "已选择导出站点凭据。备份未加密，确认继续？": "Export site credentials in this unencrypted backup?",
   "已开始下载 .parkbak 备份": "The .parkbak download has started",
-  "Web JSON 用于 Web 恢复。与 Android 交换时请选择 .parkbak，平台专用数据只能在原客户端恢复。": "Use Web JSON for Web restores and .parkbak to transfer data to Android. Restore platform-specific data in its original client.",
   "标记本章已读": "Mark chapter as read",
   "搜索章节": "Search chapters",
   "本章搜索": "Search this chapter",
@@ -2086,5 +2083,8 @@
   "移除任务（保留文件）": "Remove task (keep file)",
   "解压密码": "Archive password",
   "重新下载": "Download again",
-  "链接 {number}": "Link {number}"
+  "链接 {number}": "Link {number}",
+  "已触发 .parkbak 备份下载": "Started .parkbak backup download",
+  "支持 .parkbak 压缩备份及 Web JSON 备份。导出敏感分区前会确认明文凭据风险。": "Supports .parkbak archive backups and Web JSON backups, with a warning before exporting unencrypted credentials.",
+  "Web JSON 用于 Web 恢复。与 Windows 交换时请选择 .parkbak，平台专用数据只能在原客户端恢复。": "Use Web JSON to restore in Web. Use .parkbak to exchange data with Windows. Platform-specific data can only be restored in its original client."
 }

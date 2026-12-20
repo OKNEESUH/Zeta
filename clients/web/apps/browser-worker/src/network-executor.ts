@@ -142,7 +142,7 @@ export class BrowserNetworkExecutor implements SourceBrowserExecutor {
 
   /**
    * Persistent per-source pooled browser context for `imageNetwork.mode: 'browser'` and `media.mode: 'browser'`.
-   * Reuses a single warmed-up page for hundreds of concurrent image / HLS TS segment fetches (aligned with Android BrowserMedia),
+   * Reuses a single warmed-up page for hundreds of concurrent image / HLS TS segment fetches,
    * eliminating per-image / per-segment Chromium cold launches!
    */
   private async executeResource(
@@ -517,7 +517,7 @@ export class BrowserNetworkExecutor implements SourceBrowserExecutor {
       const bootstrap = documentRequest && !confirmation ? target : origin;
       let documentContext = !reuseDocument && documentRequest && target.href === bootstrap.href;
       fetching = documentContext;
-      // Align with Android 35s browser verification budget so Turnstile has time to settle
+      // Allow Turnstile enough time to settle before checking the document.
       const deadline = Date.now() + 30000;
       if (!reuseDocument) {
         await guarded.page.goto(bootstrap.href, {

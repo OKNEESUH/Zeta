@@ -913,7 +913,7 @@ public static class LibraryAndSettingsViews
     public static FrameworkElement CreateSettingsView(MainWindow hostWindow)
     {
         var c = ParkTheme.Current;
-        // Centered max-width 760epx SettingsBody aligned with ANDROID.md & WINDOWS.md
+        // Centered max-width 760epx settings body.
         var body = new StackPanel
         {
             MaxWidth = 760,
@@ -1268,7 +1268,7 @@ public static class LibraryAndSettingsViews
             lockGroup,
         ]));
 
-        // 5. Cross-Platform .parkbak Backup & Restore (Android <-> Windows bidirectional)
+        // 5. Cross-platform .parkbak backup and restore
         body.Children.Add(StorageSettings.Create());
         var dictionaries = new Expander { Header = L.Tr("翻译包管理"), HorizontalAlignment = HorizontalAlignment.Stretch };
         dictionaries.Expanding += (_,_) => dictionaries.Content = new DictionarySettings();
@@ -1319,7 +1319,7 @@ public static class LibraryAndSettingsViews
         backupRow.Children.Add(backupBtns);
         backupRow.Children.Add(backupFeedback);
 
-        body.Children.Add(ParkKit.RowGroupCard(".parkbak (Android ⇄ Windows)", [backupRow]));
+        body.Children.Add(ParkKit.RowGroupCard(".parkbak (Windows ⇄ Web)", [backupRow]));
 
         // 6. Software update (check OKNEESUH/Zeta releases)
         var updateBadge = new Border

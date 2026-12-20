@@ -150,7 +150,7 @@ const prefixContains = (value: bigint, prefix: bigint, length: number) =>
 
 let allowFakeIpRanges = false;
 /**
- * Align with lib/engine/public_media_address.dart: Clash / Mihomo / sing-box / Surge map domains
+ * Clash / Mihomo / sing-box / Surge map domains
  * into RFC 2544 (198.18.0.0/15) and RFC 5180 (2001:2::/48) in TUN fake-ip mode while TLS still
  * verifies the original hostname and certificate chain.
  */
@@ -1208,7 +1208,7 @@ export class SourceHost {
           if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,128}$/.test(key) || typeof value !== 'string' || /[\r\n;]/.test(value)) {
             throw new HostError('CONFIG', 'invalid cookie');
           }
-          // Align with lib/engine/cookie_store.dart: domain cookie covering declared subdomains + 1-year persistence
+          // Domain cookie covering declared subdomains with one-year persistence.
           const cookie = new Cookie({
             key,
             value,
@@ -1237,7 +1237,7 @@ export class SourceHost {
 
   /**
    * Concurrent per-source execution (up to 6 concurrent calls per source, queue up to 64)
-   * matching Android WebView's non-blocking async invocation model instead of a global boolean lock.
+   * matching the non-blocking async invocation model instead of a global boolean lock.
    */
   private withSourceExecution<T>(
     source: string,
@@ -1831,7 +1831,7 @@ export class SourceHost {
 
     if (!options.image && r.manifest.media?.mode === 'browser') return browser();
     const fallback = options.image && r.manifest.imageNetwork?.mode === 'browser' && this.browserExecutor !== undefined;
-    // Align with Android ImageStore._browserRoutes: skip redundant failing native requests once browser route is proven for this host
+    // Skip redundant failing native requests once browser route is proven for this host.
     if (fallback && this.browserImageRoutes.has(routeKey)) {
       return browser();
     }

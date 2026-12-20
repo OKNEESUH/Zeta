@@ -194,7 +194,7 @@ public sealed partial class SourceManager
     }
 
     /// <summary>
-    /// Manual single-run latency probe per ANDROID.md:
+    /// Manual single-run latency probe:
     /// Adjusts current session display order of resource sites without rewriting persistent default/manual order.
     /// </summary>
     public async Task RunLatencyTestAsync(CancellationToken ct = default)

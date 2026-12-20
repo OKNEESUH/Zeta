@@ -573,11 +573,11 @@ export function previewBackupImport(db:DatabaseSync,value:unknown,connectionSecr
     }finally{scratch.close();}
 }
 
-/** Encode a Web backup into a gzip-compressed `.parkbak` compatible with both Android BackupService and Web. */
+/** Encode a Web backup into the shared gzip-compressed `.parkbak` format. */
 export function encodeParkbak(webBackup: Row): Buffer {
     const categoriesById = new Map<string, string>();
     const rawCats = Array.isArray(webBackup.categories) ? (webBackup.categories as Row[]) : [];
-    const androidCategories = rawCats.map((cat, idx) => {
+    const legacyCategories = rawCats.map((cat, idx) => {
         categoriesById.set(String(cat.id), String(cat.name));
         return { name: String(cat.name), sort: Math.max(0, Math.round(Number(cat.sort ?? idx))) };
     });
@@ -593,7 +593,7 @@ export function encodeParkbak(webBackup: Row): Buffer {
         return Number.isFinite(ms) && ms >= 0 ? Math.round(ms) : null;
     };
 
-    const androidWorks = (Array.isArray(webBackup.works) ? (webBackup.works as Row[]) : [])
+    const legacyWorks = (Array.isArray(webBackup.works) ? (webBackup.works as Row[]) : [])
         .filter((w) => w.source !== '_local')
         .map((w) => {
             const col = collectionsByKey.get(`${w.source}\0${w.work_id}`);
@@ -621,7 +621,7 @@ export function encodeParkbak(webBackup: Row): Buffer {
         })
         .filter((w) => w.favorite || w.categories.length > 0 || w.readerMode !== null);
 
-    const androidChapters = (Array.isArray(webBackup.chapters) ? (webBackup.chapters as Row[]) : [])
+    const legacyChapters = (Array.isArray(webBackup.chapters) ? (webBackup.chapters as Row[]) : [])
         .filter((c) => c.source !== '_local' && (c.read_state !== 'unread' || c.progress_updated_at !== null))
         .map((c) => ({
             source: String(c.source),
@@ -644,7 +644,7 @@ export function encodeParkbak(webBackup: Row): Buffer {
         worksMap.set(`${w.source}\0${w.work_id}`, w);
     }
 
-    const androidHistory = (Array.isArray(webBackup.history) ? (webBackup.history as Row[]) : [])
+    const legacyHistory = (Array.isArray(webBackup.history) ? (webBackup.history as Row[]) : [])
         .filter((h) => h.source !== '_local' && worksMap.has(`${h.source}\0${h.work_id}`))
         .map((h) => {
             const w = worksMap.get(`${h.source}\0${h.work_id}`)!;
@@ -673,17 +673,17 @@ export function encodeParkbak(webBackup: Row): Buffer {
         createdAt: Date.now(),
         origin: 'manual',
         library: {
-            categories: androidCategories,
-            works: androidWorks,
-            chapters: androidChapters,
-            history: androidHistory,
+            categories: legacyCategories,
+            works: legacyWorks,
+            chapters: legacyChapters,
+            history: legacyHistory,
         },
         webBackup,
     };
     return gzipSync(Buffer.from(JSON.stringify(parkbak), 'utf8'));
 }
 
-/** Decode either a gzip `.parkbak` (Android or Web) or a JSON Web backup into a normalized Web backup object. */
+/** Decode a gzip `.parkbak` or JSON Web backup into a normalized Web backup object. */
 export function normalizeIncomingBackup(input: unknown, db?: DatabaseSync): Row {
     let raw: Row;
     if (Buffer.isBuffer(input) || input instanceof Uint8Array) {
@@ -715,7 +715,7 @@ export function normalizeIncomingBackup(input: unknown, db?: DatabaseSync): Row 
         return object(raw.webBackup, 'webBackup');
     }
 
-    // Android-originated .parkbak conversion -> Web backup schema!
+    // Convert legacy .parkbak payloads to the current Web backup schema.
     if (raw.format !== 'parkbak' || raw.version !== 1) {
         invalid('manifest');
     }
@@ -769,7 +769,7 @@ export function normalizeIncomingBackup(input: unknown, db?: DatabaseSync): Row 
         return `https://${src.replace(/[^a-z0-9-]/gi, '') || 'source'}.invalid/${encodeURIComponent(wid)}`;
     };
 
-    const ensureAndroidWork = (src: string, wid: string, itemRaw: unknown) => {
+    const ensureLegacyWork = (src: string, wid: string, itemRaw: unknown) => {
         const key = `${src}\0${wid}`;
         if (worksMap.has(key)) return;
         const item = itemRaw && typeof itemRaw === 'object' ? (itemRaw as Row) : {};
@@ -810,7 +810,7 @@ export function normalizeIncomingBackup(input: unknown, db?: DatabaseSync): Row 
 
     for (const w of Array.isArray(lib.works) ? (lib.works as Row[]) : []) {
         if (!w || typeof w.source !== 'string' || !isSourceKey(w.source) || typeof w.id !== 'string' || !w.id) continue;
-        ensureAndroidWork(w.source, w.id, w.item);
+        ensureLegacyWork(w.source, w.id, w.item);
         if (w.readerMode === null || typeof w.readerMode === 'number' && Number.isInteger(w.readerMode) && readerModes[w.readerMode]) {
             worksMap.get(`${w.source}\0${w.id}`)!.reader_mode = w.readerMode === null ? null : readerModes[w.readerMode];
         }
@@ -831,7 +831,7 @@ export function normalizeIncomingBackup(input: unknown, db?: DatabaseSync): Row 
 
     for (const h of Array.isArray(lib.history) ? (lib.history as Row[]) : []) {
         if (!h || typeof h.source !== 'string' || !isSourceKey(h.source) || typeof h.workId !== 'string' || !h.workId) continue;
-        ensureAndroidWork(h.source, h.workId, h.item);
+        ensureLegacyWork(h.source, h.workId, h.item);
         const cid = typeof h.chapterId === 'string' && h.chapterId ? h.chapterId : null;
         if (cid) {
             const cKey = `${h.source}\0${h.workId}\0${cid}`;
@@ -880,7 +880,7 @@ export function normalizeIncomingBackup(input: unknown, db?: DatabaseSync): Row 
         ) {
             continue;
         }
-        ensureAndroidWork(c.source, c.workId, { id: c.workId, title: c.workId });
+        ensureLegacyWork(c.source, c.workId, { id: c.workId, title: c.workId });
         const cKey = `${c.source}\0${c.workId}\0${c.chapterId}`;
         const updatedEpoch = Math.max(Number(c.progressUpdatedAt ?? 0), Number(c.positionUpdatedAt ?? 0), Number(c.dateRead ?? 0));
         chaptersMap.set(cKey, {
@@ -913,7 +913,7 @@ export function normalizeIncomingBackup(input: unknown, db?: DatabaseSync): Row 
                     updated_at: createdAtIso,
                 });
             } catch {
-                // Skip Android-only setting keys that are not part of Web preferences
+                // Skip legacy setting keys that are not part of Web preferences.
             }
         }
     }

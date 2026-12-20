@@ -1,7 +1,6 @@
-# Allowlisted repository-root context, independent of Android's build context.
+# Allowlisted repository-root context for the Web service.
 **
 !LICENSE
-!pubspec.yaml
 !Cargo.toml
 !Cargo.lock
 !native/
@@ -14,10 +13,6 @@
 !native/*/src/**/*.sql
 !native/*/src/**/*.json
 !tools/
-!tools/park-bindgen/
-!tools/park-bindgen/Cargo.toml
-!tools/park-bindgen/src/
-!tools/park-bindgen/src/*.rs
 !assets/
 !assets/public-contract.json
 !assets/i18n/
@@ -32,6 +27,8 @@
 !clients/
 !clients/web/
 !clients/web/.nvmrc
+!clients/windows/
+!clients/windows/version.json
 !clients/web/package.json
 !clients/web/pnpm-lock.yaml
 !clients/web/pnpm-workspace.yaml

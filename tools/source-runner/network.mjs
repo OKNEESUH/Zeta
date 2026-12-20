@@ -9,7 +9,7 @@ function blocked() {
   return Object.assign(new Error('访问受限'), {code: 'BLOCKED'});
 }
 
-// 对应原生 public_media_address.dart。Fake-IP 只用于普通域名的 DNS 结果。
+// Fake-IP 只用于普通域名的 DNS 结果。
 export function publicAddress(address, allowFakeIp = true) {
   const family = isIP(address);
   if (family === 4) {

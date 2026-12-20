@@ -155,7 +155,7 @@ export function SettingsPage({ navigate }: { navigate: (url: string) => void }) 
       link.href = api.backupExportParkbakUrl(include);
       link.download = `zeta-${new Date().toISOString().slice(0, 10)}.parkbak`;
       link.click();
-      setBackupMessage(t('已触发 .parkbak 备份下载（兼容 Android 客户端）'));
+      setBackupMessage(t('已触发 .parkbak 备份下载'));
       return;
     }
     setBusy(true);
@@ -827,7 +827,7 @@ export function SettingsPage({ navigate }: { navigate: (url: string) => void }) 
             ))}
           </div>
           <p className="muted">
-            {t('支持与 Android 客户端互通的 .parkbak 压缩备份及 Web JSON 备份。导出敏感分区前会确认明文凭据风险。')}
+            {t('支持 .parkbak 压缩备份及 Web JSON 备份。导出敏感分区前会确认明文凭据风险。')}
           </p>
           <div className="action-row">
             <button className="primary-link" disabled={busy} onClick={() => void exportBackup('parkbak')}>

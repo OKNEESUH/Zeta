@@ -8,7 +8,7 @@ import {usePreferences} from './preferences.js';
 import { browseSession } from './browse-session-cache.js';
 import { navigateClick } from './app/app-context.js';
 
-/** Each displayed source owns its request and cursor, just as an Android feed session does. */
+/** Each displayed source owns its request and cursor for the active feed session. */
 export function HomeSource({ source, visible, directory, hiddenWorks = false, saving = false, onToggleHidden, navigate, renderItem }: {
   source: Source; visible: boolean; directory: boolean;
   hiddenWorks?: boolean; saving?: boolean; onToggleHidden?: () => void;
@@ -76,7 +76,7 @@ export function HomeSource({ source, visible, directory, hiddenWorks = false, sa
   for (const page of pages) {
     const sections = page.sections;
     const grouped = new Set(sections?.flatMap(section => section.items.map(item => item.workId)) ?? []);
-    // Android's home preview appends section items in source order to one shelf.
+    // The home preview appends section items in source order to one shelf.
     // Full source pages retain their section boundaries and real pagination.
     const ordered = [...(sections?.flatMap(section => section.items) ?? []), ...page.items.filter(item => !grouped.has(item.workId))];
     for (const item of ordered) { const key=JSON.stringify([item.source,item.workId]); if (!seen.has(key)) { seen.add(key); items.push(item); } }

@@ -6,7 +6,7 @@ const KEY = /^[A-Za-z0-9_-]{1,100}$/;
 export const isSourceKey = (value: unknown): value is string =>
   typeof value === 'string' && KEY.test(value) && value !== '_app';
 const VERSION = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/;
-// Align with lib/engine/domains.dart: allow underscores inside CDN/subdomain labels
+// Allow underscores inside CDN/subdomain labels.
 const DOMAIN = /^(?:\*\.)?(?:[a-z0-9](?:[a-z0-9_-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 const CHAT_DOMAIN = /^(?:\*\.)?(?:[a-z0-9](?:[a-z0-9_-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}(?::(?:443|[1-9][0-9]{3,4}))?$/;
 const LIMITS = { string: 8192, array: 512, object: 512 } as const;

@@ -18,18 +18,11 @@ export async function applicationVersion() {
 }
 
 export async function pluginAppVersion() {
-  try {
-    const pubspec = await readFile(join(repositoryRoot, 'pubspec.yaml'), 'utf8');
-    const match = /^version:\s*(\d+\.\d+\.\d+)(?:[-+][0-9A-Za-z.-]+)?\s*$/m.exec(pubspec);
-    if (match?.[1]) return match[1];
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
+  const versionInfo = JSON.parse(await readFile(join(repositoryRoot, 'clients/windows/version.json'), 'utf8'));
+  if (typeof versionInfo.sourceCompatibilityVersion === 'string' && /^\d+\.\d+\.\d+$/.test(versionInfo.sourceCompatibilityVersion)) {
+    return versionInfo.sourceCompatibilityVersion;
   }
-  const appJson = JSON.parse(await readFile(join(webRoot, 'assets/application.json'), 'utf8'));
-  if (typeof appJson.pluginAppVersion === 'string' && /^\d+\.\d+\.\d+$/.test(appJson.pluginAppVersion)) {
-    return appJson.pluginAppVersion;
-  }
-  throw Error('pubspec.yaml must declare a valid three-part application version');
+  throw Error('clients/windows/version.json must declare a valid source compatibility version');
 }
 
 export async function prepareSharedAssets() {

@@ -355,7 +355,6 @@ Implement `searchSuggestions(keyword, context = {})` to export `capabilities.sea
 
 Use the publisher’s `coverImages` when a post has no standard cover. `authorSearch` accepts a search query or a verified author URL.
 
-For a complete creator video list, a `type: "search"` result may set `authorPlaylist: true`. The source must implement `videos` and return all pages for the same creator in site order via `searchLink`. Android can save the results as a local playlist.
 
 ```js
 {
@@ -425,7 +424,6 @@ Returns `[{ quality: 1080, label: '1080P', url, headers?, format?, preferred?, f
 - `type: 'video', category: 'live'` identifies public live streams in 3D, with image-only home and domain cards. `videos()` returns the current public room's HLS; never fabricate playable results for private, paid or offline rooms. Playback uses rolling playlists without VOD resume positions or downloads. Recording requires an explicit user action and saves only segments newer than the initial live window. It ends on stop or app exit and never resumes after restart. An independent media session and background task validate and decrypt each segment and commit a complete local playlist. Reconnection resolves fresh media; encoding boundaries and long recordings may start new parts. Previously committed content survives failure. Only muxed MPEG-TS is supported; MAP/fMP4, low-latency PART, BYTERANGE and GAP are unsupported.
 - VOD requires a complete, continuous MPEG-TS or fMP4 playlist with `#EXT-X-ENDLIST`. fMP4 accepts one `#EXT-X-MAP` initialization segment before media segments; changing initialization segments and byte ranges are unsupported. Initialization and media segments are authorized, validated and rewritten locally; offline playback and export retain the initialization segment. Live streams still require MPEG-TS and accept rolling playlists and discontinuities. Both decrypt `METHOD=AES-128`, `KEYFORMAT=identity` with CBC/PKCS7 and exactly 16-byte keys. Media IVs are explicit or sequence-derived; encrypted initialization segments require an explicit IV. Keys stay in session memory. SAMPLE-AES, other KEYFORMATs, BYTERANGE and GAP are unsupported; VOD also rejects discontinuities. Non-standard `#EXT-X-TOKEN` tags are removed.
 - HLS playlists and MPEG-TS segments support PNG `roUd` wrapping (raw or zlib-compressed). Unwrapping precedes parsing, validation or decryption, with decoded limits of 2 MiB per playlist and 32 MiB per segment. Plugins still return `format: 'hls'`; no extra permissions are required.
-- Playback uses a random port bound to `127.0.0.1` and a random token, serving verified segments on demand from a limited URL registry; closing the session cancels requests. HLS offline downloads are Android-only for now: each segment is verified and its SHA-256 saved, downloads can resume and be cancelled, and MPEG-TS is finally muxed with Media3 while fMP4 retains its initialization and media segments in order — only complete files reach the offline library.
 
 ### Novels: `textChapter`
 
@@ -660,7 +658,6 @@ A repository is a single `index.json` on any static host. Users enter its addres
 
 - "Check plugin updates at startup", in More → Sites and More → About → Updates, is on by default: each launch reads only the official index, announces new versions, and downloads, verifies and installs only after the user confirms. Returning to the foreground keeps a 12-hour interval, and failures still record the check time. With automatic checks off, manual checks still work. Only installed built-in and official plugins are checked; new plugins aren't installed automatically and third-party plugins with the same key aren't taken over.
 - Installation re-verifies identity, version, origin, API and digest, and completes only after initialization and state persistence succeed; failures keep the old script and user state, and an interrupted install is recovered on next launch. Launching never overwrites installed plugins with bundled scripts; a missing script keeps its record and data until the user restores or updates it. "Restore built-in version" rolls back to the version in the current app package after confirmation.
-- App updates are also checked by default: on Android, after the user confirms, the app downloads the matching official APK, verifies size, SHA-256, package name, version and signature, then opens the system installer, with progress, cancel and retry; the official release page is the fallback.
 
 ### Publishing official plugins
 
@@ -682,7 +679,6 @@ It uses [@mtproto/core 6.3.0](https://github.com/alik0211/mtproto-core) (GPL-3.0
 
 Web playback handles Cloudflare in an isolated temporary session. Only the exact `challenges.cloudflare.com` verification frame is allowed, never main-frame navigation to that host. Age confirmation uses `network.confirmation` only on source-declared domains, not external players. If automatic checks cannot finish, the page remains available for manual handling; player cookies are never imported or exported. `CONFIRM_REQUIRED` preserves the plugin message and opens an in-app confirmation page to synchronize the source session after explicit completion, without replaying the original operation.
 
-Supported providers in iXXX and TubeSafari prefer native playback, with resume and offline saving. Other providers use in-app web playback, which may require site confirmation and does not support app downloads or precise resume. Android web playback requires a recent Android System WebView with isolated-session support.
 
 The runtime exports `capabilities.webVideo` automatically. A plugin implementing only `webVideo` opens an in-app web page. When both `videos` and `webVideo` are implemented, native playback is preferred and falls back to the web page only when `videos` returns `UNSUPPORTED`. HTTP, network, Cloudflare, login, parse, removed-content and cancellation errors remain visible. Downloads require successfully resolved native media and never fall back to a web page.
 
