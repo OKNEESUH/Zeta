@@ -79,7 +79,7 @@ public static class DiscoverAndSearchViews
         headerGrid.Children.Add(toolsRow);
         contentStack.Children.Add(headerGrid);
 
-        // 2. Dual Dimension & Media Filters (aligned with ANDROID.md: 内容范围 + 媒体类型)
+        // 2. Dual Dimension & Media Filters (content scope + media type)
         var filterBar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
 
         var dimCombo = new ComboBox { Header = L.Tr("内容范围"), MinWidth = 160 };

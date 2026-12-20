@@ -146,7 +146,7 @@ public static class WorkCardBuilder
             _ = LoadCoverIntoImageAsync(srcManifest, item.Cover, img, placeholderIcon);
         }
 
-        // Single badge layer on cover per ANDROID.md / WINDOWS.md (omitted on live cards)
+        // Single badge layer on cover (omitted on live cards)
         if (!isLive && (!string.IsNullOrEmpty(item.Language) || !string.IsNullOrEmpty(item.Badge)))
         {
             var badgeText = !string.IsNullOrEmpty(item.Language) ? item.Language.ToUpperInvariant() : item.Badge;

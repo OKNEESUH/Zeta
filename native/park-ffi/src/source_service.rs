@@ -34,7 +34,6 @@ pub use manual_read::{BrowseResult, ManualRead};
 pub use discovery::{BrowseMethod, SitePreference, SourceImages};
 mod reverse;
 pub use reverse::{ReverseCandidates, ReverseHistory, ReverseQuery};
-mod updates;
 mod library_updates;
 pub use library_updates::HostFavoriteCheck;
 mod subscriptions;
@@ -45,7 +44,6 @@ mod recordings;
 pub use recordings::LiveRecording;
 mod live_chat;
 pub use live_chat::{ChatMessage,LiveChatOutput};
-pub use updates::{AppRelease,UpdateProgress};
 pub use plugins::{BundledScripts, PluginChange, PluginOffer, PluginUpdates};
 
 #[derive(Debug, thiserror::Error, uniffi::Error)]

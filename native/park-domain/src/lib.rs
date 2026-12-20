@@ -4,7 +4,6 @@ mod tag_dictionary;
 pub use tag_dictionary::TagDictionary;
 mod novel;
 pub mod subtitles;
-pub mod updates;
 pub mod settings;
 pub mod tavern;
 pub mod tavern_chat;

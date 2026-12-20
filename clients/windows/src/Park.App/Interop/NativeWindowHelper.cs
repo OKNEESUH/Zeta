@@ -32,7 +32,7 @@ public static partial class NativeWindowHelper
 
     /// <summary>
     /// Hardware-level anti-screenshot / screen-recording protection (Windows 10 2004+ / Windows 11).
-    /// Equivalent to Android WindowManager.LayoutParams.FLAG_SECURE.
+    /// Prevents capture of protected window content.
     /// </summary>
     public static bool ApplySecureScreen(Window window, bool enabled)
     {

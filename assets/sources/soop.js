@@ -127,7 +127,7 @@ Park.register({
       "直播间需要 SOOP 登录、成人认证或订阅；请使用上方登录按钮": "يتطلب هذا البث تسجيل الدخول إلى SOOP أو التحقق من العمر أو الاشتراك. استخدم زر تسجيل الدخول في الأعلى"
     }
   },
-  key: 'soop', name: 'SOOP', version: '0.0.13', minAppVersion: '0.9.2', type: 'video', category: 'live', language: 'ko',
+  key: 'soop', name: 'SOOP', version: '0.0.14', minAppVersion: '0.9.2', type: 'video', category: 'live', language: 'ko',
   color: '#0569FF', description: 'SOOP 直播分类与账号关注频道',
   homepage: 'https://www.sooplive.co.kr/', domains: ['sooplive.co.kr', 'sooplive.com'],
   network: {mode: 'auto', origin: 'https://play.sooplive.co.kr', vpnHint: true},
@@ -296,7 +296,11 @@ Park.register({
     if (!Array.isArray(data?.data)) throw Park.error('PARSE', '直播数据无效');
     // 先筛出正在直播的关注账号再分页。关注列表中离线账号很多时，
     // 若先取前 20 个再过滤，首屏会误显示为空，即使后面有正在直播的房间。
-    const items = data.data.filter(favorite => favorite?.is_live === true).map(favorite => {
+    const items = data.data.filter(favorite => {
+      const live = favorite?.is_live;
+      return live === true || live === 1 ||
+        (typeof live === 'string' && ['1', 'Y', 'TRUE'].includes(live.trim().toUpperCase()));
+    }).map(favorite => {
       const channel = Array.isArray(favorite.broad_info) ? favorite.broad_info[0] : null;
       if (!channel || typeof channel !== 'object') return null;
       return this.item({

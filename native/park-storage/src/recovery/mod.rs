@@ -46,7 +46,7 @@ pub fn gate(root: &Path, exclusive: bool) -> Result<fs::File, Error> {
     Ok(file)
 }
 
-/// 与阻塞恢复入口使用同一套文件锁，在 Android 和桌面均可取消等待。
+/// 与阻塞恢复入口使用同一套文件锁，等待可被取消。
 pub fn try_lock_file(file: &fs::File, exclusive: bool) -> Result<bool, Error> {
     let result = if exclusive {
         fs2::FileExt::try_lock_exclusive(file)

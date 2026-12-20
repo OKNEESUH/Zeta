@@ -4,7 +4,7 @@ import { TextDecoder } from 'node:util';
 const fail = (code: string) => Object.assign(new Error('Invalid cryptographic operation'), { code, retryable: false });
 const utf8Forgiving = new TextDecoder('utf-8', { fatal: false });
 
-/** Byte encodings and bounds match the shared Park native bridge (lib/engine/crypto_bridge.dart). */
+/** Byte encodings and bounds match the shared Park native bridge. */
 export function cryptoOperation(op: string, args: Record<string, unknown>): unknown {
   switch (op) {
     case 'randomBytes': {
@@ -39,7 +39,7 @@ export function cryptoOperation(op: string, args: Record<string, unknown>): unkn
       const cipherBytes = Buffer.from(String(args.base64), 'base64');
       if (cipherBytes.length === 0 || cipherBytes.length % 16 !== 0) throw fail('PARSE');
       const decipher = createDecipheriv(`aes-${key.length * 8}-ecb`, key, null);
-      // Match lib/engine/crypto_bridge.dart: tolerate both PKCS#7 and non-standard / zero-padded blocks
+      // Tolerate both PKCS#7 and non-standard / zero-padded blocks.
       decipher.setAutoPadding(false);
       let plain: Buffer<ArrayBufferLike> = Buffer.concat([decipher.update(cipherBytes), decipher.final()]);
       if (plain.length > 0) {

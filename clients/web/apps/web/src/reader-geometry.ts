@@ -1,4 +1,4 @@
-/** Same normalized tap regions and spread ordering as the original reader_layout.dart. */
+/** Normalized tap regions and spread ordering for the shared reader layout. */
 export function tapAction(x:number,y:number,layout:number,vertical:boolean,rtl:boolean,invertH:boolean,invertV:boolean):-1|0|1 {
  if(layout===0)layout=vertical?2:1;
  if(rtl!==invertH)x=1-x;if(invertV)y=1-y;

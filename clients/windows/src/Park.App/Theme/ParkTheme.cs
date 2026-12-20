@@ -70,7 +70,7 @@ public sealed class ParkBrushScheme
 }
 
 /// <summary>
-/// Park Fluent Editorial token engine aligned with lib/ui/theme.dart &amp; docs/design/WINDOWS.md:
+/// Park Fluent Editorial token engine aligned with docs/design/WINDOWS.md:
 /// - Warm neutral surfaces so covers carry the color
 /// - WCAG AA (4.5:1) contrast calibration for all 6 preset accents + Windows system accent
 /// - Dual-voice typography (Segoe UI Variable + script-matched CJK sans vs ParkSerif reading voice)

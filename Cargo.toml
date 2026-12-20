@@ -1,5 +1,5 @@
 [workspace]
-members = ["native/park-ffi", "native/park-daemon", "native/park-domain", "native/park-runtime", "native/park-net", "native/park-storage", "native/park-media", "tools/park-bindgen"]
+members = ["native/park-ffi", "native/park-daemon", "native/park-domain", "native/park-runtime", "native/park-net", "native/park-storage", "native/park-media"]
 resolver = "2"
 
 [workspace.dependencies]

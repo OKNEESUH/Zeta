@@ -33,7 +33,7 @@ export function restoreImage(canvas: HTMLCanvasElement, image: HTMLImageElement,
 }
 
 /**
- * Lossless pixel-sampled comic margin trimmer (aligned with Android `cropWhiteBorders`).
+ * Lossless pixel-sampled comic margin trimmer.
  * Detects uniform white/near-black borders up to 18% per edge and draws only the content rect,
  * never clipping comic panels with `object-fit: cover`.
  */

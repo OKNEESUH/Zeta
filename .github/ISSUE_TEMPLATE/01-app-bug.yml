@@ -9,11 +9,6 @@ body:
       description: 可多选。在浏览器或已安装的 Web 应用中使用时，选 Web。
       multiple: true
       options:
-        - Android 手机
-        - Android 平板
-        - iPhone
-        - iPad
-        - macOS 客户端
         - Windows 客户端
         - Web 浏览器版
     validations:

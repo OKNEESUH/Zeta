@@ -7,7 +7,7 @@ public readonly record struct ProgressSelection(bool Comic, bool Video, bool Rea
 public static class ProgressMerge
 {
     /// <summary>
-    /// Exact port of lib/library/progress_merge.dart:
+    /// Merges chapter progress while preserving the newest user action.
     /// Comic page and video position independently take newer timestamps;
     /// read state follows whichever action happened most recently (never logical-OR overwriting newer unread).
     /// </summary>

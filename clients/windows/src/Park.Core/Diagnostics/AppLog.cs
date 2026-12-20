@@ -8,7 +8,7 @@ using Park.Core.Models;
 namespace Park.Core.Diagnostics;
 
 /// <summary>
-/// Strict whitelist diagnostics sanitizer aligned with lib/core/diagnostics.dart.
+/// Strict whitelist diagnostics sanitizer.
 /// Never records credentials, cookies, tokens, work titles, local paths, signed URLs, or arbitrary exception strings.
 /// </summary>
 public static partial class DiagnosticsSanitizer

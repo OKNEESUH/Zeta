@@ -3,7 +3,6 @@ FROM rust:1.97.1-bookworm AS daemon
 WORKDIR /app
 COPY Cargo.toml Cargo.lock ./
 COPY native ./native
-COPY tools/park-bindgen ./tools/park-bindgen
 COPY assets ./assets
 COPY clients/web/packages/domain-model/src/block-vocabulary.json ./clients/web/packages/domain-model/src/block-vocabulary.json
 RUN cargo build --release --locked -p park-daemon
@@ -16,7 +15,7 @@ COPY clients/web/packages ./packages
 COPY clients/web/apps ./apps
 COPY clients/web/scripts ./scripts
 COPY assets /app/assets
-COPY pubspec.yaml /app/pubspec.yaml
+COPY clients/windows/version.json /app/clients/windows/version.json
 RUN pnpm install --frozen-lockfile
 RUN node scripts/build.mjs --external-daemon
 RUN CI=true pnpm install --prod --frozen-lockfile --offline
@@ -26,7 +25,7 @@ ARG TARGETARCH
 ARG APT_MIRROR=""
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=8787 DATA_DIR=/data DOWNLOAD_DIR=/data/downloads WEB_SESSION_MODE=server PLAYWRIGHT_BROWSERS_PATH=/opt/browsers
 WORKDIR /app/clients/web
-COPY --from=build /app/pubspec.yaml /app/pubspec.yaml
+COPY --from=build /app/clients/windows/version.json /app/clients/windows/version.json
 COPY --from=build /app/clients/web/.nvmrc ./.nvmrc
 COPY --from=build /app/clients/web/package.json ./package.json
 COPY --from=build /app/clients/web/pnpm-workspace.yaml ./pnpm-workspace.yaml

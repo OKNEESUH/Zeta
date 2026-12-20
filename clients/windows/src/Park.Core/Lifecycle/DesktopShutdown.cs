@@ -70,7 +70,7 @@ public sealed class PendingDisposals
 }
 
 /// <summary>
-/// Four-stage desktop shutdown barrier aligned with lib/engine/desktop_shutdown.dart:
+/// Four-stage desktop shutdown barrier:
 /// Reversible before Flush completes; once committed, retries Stop until databases and runtimes close cleanly.
 /// </summary>
 public sealed class DesktopShutdown(

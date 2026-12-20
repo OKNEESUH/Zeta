@@ -3,7 +3,7 @@ import { dirname } from 'node:path';
 import { diagnosticCode, isSourceKey } from '@zeta/source-contract';
 
 /**
- * Whitelist-only rolling diagnostic logger aligned with lib/core/diagnostics.dart.
+ * Whitelist-only rolling diagnostic logger.
  * Never logs credentials, cookies, tokens, request bodies, raw exception messages,
  * work titles/content, local paths, or signed URLs.
  */

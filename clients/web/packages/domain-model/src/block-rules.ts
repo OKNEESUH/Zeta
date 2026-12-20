@@ -29,7 +29,7 @@ const strings = (value: unknown) =>
   Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
 const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Confirmed synonym groups synchronized with lib/core/block_rule.dart. */
+/** Confirmed synonym groups used by the shared block rules. */
 const SYNONYM_GROUPS = vocabulary.aliases;
 
 const KNOWN_NAMESPACES = new Set([
