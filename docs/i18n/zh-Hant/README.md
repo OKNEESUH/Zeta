@@ -31,18 +31,18 @@ Zeta 把分散在多個站點的內容整理到同一個 Windows 用戶端裡。
 
 | 資產 | 說明 |
 | --- | --- |
-| `Zeta-0.0.6-9-windows-x64-setup-unsigned.exe` | 安裝程式：依精靈指示安裝，可同時安裝隨包提供的 Brave 瀏覽器 |
-| `Zeta-0.0.6-9-windows-x64-setup-unsigned.exe.sha256` | 安裝程式的 SHA-256 校驗檔案 |
-| `Zeta-0.0.6-9-windows-x64-portable-unsigned.zip` | 可攜版：解壓縮到任意目錄後執行 `Zeta.exe` |
-| `Zeta-0.0.6-9-windows-x64-portable-unsigned.zip.sha256` | 可攜版的 SHA-256 校驗檔案 |
+| `Zeta-0.0.6-10-windows-x64-setup-unsigned.exe` | 安裝程式：依精靈指示安裝，可同時安裝隨包提供的 Brave 瀏覽器 |
+| `Zeta-0.0.6-10-windows-x64-setup-unsigned.exe.sha256` | 安裝程式的 SHA-256 校驗檔案 |
+| `Zeta-0.0.6-10-windows-x64-portable-unsigned.zip` | 可攜版：解壓縮到任意目錄後執行 `Zeta.exe` |
+| `Zeta-0.0.6-10-windows-x64-portable-unsigned.zip.sha256` | 可攜版的 SHA-256 校驗檔案 |
 
 安裝版預設將個人資料儲存在 `%LOCALAPPDATA%\Zeta`；可攜版的資料位於解壓縮目錄下的 `data` 資料夾，移動或備份時請一併保留。
 
 下載後請用對應的 `.sha256` 檔案核對完整性。以可攜版為例：
 
 ```powershell
-Get-FileHash .\Zeta-0.0.6-9-windows-x64-portable-unsigned.zip -Algorithm SHA256
-Get-Content .\Zeta-0.0.6-9-windows-x64-portable-unsigned.zip.sha256
+Get-FileHash .\Zeta-0.0.6-10-windows-x64-portable-unsigned.zip -Algorithm SHA256
+Get-Content .\Zeta-0.0.6-10-windows-x64-portable-unsigned.zip.sha256
 ```
 
 兩處的雜湊值一致（不區分大小寫）即通過校驗。目前資產未經程式碼簽章，Windows SmartScreen 可能在首次執行時提示未知發佈者；如對檔案來源或完整性有疑問，請勿執行。[平台說明](PLATFORMS.md) · [程式碼簽章政策](../../../CODE_SIGNING.md)

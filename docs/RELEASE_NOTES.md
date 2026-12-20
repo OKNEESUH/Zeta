@@ -9,6 +9,7 @@
 ### 修复
 - 修复分组列表被误判为空、筛选后空页中断翻页以及备用抓取返回错误分区的问题。
 - 修复验证后页面未恢复及部分站点 Cookie 域匹配失败的问题。
+- 修复外层首页只显示默认子分区内容，遗漏其他子分区可用资源的问题。
 
 ### 插件更新
 - SOOP 录播 0.0.10：跳过有限数量的筛选空页并保留原站分页位置。
@@ -27,6 +28,7 @@
 ### Fixes
 - Fixed grouped lists being treated as empty, filtered pages interrupting pagination, and fallback results from the wrong feed.
 - Fixed the page failing to return after verification and cookie domain matching for some sites.
+- Fixed discovery shelves showing only the default feed and missing resources available in other feeds.
 
 ### Plugin updates
 - SOOP Recordings 0.0.10: skips a bounded number of filtered empty pages while preserving the upstream pagination position.

@@ -24,11 +24,47 @@ internal static class DiscoveryFeed
             loaded = true;
             try
             {
-                var page = await AppHost.Instance.Sources.FetchFeedAsync(source, ct: request.Token);
+                var record = AppHost.Instance.Sources.GetSource(source);
+                if (record is null) return;
+                var feedKeys = record.Manifest.Feeds.Select(feed => feed.Key)
+                    .Prepend(record.Manifest.DefaultFeed ?? record.Manifest.Feeds.FirstOrDefault()?.Key ?? "latest")
+                    .Distinct(StringComparer.Ordinal).ToArray();
+                using var concurrency = new SemaphoreSlim(3);
+                var pages = await Task.WhenAll(feedKeys.Select(async feedKey =>
+                {
+                    await concurrency.WaitAsync(request.Token);
+                    try
+                    {
+                        return await AppHost.Instance.Sources.FetchFeedAsync(source, feedKey, ct: request.Token);
+                    }
+                    catch (OperationCanceledException) when (request.IsCancellationRequested) { throw; }
+                    catch (Exception) { return null; }
+                    finally { concurrency.Release(); }
+                }));
                 if (request.IsCancellationRequested) return;
                 var cards = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-                foreach (var work in page.Items.Where(w => !AppHost.Instance.CurrentBlockEngine.IsBlocked(w)).Take(12))
-                    cards.Children.Add(WorkCardBuilder.CreateCard(work, actions, width: 152, bindTitle: titles.Bind));
+                var items = pages.Where(page => page is not null)
+                    .Select(page => page!.Items.Concat(page.Sections.SelectMany(section => section.Items))
+                        .Where(work => !AppHost.Instance.CurrentBlockEngine.IsBlocked(work))
+                        .DistinctBy(work => work.Id, StringComparer.Ordinal).ToArray())
+                    .ToArray();
+                if (items.Length == 0)
+                    throw new InvalidOperationException("站点内容加载失败");
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                for (var index = 0; cards.Children.Count < 12; index++)
+                {
+                    var added = false;
+                    foreach (var feedItems in items)
+                    {
+                        if (index >= feedItems.Length) continue;
+                        var work = feedItems[index];
+                        if (!seen.Add(work.Id)) continue;
+                        cards.Children.Add(WorkCardBuilder.CreateCard(work, actions, width: 152, bindTitle: titles.Bind));
+                        added = true;
+                        if (cards.Children.Count == 12) break;
+                    }
+                    if (!added && items.All(feedItems => index >= feedItems.Length)) break;
+                }
                 shelf.Children.Clear();
                 if (cards.Children.Count > 0) shelf.Children.Add(new ScrollViewer { Content = cards, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
                     HorizontalScrollMode = ScrollMode.Enabled, VerticalScrollMode = ScrollMode.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled });

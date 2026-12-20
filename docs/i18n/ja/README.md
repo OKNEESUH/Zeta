@@ -31,18 +31,18 @@ Zeta は、複数のサイトに散らばるコンテンツをひとつの Windo
 
 | アセット | 説明 |
 | --- | --- |
-| `Zeta-0.0.6-9-windows-x64-setup-unsigned.exe` | インストーラー：ウィザードに従ってインストール。同梱の Brave ブラウザも同時にインストールできます |
-| `Zeta-0.0.6-9-windows-x64-setup-unsigned.exe.sha256` | インストーラーの SHA-256 チェックサムファイル |
-| `Zeta-0.0.6-9-windows-x64-portable-unsigned.zip` | ポータブル版：任意のフォルダーに展開し、`Zeta.exe` を実行します |
-| `Zeta-0.0.6-9-windows-x64-portable-unsigned.zip.sha256` | ポータブル版の SHA-256 チェックサムファイル |
+| `Zeta-0.0.6-10-windows-x64-setup-unsigned.exe` | インストーラー：ウィザードに従ってインストール。同梱の Brave ブラウザも同時にインストールできます |
+| `Zeta-0.0.6-10-windows-x64-setup-unsigned.exe.sha256` | インストーラーの SHA-256 チェックサムファイル |
+| `Zeta-0.0.6-10-windows-x64-portable-unsigned.zip` | ポータブル版：任意のフォルダーに展開し、`Zeta.exe` を実行します |
+| `Zeta-0.0.6-10-windows-x64-portable-unsigned.zip.sha256` | ポータブル版の SHA-256 チェックサムファイル |
 
 インストーラー版の個人データは既定で `%LOCALAPPDATA%\Zeta` に保存されます。ポータブル版のデータは展開先フォルダー内の `data` フォルダーにあるため、移動やバックアップの際は一緒に保持してください。
 
 ダウンロード後は対応する `.sha256` ファイルで完全性を確認してください。ポータブル版の例：
 
 ```powershell
-Get-FileHash .\Zeta-0.0.6-9-windows-x64-portable-unsigned.zip -Algorithm SHA256
-Get-Content .\Zeta-0.0.6-9-windows-x64-portable-unsigned.zip.sha256
+Get-FileHash .\Zeta-0.0.6-10-windows-x64-portable-unsigned.zip -Algorithm SHA256
+Get-Content .\Zeta-0.0.6-10-windows-x64-portable-unsigned.zip.sha256
 ```
 
 2 つのハッシュ値が一致すれば（大文字・小文字は区別しません）検証完了です。現在のアセットはコード署名されていないため、初回起動時に Windows SmartScreen が不明な発行元として警告を出す場合があります。配布元やファイルの完全性に不安がある場合は実行しないでください。[プラットフォームについて](PLATFORMS.md) · [コード署名ポリシー](../../../CODE_SIGNING.md)

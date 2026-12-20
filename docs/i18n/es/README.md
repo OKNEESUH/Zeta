@@ -31,18 +31,18 @@ La compilación de parche 0.0.6 está disponible para Windows x64 y ARM64. La ta
 
 | Recurso | Descripción |
 | --- | --- |
-| `Zeta-0.0.6-9-windows-x64-setup-unsigned.exe` | Instalador: sigue el asistente; opcionalmente también puedes instalar el navegador Brave incluido |
-| `Zeta-0.0.6-9-windows-x64-setup-unsigned.exe.sha256` | Archivo de suma de comprobación SHA-256 del instalador |
-| `Zeta-0.0.6-9-windows-x64-portable-unsigned.zip` | Versión portátil: descomprime en cualquier carpeta y ejecuta `Zeta.exe` |
-| `Zeta-0.0.6-9-windows-x64-portable-unsigned.zip.sha256` | Archivo de suma de comprobación SHA-256 de la versión portátil |
+| `Zeta-0.0.6-10-windows-x64-setup-unsigned.exe` | Instalador: sigue el asistente; opcionalmente también puedes instalar el navegador Brave incluido |
+| `Zeta-0.0.6-10-windows-x64-setup-unsigned.exe.sha256` | Archivo de suma de comprobación SHA-256 del instalador |
+| `Zeta-0.0.6-10-windows-x64-portable-unsigned.zip` | Versión portátil: descomprime en cualquier carpeta y ejecuta `Zeta.exe` |
+| `Zeta-0.0.6-10-windows-x64-portable-unsigned.zip.sha256` | Archivo de suma de comprobación SHA-256 de la versión portátil |
 
 El instalador guarda los datos personales en `%LOCALAPPDATA%\Zeta` de forma predeterminada. La versión portátil los guarda en la carpeta `data` dentro del directorio de extracción; conserva esa carpeta al moverla o hacer copias de seguridad.
 
 Tras la descarga, comprueba la integridad con el archivo `.sha256` correspondiente. Por ejemplo, para la versión portátil:
 
 ```powershell
-Get-FileHash .\Zeta-0.0.6-9-windows-x64-portable-unsigned.zip -Algorithm SHA256
-Get-Content .\Zeta-0.0.6-9-windows-x64-portable-unsigned.zip.sha256
+Get-FileHash .\Zeta-0.0.6-10-windows-x64-portable-unsigned.zip -Algorithm SHA256
+Get-Content .\Zeta-0.0.6-10-windows-x64-portable-unsigned.zip.sha256
 ```
 
 Si los dos valores hash coinciden (sin distinguir mayúsculas y minúsculas), la comprobación es correcta. Estos recursos no están firmados digitalmente, por lo que Windows SmartScreen puede advertir de un editor desconocido en el primer inicio. Si dudas del origen o de la integridad del archivo, no lo ejecutes. [Notas de plataforma](PLATFORMS.md) · [Política de firma de código](../../../CODE_SIGNING.md)

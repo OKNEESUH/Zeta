@@ -6,10 +6,10 @@
 
 | الملف | الوصف |
 | --- | --- |
-| `Zeta-0.0.6-9-windows-x64-setup-unsigned.exe` | المثبِّت: اتبع الإرشادات، ويمكنك أيضًا تثبيت متصفح Brave المضمّن |
-| `Zeta-0.0.6-9-windows-x64-setup-unsigned.exe.sha256` | ملف تجزئة SHA-256 الخاص بالمثبِّت |
-| `Zeta-0.0.6-9-windows-x64-portable-unsigned.zip` | النسخة المحمولة: فُكّ الضغط في أي مجلد ثم شغّل `Zeta.exe` |
-| `Zeta-0.0.6-9-windows-x64-portable-unsigned.zip.sha256` | ملف تجزئة SHA-256 الخاص بالنسخة المحمولة |
+| `Zeta-0.0.6-10-windows-x64-setup-unsigned.exe` | المثبِّت: اتبع الإرشادات، ويمكنك أيضًا تثبيت متصفح Brave المضمّن |
+| `Zeta-0.0.6-10-windows-x64-setup-unsigned.exe.sha256` | ملف تجزئة SHA-256 الخاص بالمثبِّت |
+| `Zeta-0.0.6-10-windows-x64-portable-unsigned.zip` | النسخة المحمولة: فُكّ الضغط في أي مجلد ثم شغّل `Zeta.exe` |
+| `Zeta-0.0.6-10-windows-x64-portable-unsigned.zip.sha256` | ملف تجزئة SHA-256 الخاص بالنسخة المحمولة |
 
 تحقّق من تجزئة SHA-256 للملف الذي نزّلته مقابل ملف `.sha256` المطابق قبل الاستخدام. هذه الملفات غير موقّعة، لذلك قد يعرض Windows SmartScreen تنبيهًا عند أول تشغيل؛ راجع [سياسة توقيع الشيفرة](../../../CODE_SIGNING.md) لمعرفة آلية التوقيع.
 

@@ -42,8 +42,11 @@ Zeta 将分散在不同站点的内容整理到统一的浏览、搜索和阅读
 下载后可用 PowerShell 核对文件，以下以便携包为例，运行时替换为实际文件名。
 
 ~~~powershell
-Get-FileHash .\Zeta-0.0.6-9-windows-x64-portable-unsigned.zip -Algorithm SHA256
-Get-Content .\Zeta-0.0.6-9-windows-x64-portable-unsigned.zip.sha256
+$package = Get-ChildItem .\Zeta-*-windows-x64-portable-unsigned.zip | Select-Object -First 1
+$expected = (Get-Content "$($package.FullName).sha256" -Raw).Trim().Split(' ')[0]
+$actual = (Get-FileHash $package.FullName -Algorithm SHA256).Hash
+if ($actual -ne $expected) { throw 'SHA-256 不匹配' }
+Write-Output 'SHA-256 校验通过'
 ~~~
 
 两个哈希值应一致。校验值用于检查文件是否完整，无法代替发布者签名。此补丁版未签名，Windows 可能提示未知发布者。无法确认来源时请勿运行。
