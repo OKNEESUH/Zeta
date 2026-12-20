@@ -4,9 +4,6 @@
 #ifndef AppVersion
 #define AppVersion "0.0.6"
 #endif
-#ifndef AppArch
-  #define AppArch "x64"
-#endif
 #ifndef SourceDir
   #error "SourceDir must be provided via /DSourceDir=..."
 #endif
@@ -38,13 +35,8 @@ WizardStyle=modern
 CloseApplications=yes
 SetupIconFile={#SourceDir}\Branding\app.ico
 UninstallDisplayIcon={app}\Zeta.exe
-#if AppArch == "arm64"
-ArchitecturesAllowed=arm64
-ArchitecturesInstallIn64BitMode=arm64
-#else
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-#endif
 
 [Languages]
 Name: "chinesesimplified"; MessagesFile: "ChineseSimplified.isl"

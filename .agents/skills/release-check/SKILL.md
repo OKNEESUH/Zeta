@@ -29,7 +29,7 @@ description: Zeta 桌面应用或官方插件发布前的检查清单。用户�
 ## 4. Windows 桌面应用
 
 - 桌面版本和构建号取自 `clients/windows/version.json`。除非用户要求，不要自行改版本。
-- 发布标签格式为 `v<version>+<buildNumber>`。核对 x64 与 ARM64 的安装程序、便携包和 SHA-256 文件，并验证摘要。
+- 发布标签格式为 `v<version>+<buildNumber>`。确认新发布仅附带一个 Windows x64 安装程序，并核对发布说明中的 SHA-256。保留已发布版本的附件。
 - 配置 SignPath 时核对正式签名；未签名构建需在文件名和发布说明中准确标示。
 - 有条件时覆盖安装上一版，检查用户数据、Cookie、书库、进度、下载及备份恢复。
 

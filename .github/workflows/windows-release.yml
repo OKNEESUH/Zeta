@@ -1,6 +1,10 @@
 name: Windows Release
 on:
   workflow_call:
+    outputs:
+      sha256:
+        description: SHA-256 of the Windows x64 installer
+        value: ${{ jobs.build.outputs.sha256 }}
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,10 +17,8 @@ jobs:
 
   build:
     needs: checks
-    strategy:
-      fail-fast: false
-      matrix:
-        arch: [x64, arm64]
+    outputs:
+      sha256: ${{ steps.package.outputs.sha256 }}
     runs-on: windows-latest
     environment: release
     timeout-minutes: 35
@@ -40,16 +42,17 @@ jobs:
             choco install innosetup --no-progress -y
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-      - name: Package Windows Setup EXE and Portable ZIP
+      - name: Package Windows x64 installer
+        id: package
         env:
           WINDOWS_PFX_BASE64: ${{ secrets.WINDOWS_PFX_BASE64 || '' }}
           WINDOWS_PFX_PASSWORD: ${{ secrets.WINDOWS_PFX_PASSWORD || '' }}
           WINDOWS_TIMESTAMP_URL: ${{ vars.WINDOWS_TIMESTAMP_URL || '' }}
-        run: node 'clients/windows/scripts/package-release.mjs' package '${{ matrix.arch }}'
+        run: node 'clients/windows/scripts/package-release.mjs' package x64
       - uses: actions/upload-artifact@v4
         with:
-          name: distribution-windows-${{ matrix.arch }}
-          path: test/distribution/*
+          name: distribution-windows-x64
+          path: test/distribution/Zeta-*-windows-x64-setup*.exe
           if-no-files-found: error
           retention-days: 7
       - name: Remove temporary signing material

@@ -34,8 +34,8 @@ const BRAVE_VERSION = '1.101.63';
 // 需要通过 SignPath 签名的应用文件（与 .github/signpath 中的产物配置保持一致）。
 const SIGNED_APP_FILES = ['Zeta.exe', 'Zeta.dll', 'Park.Core.dll', 'Park.Engine.dll', 'Park.Library.dll', 'park_ffi.dll'];
 
-async function ensureBraveInstaller(arch) {
-  const asset = arch === 'arm64' ? 'BraveBrowserStandaloneSilentSetupArm64.exe' : 'BraveBrowserStandaloneSilentSetup.exe';
+async function ensureBraveInstaller() {
+  const asset = 'BraveBrowserStandaloneSilentSetup.exe';
   const cacheDir = resolve(repoRoot, 'test/brave-installer');
   mkdirSync(cacheDir, { recursive: true });
   const target = join(cacheDir, asset);
@@ -146,15 +146,7 @@ function createZipFromDirectory(sourceDir, destinationZip) {
   });
 }
 
-function writeSha256Files(distDir, files) {
-  for (const file of files) {
-    const fullPath = join(distDir, file);
-    const digest = createHash('sha256').update(readFileSync(fullPath)).digest('hex');
-    writeFileSync(`${fullPath}.sha256`, `${digest}  ${basename(file)}\n`, 'utf8');
-  }
-}
-
-function publishApp(arch, publishDir, flags) {
+function publishApp(publishDir, flags) {
   run(process.execPath, ['clients/windows/scripts/sync-assets.mjs']);
   run(process.execPath, ['clients/windows/scripts/check-localizations.mjs']);
 
@@ -185,7 +177,7 @@ function publishApp(arch, publishDir, flags) {
   if (!existsSync(exePath)) {
     throw new Error(`缺少发布可执行文件: ${exePath}`);
   }
-  const machine = arch === 'arm64' ? 0xaa64 : 0x8664;
+  const machine = 0x8664; // IMAGE_FILE_MACHINE_AMD64
   for (const name of ['Zeta.exe', 'park_ffi.dll']) {
     const binary = readFileSync(join(publishDir, name));
     const header = binary.readUInt32LE(0x3c);
@@ -202,129 +194,80 @@ function publishApp(arch, publishDir, flags) {
   cpSync(syncedAssets, join(publishDir, 'assets'), { recursive: true });
 }
 
-async function createPackages(arch, publishDir, distDir, stageRoot, suffix, signing, flags) {
-  const basePrefix = `Zeta-${appVersion}-${buildNumber}-windows-${arch}`;
-  const generatedFiles = [];
+const arch = 'x64';
+const stageRoot = resolve(repoRoot, 'test/windows-stage-x64');
+const publishDir = join(stageRoot, 'app');
+const setupName = `Zeta-${appVersion}-${buildNumber}-windows-x64-setup`;
+const releaseTag = `v${appVersion}+${buildNumber}`;
 
-  // 1. Portable ZIP (includes portable.flag so data stays self-contained in ./data)
-  const portableDir = join(stageRoot, 'portable');
-  cpSync(publishDir, portableDir, { recursive: true });
-  writeFileSync(join(portableDir, 'portable.flag'), '', 'utf8');
-  const portableZipName = `${basePrefix}-portable${suffix}.zip`;
-  createZipFromDirectory(portableDir, join(distDir, portableZipName));
-  generatedFiles.push(portableZipName);
-
-  // 2. Standard User-Mode Installer EXE (Inno Setup 6)
-  if (!flags.has('--skip-installer')) {
-    const iscc = findIscc();
-    if (!iscc) {
-      throw new Error('未找到 Inno Setup 6 (ISCC.exe)；本地仅验证便携包时可传入 --skip-installer');
-    }
-    let braveInstaller = null;
-    try {
-      braveInstaller = await ensureBraveInstaller(arch);
-    } catch (error) {
-      console.warn(`警告: 未能获取 Brave 安装器，安装包将不包含 Brave: ${error.message}`);
-    }
-    const setupBaseName = `${basePrefix}-setup${suffix}`;
-    const issPath = join(windowsRoot, 'installer/Zeta.iss');
-    const isccArgs = [
-      `/DAppVersion=${appVersion}`,
-      `/DAppArch=${arch}`,
-      `/DSourceDir=${publishDir}`,
-      `/DOutputDir=${distDir}`,
-      `/DOutputBaseFilename=${setupBaseName}`,
-    ];
-    if (braveInstaller) {
-      isccArgs.push(`/DBraveInstaller=${braveInstaller}`);
-    }
-    isccArgs.push(issPath);
-    run(iscc, isccArgs);
-    const setupExeName = `${setupBaseName}.exe`;
-    signBinary(signing, join(distDir, setupExeName));
-    generatedFiles.push(setupExeName);
+async function createInstaller(distDir, suffix, signing) {
+  const iscc = findIscc();
+  if (!iscc) throw new Error('未找到 Inno Setup 6 (ISCC.exe)');
+  let braveInstaller;
+  try {
+    braveInstaller = await ensureBraveInstaller();
+  } catch (error) {
+    console.warn(`警告: 未能获取 Brave 安装器，安装包将不包含 Brave: ${error.message}`);
   }
-
-  writeSha256Files(distDir, generatedFiles);
-  return generatedFiles;
+  const baseName = setupName + suffix;
+  const args = [
+    `/DAppVersion=${appVersion}`,
+    `/DSourceDir=${publishDir}`,
+    `/DOutputDir=${distDir}`,
+    `/DOutputBaseFilename=${baseName}`,
+  ];
+  if (braveInstaller) args.push(`/DBraveInstaller=${braveInstaller}`);
+  run(iscc, [...args, join(windowsRoot, 'installer/Zeta.iss')]);
+  const installer = join(distDir, `${baseName}.exe`);
+  signBinary(signing, installer);
+  if (readdirSync(distDir).length !== 1) throw new Error('分发目录应仅包含一个 x64 安装程序');
+  const hash = createHash('sha256').update(readFileSync(installer)).digest('hex');
+  output('sha256', hash);
+  console.log(`Packaged Windows (x64): ${basename(installer)}`);
 }
 
-const command = process.argv[2];
-
+const [command, target, ...options] = process.argv.slice(2);
+const usage = '用法: metadata | package x64 [--single-node] | stage x64 | package-signed x64';
+if (process.env.GITHUB_REF_TYPE === 'tag' && process.env.GITHUB_REF_NAME !== releaseTag) {
+  throw new Error(`标签 (${process.env.GITHUB_REF_NAME}) 必须与 Windows 版本配置 (${releaseTag}) 一致`);
+}
 if (command === 'metadata') {
-  const refTag = process.env.GITHUB_REF_TYPE === 'tag' ? process.env.GITHUB_REF_NAME : '';
-  const releaseTag = `v${appVersion}+${buildNumber}`;
-  if (refTag && refTag !== releaseTag) {
-    throw new Error(`标签 (${refTag}) 必须与 Windows 版本配置 (${releaseTag}) 一致`);
-  }
-  const archChoice = (process.env.WINDOWS_ARCH ?? 'all').trim();
-  const archList = archChoice === 'x64' ? ['x64'] : archChoice === 'arm64' ? ['arm64'] : ['x64', 'arm64'];
   output('version', appVersion);
   output('build_number', buildNumber);
   output('tag', releaseTag);
-  output('matrix', JSON.stringify({ include: archList.map((arch) => ({ arch })) }));
-} else if (command === 'package') {
-  const arch = process.argv[3];
-  const flags = new Set(process.argv.slice(4));
-  if (arch !== 'x64' && arch !== 'arm64') {
-    throw new Error('用法: package <x64|arm64> [--skip-installer] [--single-node]');
-  }
-
-  const distDir = resolve(repoRoot, 'test/distribution');
-  const stageRoot = resolve(repoRoot, `test/windows-stage-${arch}`);
-  const publishDir = join(stageRoot, 'app');
-
-  rmSync(stageRoot, { recursive: true, force: true });
-  rmSync(distDir, { recursive: true, force: true });
-  mkdirSync(distDir, { recursive: true });
-  mkdirSync(publishDir, { recursive: true });
-
-  const signing = prepareSigning();
-  try {
-    publishApp(arch, publishDir, flags);
-    if (signing) signBinary(signing, join(publishDir, 'Zeta.exe'));
-    const generatedFiles = await createPackages(arch, publishDir, distDir, stageRoot, signing ? '' : '-unsigned', signing, flags);
-    console.log(`Packaged Windows (${arch}): ${generatedFiles.join(', ')}`);
-  } finally {
-    rmSync(resolve(repoRoot, 'test/signing'), { recursive: true, force: true });
-    rmSync(stageRoot, { recursive: true, force: true });
-  }
+  output('setup_name', setupName);
+} else if (target !== arch || options.some(option => option !== '--single-node' || command !== 'package')) {
+  throw new Error(usage);
 } else if (command === 'stage') {
-  const arch = process.argv[3];
-  if (arch !== 'x64' && arch !== 'arm64') {
-    throw new Error('用法: stage <x64|arm64>');
-  }
-  const stageRoot = resolve(repoRoot, `test/windows-stage-${arch}`);
-  const publishDir = join(stageRoot, 'app');
+  // Only the signing service needs a ZIP of the application files.
   rmSync(stageRoot, { recursive: true, force: true });
   mkdirSync(publishDir, { recursive: true });
-
-  publishApp(arch, publishDir, new Set());
-  const zipPath = join(stageRoot, 'app-signing.zip');
-  createZipFromDirectory(publishDir, zipPath);
-  console.log(`Staged Windows app for signing (${arch}): ${zipPath}`);
-} else if (command === 'package-signed') {
-  const arch = process.argv[3];
-  if (arch !== 'x64' && arch !== 'arm64') {
-    throw new Error('用法: package-signed <x64|arm64>');
-  }
-  const stageRoot = resolve(repoRoot, `test/windows-stage-${arch}`);
-  const publishDir = join(stageRoot, 'app');
-  for (const name of SIGNED_APP_FILES) {
-    if (!existsSync(join(publishDir, name))) {
-      throw new Error(`缺少已签名的应用文件: ${join(publishDir, name)}`);
+  publishApp(publishDir, new Set());
+  createZipFromDirectory(publishDir, join(stageRoot, 'app-signing.zip'));
+} else if (command === 'package' || command === 'package-signed') {
+  const staged = command === 'package-signed';
+  const distDir = resolve(repoRoot, staged ? 'test/distribution-signed' : 'test/distribution');
+  if (staged) {
+    for (const name of SIGNED_APP_FILES) {
+      if (!existsSync(join(publishDir, name))) throw new Error(`缺少已签名的应用文件: ${name}`);
     }
+  } else {
+    rmSync(stageRoot, { recursive: true, force: true });
+    mkdirSync(publishDir, { recursive: true });
   }
-  const distDir = resolve(repoRoot, 'test/distribution-signed');
   rmSync(distDir, { recursive: true, force: true });
   mkdirSync(distDir, { recursive: true });
-
   try {
-    const generatedFiles = await createPackages(arch, publishDir, distDir, stageRoot, '', null, new Set());
-    console.log(`Packaged signed Windows (${arch}): ${generatedFiles.join(', ')}`);
+    const signing = staged ? null : prepareSigning();
+    if (!staged) {
+      publishApp(publishDir, new Set(options));
+      signBinary(signing, join(publishDir, 'Zeta.exe'));
+    }
+    await createInstaller(distDir, staged || signing ? '' : '-unsigned', signing);
   } finally {
+    if (!staged) rmSync(resolve(repoRoot, 'test/signing'), { recursive: true, force: true });
     rmSync(stageRoot, { recursive: true, force: true });
   }
 } else {
-  throw new Error('用法: metadata | package <x64|arm64> [--skip-installer] | stage <x64|arm64> | package-signed <x64|arm64>');
+  throw new Error(usage);
 }

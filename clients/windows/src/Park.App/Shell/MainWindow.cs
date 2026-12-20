@@ -1097,7 +1097,7 @@ public sealed class MainWindow : Window
         });
     }
 
-    /// <summary>关闭所有主窗口，让进程在完成收尾后退出；用于覆盖更新前由独立更新脚本接手重启。</summary>
+    /// <summary>安装向导启动后，关闭所有主窗口并正常收尾。</summary>
     internal static void CloseAllForUpdate()
     {
         foreach (var window in OpenWindows.ToArray())
