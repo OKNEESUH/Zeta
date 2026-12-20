@@ -1,35 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!--
-  第二阶段签名：安装程序（setup.exe）与便携包（portable.zip）。
-  便携包内的程序文件在第一阶段已用 SignPath 证书签名，这里只校验签名，不重复签名。
--->
+<!-- 第二阶段仅签署 Windows x64 安装程序。 -->
 <artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
   <parameters>
     <parameter name="version" required="true" />
   </parameters>
   <zip-file>
-    <pe-file path="Zeta-*-windows-*-setup.exe" product-name="Zeta" product-version="${version}">
+    <pe-file path="Zeta-*-windows-x64-setup.exe" product-name="Zeta" product-version="${version}">
       <authenticode-sign />
     </pe-file>
-    <zip-file path="Zeta-*-windows-*-portable.zip">
-      <pe-file path="Zeta.exe">
-        <authenticode-verify />
-      </pe-file>
-      <pe-file path="Zeta.dll">
-        <authenticode-verify />
-      </pe-file>
-      <pe-file path="Park.Core.dll">
-        <authenticode-verify />
-      </pe-file>
-      <pe-file path="Park.Engine.dll">
-        <authenticode-verify />
-      </pe-file>
-      <pe-file path="Park.Library.dll">
-        <authenticode-verify />
-      </pe-file>
-      <pe-file path="park_ffi.dll">
-        <authenticode-verify />
-      </pe-file>
-    </zip-file>
   </zip-file>
 </artifact-configuration>

@@ -27,25 +27,11 @@ Zeta 把分散在多個站點的內容整理到同一個 Windows 用戶端裡。
 
 **[下載最新版本](https://github.com/OKNEESUH/Zeta/releases/latest)**
 
-0.0.6 補丁構建提供 Windows x64 與 ARM64 版本。表中以 x64 檔名為例，請在發布頁面選擇對應架構。套件均未簽署。
+從 [0.0.6+14](https://github.com/OKNEESUH/Zeta/releases/tag/v0.0.6%2B14) 的下一版起，Zeta 僅提供 Windows x64 安裝程式。請下載檔名含 `windows-x64-setup` 的 `.exe`。舊版使用者首次升級需手動安裝。
 
-| 資產 | 說明 |
-| --- | --- |
-| `Zeta-0.0.6-10-windows-x64-setup-unsigned.exe` | 安裝程式：依精靈指示安裝，可同時安裝隨包提供的 Brave 瀏覽器 |
-| `Zeta-0.0.6-10-windows-x64-setup-unsigned.exe.sha256` | 安裝程式的 SHA-256 校驗檔案 |
-| `Zeta-0.0.6-10-windows-x64-portable-unsigned.zip` | 可攜版：解壓縮到任意目錄後執行 `Zeta.exe` |
-| `Zeta-0.0.6-10-windows-x64-portable-unsigned.zip.sha256` | 可攜版的 SHA-256 校驗檔案 |
+請在執行前核對發行說明中的 SHA-256。0.0.6+14 請使用同名的 `.sha256` 檔案。檔名含 `unsigned` 表示尚未簽署。
 
-安裝版預設將個人資料儲存在 `%LOCALAPPDATA%\Zeta`；可攜版的資料位於解壓縮目錄下的 `data` 資料夾，移動或備份時請一併保留。
-
-下載後請用對應的 `.sha256` 檔案核對完整性。以可攜版為例：
-
-```powershell
-Get-FileHash .\Zeta-0.0.6-10-windows-x64-portable-unsigned.zip -Algorithm SHA256
-Get-Content .\Zeta-0.0.6-10-windows-x64-portable-unsigned.zip.sha256
-```
-
-兩處的雜湊值一致（不區分大小寫）即通過校驗。目前資產未經程式碼簽章，Windows SmartScreen 可能在首次執行時提示未知發佈者；如對檔案來源或完整性有疑問，請勿執行。[平台說明](PLATFORMS.md) · [程式碼簽章政策](../../../CODE_SIGNING.md)
+[平台說明](PLATFORMS.md) · [程式碼簽章政策](../../../CODE_SIGNING.md)
 
 <a id="features"></a>
 
@@ -63,7 +49,7 @@ Get-Content .\Zeta-0.0.6-10-windows-x64-portable-unsigned.zip.sha256
 | 作品資料與原站互動 | 瀏覽、搜尋與篩選作品資料；在支援的站點查看評論、回覆與圖片。 |
 | 翻譯與過濾 | 翻譯標題、簡介、標籤、評論、正文與搜尋詞；可下載標籤詞庫，目前語言詞包優先，並可依標籤封鎖不想看的內容。 |
 | 隱私與備份 | 應用程式鎖、無痕瀏覽、封面模糊與安全畫面（防截圖）；備份並還原收藏、進度、訂閱與設定。 |
-| 軟體更新 | 在設定頁一鍵檢查更新，有新版本時顯示紅點；校驗 `.sha256` 後啟動安裝，只替換程式檔案，不改動已下載的內容與個人資料。 |
+| 軟體更新 | 在設定中檢查更新。Zeta 會驗證安裝程式，再開啟安裝精靈。 |
 
 ## 快速上手
 

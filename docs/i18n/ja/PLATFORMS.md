@@ -1,12 +1,13 @@
 # 対応プラットフォームとインストール
 
-0.0.6 のパッチビルドは Windows x64 と ARM64 向けです。表は x64 のファイル名の例です。リリースページで対応するアーキテクチャを選択してください。パッケージは未署名です。
+Zeta は [0.0.6+14](https://github.com/OKNEESUH/Zeta/releases/tag/v0.0.6%2B14) の次のリリースから Windows x64 用インストーラーのみを配布します。ファイル名に `windows-x64-setup` を含む `.exe` をダウンロードしてください。旧版からの初回更新は手動で行います。
 
-| アセット | 説明 |
-| --- | --- |
-| `Zeta-0.0.6-10-windows-x64-setup-unsigned.exe` | インストーラー。指示に従ってインストールし、同梱の Brave ブラウザも同時にインストールできます |
-| `Zeta-0.0.6-10-windows-x64-setup-unsigned.exe.sha256` | インストーラーの SHA-256 チェックサムファイル |
-| `Zeta-0.0.6-10-windows-x64-portable-unsigned.zip` | ポータブル版。任意のフォルダに展開し、`Zeta.exe` を実行します |
-| `Zeta-0.0.6-10-windows-x64-portable-unsigned.zip.sha256` | ポータブル版の SHA-256 チェックサムファイル |
+実行前にリリースノートの SHA-256 と照合してください。0.0.6+14 では同名の `.sha256` ファイルを使用します。ファイル名に `unsigned` がある場合は未署名です。
 
-使用前に、対応する `.sha256` ファイルでダウンロードしたファイルの SHA-256 を確認してください。現在のアセットはコード署名されていないため、初回起動時に Windows SmartScreen の警告が表示される場合があります。署名の流れは[コード署名ポリシー](../../../CODE_SIGNING.md)を参照してください。
+```powershell
+Get-FileHash .\Zeta-*-windows-x64-setup*.exe -Algorithm SHA256 | Format-List Path, Hash
+```
+
+既定の保存先は `%LOCALAPPDATA%\Zeta` です。ポータブル版から移行する前に `data` フォルダーをバックアップしてください。
+
+[コード署名ポリシー](../../../CODE_SIGNING.md)

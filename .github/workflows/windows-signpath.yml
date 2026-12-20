@@ -1,21 +1,13 @@
 name: Windows SignPath
 
 # 通过 SignPath.io 开源代码签名服务（证书由 SignPath Foundation 提供）为 Windows 发布产物签名。
-# 分两阶段：先签应用程序文件，再签安装程序并校验便携包内的程序文件签名。
+# 分两阶段：先签应用程序文件，再签 Windows x64 安装程序。
 # 相关文件：.github/signpath/windows-app-signing.xml、.github/signpath/windows-package-signing.xml
 on:
   workflow_dispatch:
     inputs:
-      arch:
-        description: 目标架构
-        required: true
-        default: x64
-        type: choice
-        options:
-          - x64
-          - arm64
       attach_to_release:
-        description: 签名完成后上传到对应的 GitHub Release（v<版本>）
+        description: 将已签名的安装程序上传到对应版本的空 Release 草稿
         required: false
         default: false
         type: boolean
@@ -25,7 +17,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: windows-signpath-${{ inputs.arch }}
+  group: windows-signpath-x64
   cancel-in-progress: false
 
 jobs:
@@ -63,14 +55,14 @@ jobs:
           }
 
       - name: Stage unsigned app files
-        run: node 'clients/windows/scripts/package-release.mjs' stage '${{ inputs.arch }}'
+        run: node 'clients/windows/scripts/package-release.mjs' stage x64
 
       - name: Upload unsigned app artifact
         id: app-artifact
         uses: actions/upload-artifact@v4
         with:
-          name: signpath-app-unsigned-${{ inputs.arch }}
-          path: test/windows-stage-${{ inputs.arch }}/app-signing.zip
+          name: signpath-app-unsigned-x64
+          path: test/windows-stage-x64/app-signing.zip
           if-no-files-found: error
           retention-days: 7
 
@@ -91,7 +83,7 @@ jobs:
 
       - name: Verify signed app files
         run: |
-          $app = "test/windows-stage-${{ inputs.arch }}/app"
+          $app = "test/windows-stage-x64/app"
           Copy-Item -Path 'signed-app/*' -Destination $app -Recurse -Force
           $failed = $false
           foreach ($name in 'Zeta.exe', 'Zeta.dll', 'Park.Core.dll', 'Park.Engine.dll', 'Park.Library.dll', 'park_ffi.dll') {
@@ -101,15 +93,15 @@ jobs:
           }
           if ($failed) { throw '签名后的应用文件签名校验失败' }
 
-      - name: Package signed installer and portable ZIP
-        run: node 'clients/windows/scripts/package-release.mjs' package-signed '${{ inputs.arch }}'
+      - name: Package Windows x64 installer with signed app files
+        run: node 'clients/windows/scripts/package-release.mjs' package-signed x64
 
       - name: Upload unsigned package artifact
         id: package-artifact
         uses: actions/upload-artifact@v4
         with:
-          name: signpath-package-unsigned-${{ inputs.arch }}
-          path: test/distribution-signed/*
+          name: signpath-package-unsigned-x64
+          path: test/distribution-signed/${{ steps.meta.outputs.setup_name }}.exe
           if-no-files-found: error
           retention-days: 7
 
@@ -128,43 +120,46 @@ jobs:
           parameters: |
             version: "${{ steps.meta.outputs.version }}"
 
-      - name: Verify signed package and write checksums
+      - name: Verify signed installer
+        id: signed
         run: |
-          if (-not (Test-Path 'signed-package')) { throw '缺少已签名的分发包' }
-          New-Item -ItemType Directory -Force -Path 'test/distribution-signed' | Out-Null
-          Copy-Item -Path 'signed-package/*' -Destination 'test/distribution-signed' -Recurse -Force
-          $setup = Get-ChildItem 'test/distribution-signed' -Filter "Zeta-*-windows-${{ inputs.arch }}-setup.exe" | Select-Object -First 1
-          if (-not $setup) { throw '缺少已签名的安装程序' }
-          $sig = Get-AuthenticodeSignature $setup.FullName
-          Write-Host "setup.exe : $($sig.Status) - $($sig.SignerCertificate.Subject)"
+          $setup = Get-Item -LiteralPath 'signed-package/${{ steps.meta.outputs.setup_name }}.exe' -ErrorAction Stop
+          $sig = Get-AuthenticodeSignature -LiteralPath $setup.FullName
           if ($sig.Status -ne 'Valid') { throw '安装程序签名校验失败' }
-          Get-ChildItem 'test/distribution-signed' -Include '*.exe','*.zip' -Recurse | ForEach-Object {
-            $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant()
-            "$hash  $($_.Name)`n" | Set-Content -Encoding utf8 -NoNewline (Join-Path $_.DirectoryName "$($_.Name).sha256")
-          }
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $setup.FullName).Hash.ToLowerInvariant()
+          "sha256=$hash" >> $env:GITHUB_OUTPUT
+          "SHA-256  $hash  $($setup.Name)" >> $env:GITHUB_STEP_SUMMARY
 
-      - name: Upload signed distribution
+      - name: Upload signed installer
         uses: actions/upload-artifact@v4
         with:
-          name: distribution-windows-${{ inputs.arch }}-signed
-          path: test/distribution-signed/*
+          name: distribution-windows-x64-signed
+          path: signed-package/${{ steps.meta.outputs.setup_name }}.exe
           if-no-files-found: error
           retention-days: 30
 
-      - name: Attach signed artifacts to GitHub Release
+      - name: Attach signed installer to an empty release draft
         if: ${{ inputs.attach_to_release }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+          SETUP_NAME: ${{ steps.meta.outputs.setup_name }}.exe
+          SHA256: ${{ steps.signed.outputs.sha256 }}
         run: |
-          $tag = "v${{ steps.meta.outputs.version }}"
-          gh release view $tag --repo ${{ github.repository }} | Out-Null
-          if ($LASTEXITCODE -ne 0) { throw "未找到 GitHub Release $tag" }
-          gh release upload $tag test/distribution-signed/* --clobber --repo ${{ github.repository }}
-          if ($LASTEXITCODE -ne 0) { throw '上传签名产物到 Release 失败' }
+          $release = gh release view $env:RELEASE_TAG --json isDraft,assets,body | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$release.isDraft -or $release.assets.Count -ne 0) {
+            throw '只允许向对应版本的空草稿添加安装程序，已发布的版本保持不变'
+          }
+          $notes = "$($release.body)`n`n- SHA-256  $env:SHA256  $env:SETUP_NAME`n"
+          Set-Content -LiteralPath 'test/windows-release-notes.md' -Value $notes -Encoding utf8
+          gh release edit $env:RELEASE_TAG --notes-file test/windows-release-notes.md
+          if ($LASTEXITCODE -ne 0) { throw '写入校验值失败' }
+          gh release upload $env:RELEASE_TAG "signed-package/$env:SETUP_NAME"
+          if ($LASTEXITCODE -ne 0) { throw '上传签名安装程序失败' }
 
       - name: Clean temporary signing staging
         if: always()
         run: |
-          foreach ($path in 'signed-app', 'signed-package', "test/windows-stage-${{ inputs.arch }}") {
+          foreach ($path in 'signed-app', 'signed-package', "test/windows-stage-x64") {
             if (Test-Path $path) { Remove-Item -LiteralPath $path -Recurse -Force }
           }

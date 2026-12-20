@@ -1369,7 +1369,9 @@ public static class LibraryAndSettingsViews
             updateStatus.Visibility = Visibility.Visible;
             updateNotes.Text = pending.Notes;
             updateNotes.Visibility = string.IsNullOrWhiteSpace(pending.Notes) ? Visibility.Collapsed : Visibility.Visible;
-            installUpdateBtn.Visibility = Visibility.Visible;
+            installUpdateBtn.Visibility = AppUpdateService.CanInstall ? Visibility.Visible : Visibility.Collapsed;
+            if (!AppUpdateService.CanInstall)
+                updateStatus.Text += "\n" + L.Tr("此平台请前往官方发布页下载并手动安装。");
         }
 
         updateCheckButton.Click += async (_, _) =>
@@ -1415,7 +1417,7 @@ public static class LibraryAndSettingsViews
             {
                 XamlRoot = body.XamlRoot,
                 Title = L.Tr("软件更新"),
-                Content = L.Tr("确认后将下载并校验新版程序文件，然后退出应用、覆盖现有程序并自动重启；用户数据和设置会保留。"),
+                Content = L.Tr("确认后，Zeta 会下载并校验安装包，然后关闭所有 Zeta 窗口。请在安装向导中完成更新。"),
                 PrimaryButtonText = L.Tr("下载并更新"),
                 CloseButtonText = L.Tr("取消"),
                 DefaultButton = ContentDialogButton.Primary,
@@ -1425,16 +1427,16 @@ public static class LibraryAndSettingsViews
             updateCheckButton.IsEnabled = false;
             installUpdateBtn.IsEnabled = false;
             openReleaseBtn.IsEnabled = false;
-            updateStatus.Text = L.Tr("正在下载并校验新版程序文件…");
+            updateStatus.Text = L.Tr("正在下载并校验安装包…");
             updateStatus.Visibility = Visibility.Visible;
             updateProgress.Value = 0;
             updateProgress.Visibility = Visibility.Visible;
             try
             {
-                await AppUpdateService.PrepareUpdateAsync(release,
+                await AppUpdateService.StartInstallerAsync(release,
                     progress => body.DispatcherQueue.TryEnqueue(() => updateProgress.Value = progress));
                 updateProgress.Value = 1;
-                updateStatus.Text = L.Tr("正在退出并准备覆盖更新…");
+                updateStatus.Text = L.Tr("正在关闭 Zeta，请在安装向导中继续。");
                 MainWindow.CloseAllForUpdate();
             }
             catch (Exception ex)

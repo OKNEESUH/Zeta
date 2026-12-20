@@ -29,27 +29,24 @@ node 'clients/windows/scripts/check-localizations.mjs'
 dotnet build 'clients/windows/src/Park.App/Park.App.csproj' -c Release
 ```
 
-生成便携目录（Unpackaged 自包含部署，`WindowsPackageType=None`）：
+本地调试可生成自包含目录，正式分发只使用安装程序。
 
 ```powershell
 dotnet publish 'clients/windows/src/Park.App/Park.App.csproj' -c Release -r win-x64 -o 'clients/windows/publish/win-x64'
 ```
 
-使用统一打包脚本输出便携包与用户态安装包至被忽略的 `test/distribution/`（连带 `.sha256` 校验摘要）：
+在装有 Inno Setup 6 的 Windows 环境中运行以下命令。脚本检查 `Zeta.exe` 和 `park_ffi.dll` 的 x64 架构，在 `test/distribution/` 生成一个安装程序并输出 SHA-256。
 
 ```powershell
 node 'clients/windows/scripts/package-release.mjs' package x64
 ```
 
-本机未安装 Inno Setup 6 时，可附加 `--skip-installer` 仅验证便携 ZIP 打包。
-
-`windows-signpath.yml` 通过 `stage <arch>` 生成待签的应用文件压缩包（`test/windows-stage-<arch>/app-signing.zip`），签名后通过 `package-signed <arch>` 使用 `test/windows-stage-<arch>/app/` 中已签名的程序文件生成安装程序与便携包至 `test/distribution-signed/`。这两个命令会先构建（会触发原生库构建），不依赖 PFX 证书。
-
 ## 发布流水线
 
-- `.github/workflows/windows-ci.yml`：仅供 `workflow_call` 调用，在 `windows-latest` 执行共享资产同步、八语言文案扫描与 WinUI 3 Release 编译检查。
-- `.github/workflows/windows-release.yml` 由主发布工作流调用。推送对应版本标签后，Windows 检查通过即构建 x64 和 ARM64 安装程序、便携 ZIP 及校验文件，由主流程与移动端产物一起上传。每个目标独立构建对应架构的 `park_ffi.dll`。打包前核对主程序和核心 DLL 的 PE 架构。
-- 代码签名（SignPath 开源签名）：正式 Windows 发布使用 SignPath.io 的开源代码签名（证书由 SignPath Foundation 提供）。在 Actions 页手动触发 `windows-signpath.yml` 并选择架构，工作流分两阶段提交签名请求：先签应用文件（`Zeta.exe`、`Zeta.dll`、`Park.Core.dll`、`Park.Engine.dll`、`Park.Library.dll`、`park_ffi.dll`），校验签名后再组装安装程序与便携包，随后签安装程序并校验便携包内程序文件的签名，最终输出 `test/distribution-signed/` 下的已签产物与校验和。产物配置位于 `.github/signpath/`。需要仓库 secret `SIGNPATH_API_TOKEN`，以及变量 `SIGNPATH_ORGANIZATION_ID`、`SIGNPATH_PROJECT_SLUG`、`SIGNPATH_SIGNING_POLICY_SLUG`（可选变量 `SIGNPATH_APP_CONFIGURATION_SLUG`、`SIGNPATH_PACKAGE_CONFIGURATION_SLUG`，默认 `windows-app`、`windows-package`）。说明见 [代码签名政策](../../CODE_SIGNING.md)。
+- `windows-ci.yml` 同步共享资产，检查八语言文案并编译 WinUI 3 Release。
+- `windows-release.yml` 只构建 Windows x64 安装程序。可单独手动运行以测试打包。只有 `release.yml` 的版本标签流程会核对下载后的安装包与构建时输出的摘要，创建 GitHub Release 并将 SHA-256 加入发布说明。已发布版本保留原附件。
+- 可选的 `windows-signpath.yml` 使用 `stage x64` 生成供签名服务处理的内部压缩包。验证签名后，`package-signed x64` 将应用文件打包成安装程序，交由 SignPath 签署。工作流只分发校验通过的 EXE。配置见[代码签名政策](../../CODE_SIGNING.md)和[发布说明](../DEVELOPMENT.md#Windows-构建与发布)。
+
 - 本地/旧版证书签名：`release` 环境同时配置 `WINDOWS_PFX_BASE64` 与 `WINDOWS_PFX_PASSWORD` 时仍会自动对主程序与安装包执行 SHA-256 Authenticode 签名及校验，结束后在 `always()` 步骤销毁 `test/signing/` 临时证书材料；部分缺失直接失败，完全未配置时输出带 `-unsigned` 标识的分发包。
 
 ## 运行机制与安全边界

@@ -19,7 +19,7 @@
 - 绅士漫画 0.0.12：同步插件脚本与官方清单版本。
 
 ### 注意事项
-- 此补丁保持版本号 0.0.6，请手动下载并安装最新补丁包。Windows 安装包和便携包均未签名，使用前请核对来源及 SHA-256。
+- 从 0.0.6+14 或更早版本升级时，请手动下载 Windows x64 安装程序。便携版用户请先备份数据。运行前请核对 SHA-256，文件名含 unsigned 表示未签名。
 
 ## English
 
@@ -42,4 +42,4 @@
 - WNACG 0.0.12: aligns the plugin script version with the official index.
 
 ### Notes
-- The version remains 0.0.6. Download and install the new patch package manually. Windows packages are unsigned. Verify the source and SHA-256 before use.
+- To upgrade from 0.0.6+14 or earlier, download the Windows x64 installer manually. Back up portable data first. Verify SHA-256 before running the installer. A filename containing unsigned indicates an unsigned build.

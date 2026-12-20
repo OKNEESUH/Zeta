@@ -27,25 +27,11 @@ Zeta reúne en un solo cliente de Windows el contenido disperso en multitud de s
 
 **[Descargar la última versión](https://github.com/OKNEESUH/Zeta/releases/latest)**
 
-La compilación de parche 0.0.6 está disponible para Windows x64 y ARM64. La tabla muestra ejemplos de nombres x64. Elige la arquitectura correspondiente en la página de versiones. Los paquetes no están firmados.
+A partir de la versión posterior a [0.0.6+14](https://github.com/OKNEESUH/Zeta/releases/tag/v0.0.6%2B14), Zeta solo distribuirá el instalador para Windows x64. Descarga el `.exe` cuyo nombre contiene `windows-x64-setup`. La primera actualización desde una versión anterior debe instalarse manualmente.
 
-| Recurso | Descripción |
-| --- | --- |
-| `Zeta-0.0.6-10-windows-x64-setup-unsigned.exe` | Instalador: sigue el asistente; opcionalmente también puedes instalar el navegador Brave incluido |
-| `Zeta-0.0.6-10-windows-x64-setup-unsigned.exe.sha256` | Archivo de suma de comprobación SHA-256 del instalador |
-| `Zeta-0.0.6-10-windows-x64-portable-unsigned.zip` | Versión portátil: descomprime en cualquier carpeta y ejecuta `Zeta.exe` |
-| `Zeta-0.0.6-10-windows-x64-portable-unsigned.zip.sha256` | Archivo de suma de comprobación SHA-256 de la versión portátil |
+Antes de ejecutarlo, compara el SHA-256 con el de las notas de la versión. Para 0.0.6+14 usa el archivo `.sha256` correspondiente. Si el nombre contiene `unsigned`, el instalador no está firmado.
 
-El instalador guarda los datos personales en `%LOCALAPPDATA%\Zeta` de forma predeterminada. La versión portátil los guarda en la carpeta `data` dentro del directorio de extracción; conserva esa carpeta al moverla o hacer copias de seguridad.
-
-Tras la descarga, comprueba la integridad con el archivo `.sha256` correspondiente. Por ejemplo, para la versión portátil:
-
-```powershell
-Get-FileHash .\Zeta-0.0.6-10-windows-x64-portable-unsigned.zip -Algorithm SHA256
-Get-Content .\Zeta-0.0.6-10-windows-x64-portable-unsigned.zip.sha256
-```
-
-Si los dos valores hash coinciden (sin distinguir mayúsculas y minúsculas), la comprobación es correcta. Estos recursos no están firmados digitalmente, por lo que Windows SmartScreen puede advertir de un editor desconocido en el primer inicio. Si dudas del origen o de la integridad del archivo, no lo ejecutes. [Notas de plataforma](PLATFORMS.md) · [Política de firma de código](../../../CODE_SIGNING.md)
+[Notas de plataforma](PLATFORMS.md) · [Política de firma de código](../../../CODE_SIGNING.md)
 
 <a id="features"></a>
 
@@ -63,7 +49,7 @@ Si los dos valores hash coinciden (sin distinguir mayúsculas y minúsculas), la
 | Fichas y comunidad | Examina, busca y filtra la información de las obras, y lee comentarios, respuestas e imágenes en los sitios compatibles. |
 | Traducción y filtros | Traduce títulos, descripciones, etiquetas, comentarios, texto y términos de búsqueda. Descarga diccionarios de etiquetas, prioriza el del idioma actual y oculta por etiqueta el contenido que prefieras no ver. |
 | Privacidad y copias | Bloqueo de la aplicación, navegación privada, portadas difuminadas y una pantalla segura que impide capturas. Haz copias de seguridad y restaura favoritos, progreso, suscripciones y ajustes. |
-| Actualizaciones | Comprueba si hay versiones nuevas con un clic desde Ajustes y verás un punto rojo cuando estén listas. Zeta verifica el archivo `.sha256` antes de iniciar el instalador y solo reemplaza archivos del programa, sin tocar tus descargas ni tus datos personales. |
+| Actualizaciones | Busca actualizaciones en Ajustes. Zeta verifica el instalador antes de abrir el asistente. |
 
 ## Primeros pasos
 

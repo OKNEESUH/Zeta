@@ -1,12 +1,13 @@
 # Plataformas e instalación
 
-La compilación de parche 0.0.6 está disponible para Windows x64 y ARM64. La tabla muestra ejemplos de nombres x64. Elige la arquitectura correspondiente en la página de versiones. Los paquetes no están firmados.
+A partir de la versión posterior a [0.0.6+14](https://github.com/OKNEESUH/Zeta/releases/tag/v0.0.6%2B14), Zeta solo distribuirá el instalador para Windows x64. Descarga el `.exe` cuyo nombre contiene `windows-x64-setup`. La primera actualización desde una versión anterior debe instalarse manualmente.
 
-| Recurso | Descripción |
-| --- | --- |
-| `Zeta-0.0.6-10-windows-x64-setup-unsigned.exe` | Instalador: sigue las instrucciones; también puedes instalar el navegador Brave incluido |
-| `Zeta-0.0.6-10-windows-x64-setup-unsigned.exe.sha256` | Archivo de suma de comprobación SHA-256 del instalador |
-| `Zeta-0.0.6-10-windows-x64-portable-unsigned.zip` | Portátil: descomprime en cualquier carpeta y ejecuta `Zeta.exe` |
-| `Zeta-0.0.6-10-windows-x64-portable-unsigned.zip.sha256` | Archivo de suma de comprobación SHA-256 de la versión portátil |
+Antes de ejecutarlo, compara el SHA-256 con el de las notas de la versión. Para 0.0.6+14 usa el archivo `.sha256` correspondiente. Si el nombre contiene `unsigned`, el instalador no está firmado.
 
-Antes de usarlos, comprueba la suma SHA-256 del archivo descargado con el archivo `.sha256` correspondiente. Estos recursos no están firmados, por lo que Windows SmartScreen puede mostrar un aviso al iniciarlos por primera vez; consulta la [política de firma de código](../../../CODE_SIGNING.md) para conocer el proceso de firma.
+```powershell
+Get-FileHash .\Zeta-*-windows-x64-setup*.exe -Algorithm SHA256 | Format-List Path, Hash
+```
+
+Los datos se guardan en `%LOCALAPPDATA%\Zeta` de forma predeterminada. Antes de cambiar desde la versión portátil, haz una copia de la carpeta `data`.
+
+[Política de firma de código](../../../CODE_SIGNING.md)
