@@ -550,7 +550,12 @@ public static class DiscoverAndSearchViews
         void AppendItems(IEnumerable<WorkItem> items)
         {
             var fresh = items.Where(Passes).ToList();
-            if (fresh.Count == 0) { RebuildFooter(); return; }
+            if (fresh.Count == 0)
+            {
+                if (!hasNextPage && !cachedItems.Any(Passes)) RenderItems();
+                else RebuildFooter();
+                return;
+            }
             if (listHost is null && gridHost is null)
             {
                 RenderItems();
@@ -633,6 +638,8 @@ public static class DiscoverAndSearchViews
                     : await AppHost.Instance.Sources.FetchFeedAsync(sourceKey, currentFeed, requestedPage, currentCursor, preset["filters"] as JsonObject, request.Token, Review);
                 if (generation != requestGeneration || request.IsCancellationRequested) return;
 
+                // 首次渲染和追加都会立即创建页脚，此时请求已完成。
+                pageLoading = false;
                 ShowPage(page, requestedPage, append);
             }
             catch (Exception) when (request.IsCancellationRequested) { }
@@ -651,7 +658,7 @@ public static class DiscoverAndSearchViews
                 if (generation == requestGeneration)
                 {
                     pageLoading = false;
-                    if (append) RebuildFooter();
+                    if (append && nextPageError is not null) RebuildFooter();
                 }
             }
 
@@ -661,7 +668,6 @@ public static class DiscoverAndSearchViews
                 if (append)
                 {
                     nextPageError = message;
-                    RenderItems();
                     return;
                 }
                 var retry = ParkKit.PrimaryButton(L.Tr("重试"), "\uE72C", () => _ = LoadPageAsync(false));
@@ -1112,7 +1118,9 @@ public static class DiscoverAndSearchViews
             requestGeneration++;
             pageRequest?.Cancel();
             randomRequest?.Cancel();
+            var interruptedAppend = pageLoading && currentPage > 0;
             pageLoading = false;
+            if (interruptedAppend) RebuildFooter();
         };
         return pageGrid;
     }
