@@ -357,6 +357,21 @@ public sealed partial class SourceManager
         return pageObj;
     }
 
+    /// <summary>Clear cached feed pages after an account session changes.</summary>
+    public void InvalidateFeedCache(string sourceKey, string? feedKey = null)
+    {
+        if (!string.IsNullOrEmpty(feedKey))
+        {
+            _feedCache.TryRemove(sourceKey + "\u001f" + feedKey, out _);
+            return;
+        }
+
+        var prefix = sourceKey + "\u001f";
+        foreach (var key in _feedCache.Keys)
+            if (key.StartsWith(prefix, StringComparison.Ordinal))
+                _feedCache.TryRemove(key, out _);
+    }
+
     /// <summary>哪些 feed 失败值得用浏览器再试一次：登录/配置类错误浏览器也救不了，跳过以免拖慢列表。</summary>
     private static bool ShouldCrawlAfterFeedFailure(Exception failure)
     {
@@ -1578,6 +1593,7 @@ public sealed partial class SourceManager
         await InvokeRawAsync(source, fields is null ? "account.logout" : "account.login",
             fields is null ? [] : [fields], ct, expectedScript: hash);
         await WaitForWritesAsync();
+        InvalidateFeedCache(source.Key);
         return await AccountStatusAsync(source, hash, ct);
     }
 
@@ -1653,6 +1669,7 @@ public sealed partial class SourceManager
             payload["cookie"] = header;
         await InvokeRawAsync(source, "account.login", [payload], ct, expectedScript: hash);
         await WaitForWritesAsync();
+        InvalidateFeedCache(source.Key);
         return await AccountStatusAsync(source, hash, ct);
     }
 
