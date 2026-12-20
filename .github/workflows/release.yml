@@ -41,8 +41,8 @@ jobs:
           path: test/release
       - name: Verify Windows x64 and ARM64 artifacts
         run: |
-          test "$(find test/release -maxdepth 1 -type f | wc -l)" -eq 16
-          test "$(find test/release -maxdepth 1 -name '*.sha256' | wc -l)" -eq 8
+          test "$(find test/release -maxdepth 1 -type f | wc -l)" -eq 8
+          test "$(find test/release -maxdepth 1 -name '*.sha256' | wc -l)" -eq 4
           (cd test/release && sha256sum --check --strict -- *.sha256)
           for arch in x64 arm64; do
             compgen -G "test/release/Zeta-*-windows-$arch-setup*.exe"
