@@ -728,8 +728,10 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
             : "GET";
         Uri.TryCreate(payload.TryGetProperty("url", out var targetUrl) && targetUrl.ValueKind == JsonValueKind.String
             ? targetUrl.GetString() : null, UriKind.Absolute, out var targetUri);
-        var plainSameSourceRead = requestMethod is "GET" or "HEAD" &&
+        var plainSameSourceRead = requestMethod == "GET" &&
             targetUri is not null && PublicAddressValidator.HostInDomains(targetUri.IdnHost, domains) &&
+            (!payload.TryGetProperty("responseType", out var responseType) || responseType.GetString() != "base64") &&
+            (!payload.TryGetProperty("followRedirects", out var redirects) || redirects.ValueKind != JsonValueKind.False) &&
             !new[] { "body", "json", "form", "multipart", "bodyBase64", "connectAddress" }
                 .Any(k => payload.TryGetProperty(k, out var value) && value.ValueKind != JsonValueKind.Null);
         // v0.0.5 通道顺序：声明 browser 的源先走真实浏览器，其余源先走原生 HTTP。
@@ -766,9 +768,9 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
         try
         {
             resp = await _http.SendSourceRequestAsync(_sourceKey, domains, mode, payload, cancellation,
-                replay: scope?.Replaying == true).ConfigureAwait(false);
+                replay: scope?.Replaying == true, preferBrowserFallback: canTryBrowserFallback && !browserTried).ConfigureAwait(false);
         }
-        catch (Exception ex) when (canTryBrowserFallback && !browserTried)
+        catch (SourceError ex) when (canTryBrowserFallback && !browserTried && ParkHttpService.IsTransientReason(ex))
         {
             cancellation.ThrowIfCancellationRequested();
             if (Environment.GetEnvironmentVariable("PARK_DEBUG") == "1")
@@ -802,7 +804,7 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
         var emptyDocument = resp.Status is >= 200 and < 300 && requestMethod != "HEAD" &&
             string.IsNullOrWhiteSpace(resp.Body);
         if (canTryBrowserFallback && !browserTried &&
-            (resp.Status >= 400 || LooksLikeCloudflareChallenge(resp.Body) || emptyDocument))
+            (resp.Status is 403 or 429 or 502 or 503 or 504 || LooksLikeCloudflareChallenge(resp.Body) || emptyDocument))
         {
             ParkHttpResponse? browserResponse = null;
             try

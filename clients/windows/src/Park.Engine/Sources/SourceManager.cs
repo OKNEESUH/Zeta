@@ -327,8 +327,15 @@ public sealed partial class SourceManager
         catch (Exception ex) { failure = ex; }
 
         var pageObj = failure is null ? ParseWorkPage(sourceKey, rec.Manifest.Type, res as JsonObject) : null;
-        var emptyFirstPage = pageObj is { Items.Count: 0 } && page == 1 && string.IsNullOrEmpty(cursor);
-        if (emptyFirstPage || (failure is not null && ShouldCrawlAfterFeedFailure(failure)))
+        var emptyFirstPage = pageObj is { Items.Count: 0 } &&
+            !pageObj.Sections.Any(section => section.Items.Count > 0) && !pageObj.HasNext &&
+            page == 1 && string.IsNullOrEmpty(cursor);
+        // The crawler cannot reproduce feed keys, filters or pagination. Do not
+        // substitute an unrelated page for a specific selection.
+        var defaultFeed = rec.Manifest.DefaultFeed ?? rec.Manifest.Feeds.FirstOrDefault()?.Key ?? "latest";
+        var canCrawl = effectiveFeed == defaultFeed && page == 1 && string.IsNullOrEmpty(cursor) &&
+            (options is null || options.Count == 0);
+        if (canCrawl && (emptyFirstPage || (failure is not null && ShouldCrawlAfterFeedFailure(failure))))
         {
             // 插件接口失败或首屏为空时，用真实浏览器爬取同一页面兜底（列表/子分区通用）。
             try
@@ -345,7 +352,7 @@ public sealed partial class SourceManager
         }
         if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
         pageObj ??= ParseWorkPage(sourceKey, rec.Manifest.Type, res as JsonObject);
-        if (cacheable && pageObj.Items.Any())
+        if (cacheable && (pageObj.Items.Any() || pageObj.Sections.Any(section => section.Items.Count > 0)))
             _feedCache[cacheKey] = (pageObj, DateTimeOffset.UtcNow);
         return pageObj;
     }

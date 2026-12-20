@@ -102,7 +102,7 @@ Park.register({
   "key": "soop_recording",
   "name": "SOOP 录播",
   "description": "韩国性感舞蹈与比基尼录播，按原站标签筛选",
-  version: '0.0.9', minAppVersion: '0.13.6',
+  version: '0.0.10', minAppVersion: '0.13.6',
   "type": "video",
   "category": "recording",
   "FILE_TYPE": "REVIEW"
@@ -170,7 +170,16 @@ Park.register({
     const queries = {sexyDance: '섹시댄스', bikini: '비키니 여캠', lingerie: '란제리 여캠'};
     if (!Object.prototype.hasOwnProperty.call(queries, key)) throw Park.error('CONFIG', '未知视频列表');
     // 原站无对应主题推荐页，使用真实视频搜索按观看人数排序。
-    return this.search({...req, keyword: queries[key]});
+    // The upstream search includes rows outside this feed's scope. Skip a
+    // bounded number of filtered pages and preserve the upstream position.
+    const cursor = Number(req.cursor);
+    let page = Number.isSafeInteger(cursor) && cursor > 0 ? cursor : Math.max(1, Math.floor(Number(req.page) || 1));
+    for (let attempt = 0; attempt < 4; attempt++, page++) {
+      const result = await this.search({...req, page, keyword: queries[key]});
+      if (result.items.length || !result.hasNext || attempt === 3) {
+        return {...result, cursor: result.hasNext ? String(page + 1) : null};
+      }
+    }
   },
   async search(req = {}) {
     const page = Math.max(1, Math.floor(Number(req.page) || 1)), keyword = String(req.keyword || '').trim();
