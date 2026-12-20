@@ -117,7 +117,7 @@ Windows 桌面构建、运行与验证步骤见[Windows 开发说明](windows/DE
 
 - 插件必须显式声明 `minAppVersion`，与官方清单一致；仅在使用了更高版本体能力时提高要求。协议为 `apiVersion: 2`，旧协议客户端会拒绝新版官方索引并保留已安装插件。自动提示将可直接更新与需先升级本体的插件分开计数；“不再提醒”按本体版本或插件标识与版本持久化，手动检查仍显示全部更新。
 - 插件版本与应用版本分开管理。修改插件脚本时同时提高插件版本并更新 `assets/sources/index.json`；不擅自提高应用版本。
-- Windows 软件更新只以官方 GitHub `/releases/latest` 返回的稳定发布为最新版本，不从历史发布中按版本号取最大值。仅 latest 允许版本号低于已安装版本时提供更新，并在安装确认框中明确提示版本号回退；相同版本忽略构建号后不重复提示。发布页标签必须与返回的版本标签一致。
+- Windows 软件更新只以官方 GitHub `/releases/latest` 返回的稳定发布为最新版本，不从历史发布中按版本号取最大值。按版本号和构建号依次比较，只提示更新的版本。客户端按标签匹配 x64 安装程序，用户确认后下载，核对 GitHub 资产的 SHA-256 摘要后打开安装向导。
 - Windows 桌面版本取自 `clients/windows/version.json`，Web 镜像版本取自 `clients/web/package.json`。Windows 发布通过 GitHub Actions 标签工作流完成；Windows 签名配置为可选，日常编译不要求商业签名。
 - 官方插件撤回仅由四个分发频道完整且有效的索引共同判定；缺失频道或无效条目不能触发撤回。更新检查先确认删除撤回插件，再提示版本更新；删除清理脚本、站点配置、私有状态、Cookie 与词包，不修改书库、阅读进度及下载内容。个人安装来源不参与撤回。启动同步不静默删除撤回插件，已确认撤回的内置插件不自动重装。
 - 站点运行时及浏览器就绪等待的超时只累计前台运行时间。后台切换影响连接时，缓冲只读请求可在前台恢复后额外重试一次；GET/HEAD 不携带请求体，POST 必须显式声明只读。HTTP 408、500、502、503、504 及瞬时连接失败对安全读取最多额外重试两次，认证失败、其他 HTTP 状态、写操作及用户取消不重放；后台切换恢复额外最多一次。播放媒体读取同样有限重试，后台下载与录制则继续有界重试；重试耗尽时正常报告。退出、配置变更和取消语义保持有效。
@@ -225,9 +225,9 @@ GitHub Release 正文就是应用内更新对话框的内容，由各平台更�
 
 ## Windows 构建与发布
 
-- `.github/workflows/release.yml` 在推送版本标签时运行检查并构建 Windows x64 与 ARM64 安装程序、便携包及 SHA-256 校验文件。
+- `.github/workflows/release.yml` 在推送版本标签时运行检查并构建 一个 Windows x64 安装程序。
 - Windows 桌面版本和构建号来自 `clients/windows/version.json`，发布标签格式为 `v<version>+<buildNumber>`。其中 `sourceCompatibilityVersion` 单独供插件兼容检查使用。Web 镜像独立使用 `clients/web/package.json` 的版本。
-- 正式发布检查全部校验文件，再创建或更新对应 GitHub Release。发布说明写在 `docs/RELEASE_NOTES.md`。
+- 发布前核对安装包文件名、数量和 SHA-256，再创建新的 GitHub Release。构建流程自动把摘要附在 `docs/RELEASE_NOTES.md` 正文之后。历史版本和附件保持不变。
 
 | 设置 | 用途 |
 | --- | --- |

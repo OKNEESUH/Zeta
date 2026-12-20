@@ -27,25 +27,11 @@ Zeta brings content scattered across many sites into one Windows client. Browse 
 
 **[Download the latest release](https://github.com/OKNEESUH/Zeta/releases/latest)**
 
-The 0.0.6 patch build is available for Windows x64 and ARM64. The table shows x64 filenames as examples. Choose the matching architecture on the release page. All packages are unsigned.
+Starting with the release after [0.0.6+14](https://github.com/OKNEESUH/Zeta/releases/tag/v0.0.6%2B14), Zeta ships only a Windows x64 installer. Download the `.exe` containing `windows-x64-setup`. If you use an older build, install this update manually.
 
-| Asset | Description |
-| --- | --- |
-| `Zeta-0.0.6-10-windows-x64-setup-unsigned.exe` | Installer: follow the setup wizard; you can also install the bundled Brave browser at the same time |
-| `Zeta-0.0.6-10-windows-x64-setup-unsigned.exe.sha256` | SHA-256 checksum file for the installer |
-| `Zeta-0.0.6-10-windows-x64-portable-unsigned.zip` | Portable: extract to any folder and run `Zeta.exe` |
-| `Zeta-0.0.6-10-windows-x64-portable-unsigned.zip.sha256` | SHA-256 checksum file for the portable build |
+Check the SHA-256 against the release notes before running the installer. For 0.0.6+14, use the matching `.sha256` file. An `unsigned` filename indicates an unsigned installer.
 
-The installer keeps personal data in `%LOCALAPPDATA%\Zeta` by default. The portable build stores it in the `data` folder inside its extraction directory — keep that folder when moving or backing up the app.
-
-After downloading, check the file against its `.sha256` checksum. For example, for the portable build:
-
-```powershell
-Get-FileHash .\Zeta-0.0.6-10-windows-x64-portable-unsigned.zip -Algorithm SHA256
-Get-Content .\Zeta-0.0.6-10-windows-x64-portable-unsigned.zip.sha256
-```
-
-If both hashes match (case-insensitive), the file is intact. These assets are not code-signed, so Windows SmartScreen may warn about an unknown publisher on first launch; if you are unsure about a file's source or integrity, do not run it. [Platform notes](PLATFORMS.md) · [Code signing policy](../../../CODE_SIGNING.md)
+[Platform notes](PLATFORMS.md) · [Code signing policy](../../../CODE_SIGNING.md)
 
 <a id="features"></a>
 
@@ -63,7 +49,7 @@ If both hashes match (case-insensitive), the file is intact. These assets are no
 | Work details & community | Browse, search and filter work information, and read comments, replies and images on supported sites. |
 | Translation & filters | Translate titles, descriptions, tags, comments, body text and search terms. Download tag dictionaries, prefer the dictionary for the current language, and hide content you would rather not see by tag. |
 | Privacy & backups | App lock, private browsing, blurred covers and a secure screen that blocks screenshots. Back up and restore favorites, progress, subscriptions and settings. |
-| Software updates | Check for updates with one click in Settings and look for the red dot when a new version is ready. Zeta verifies the `.sha256` before launching the installer and only replaces program files, leaving downloads and personal data untouched. |
+| Software updates | Check for updates in Settings. Zeta verifies the installer before opening the setup wizard. |
 
 ## Get started
 
