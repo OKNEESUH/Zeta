@@ -52,7 +52,7 @@ public sealed class ParkHttpService : IDisposable
         IReadOnlyList<string> declaredDomains,
         string networkMode,
         JsonElement options,
-        CancellationToken ct, bool replay = false)
+        CancellationToken ct, bool replay = false, bool preferBrowserFallback = false)
     {
         using var session = CancellationTokenSource.CreateLinkedTokenSource(ct, _cookies.Session(partition));
         ct = session.Token;
@@ -100,7 +100,11 @@ public sealed class ParkHttpService : IDisposable
         var isSafeRetryable = (methodStr is "GET" or "HEAD" && bodyBytes is null) ||
                               (methodStr == "POST" && readOnlyPost && bodyBytes is not null && !options.TryGetProperty("bodyBase64", out _) && !options.TryGetProperty("multipart", out _));
 
-        var maxAttempts = isSafeRetryable && !replay ? 3 : 1;
+        // Let the browser handle an eligible failed read promptly. Explicit timeouts
+        // and requests without a browser fallback retain their existing behavior.
+        var fastFallback = preferBrowserFallback && !replay && methodStr == "GET" && bodyBytes is null;
+        if (fastFallback && !options.TryGetProperty("timeout", out _)) timeoutMs = Math.Min(timeoutMs, 8000);
+        var maxAttempts = isSafeRetryable && !replay && !fastFallback ? 3 : 1;
         Exception? lastFailure = null;
 
         for (var attempt = 1; attempt <= maxAttempts; attempt++)
@@ -315,9 +319,25 @@ public sealed class ParkHttpService : IDisposable
                     }
 
                     // HEAD 的 Content-Length 描述的是 GET 实体大小，不是响应体；跳过体积上限与读取。
-                    var rawBytes = currentMethod == "HEAD" || code is 204 or 304
-                        ? []
-                        : await ReadBoundedBytesAsync(resp.Content, maxBytes: 24 * 1024 * 1024, ct).ConfigureAwait(false);
+                    byte[] rawBytes;
+                    try
+                    {
+                        rawBytes = currentMethod == "HEAD" || code is 204 or 304
+                            ? []
+                            : await ReadBoundedBytesAsync(resp.Content, maxBytes: 24 * 1024 * 1024, ct).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException) when (!outerCt.IsCancellationRequested)
+                    {
+                        throw new SourceError("TIMEOUT", "{host}: 读取响应超时",
+                            new Dictionary<string, string> { ["host"] = currentUri.Host },
+                            diagnostics: new Dictionary<string, string> { ["host"] = currentUri.Host, ["transport"] = "native", ["reason"] = "RECEIVE_TIMEOUT" });
+                    }
+                    catch (Exception ex) when (ex is HttpRequestException or IOException)
+                    {
+                        throw new SourceError("NETWORK", "{host}: 读取响应失败",
+                            new Dictionary<string, string> { ["host"] = currentUri.Host },
+                            diagnostics: new Dictionary<string, string> { ["host"] = currentUri.Host, ["transport"] = "native", ["reason"] = "CONNECTION" });
+                    }
                     var headersOut = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                     foreach (var h in resp.Headers) headersOut[h.Key.ToLowerInvariant()] = string.Join(", ", h.Value);
                     foreach (var h in resp.Content.Headers) headersOut[h.Key.ToLowerInvariant()] = string.Join(", ", h.Value);
@@ -631,7 +651,7 @@ public sealed class ParkHttpService : IDisposable
          res.Body.Contains("challenges.cloudflare.com", StringComparison.OrdinalIgnoreCase) ||
          res.Body.Contains("__cf_chl_opt", StringComparison.OrdinalIgnoreCase));
 
-    private static bool IsTransientReason(SourceError err) =>
+    internal static bool IsTransientReason(SourceError err) =>
         err.Diagnostics.TryGetValue("reason", out var r) &&
         r is "CONNECTION" or "CONNECT_TIMEOUT" or "RECEIVE_TIMEOUT" or "TLS_HANDSHAKE_TERMINATED";
 

@@ -464,6 +464,14 @@ public static class DiscoverAndSearchViews
         FrameworkElement BuildFooter()
         {
             var footer = new StackPanel { Spacing = 8 };
+            if (pageLoading && currentPage > 0)
+            {
+                var progress = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center };
+                progress.Children.Add(new ProgressRing { IsActive = true, Width = 20, Height = 20 });
+                progress.Children.Add(new TextBlock { Text = L.Tr("加载中…"), VerticalAlignment = VerticalAlignment.Center });
+                footer.Children.Add(progress);
+                return footer;
+            }
             if (hasNextPage)
             {
                 if (nextPageError is not null) footer.Children.Add(new TextBlock { Text = nextPageError, TextWrapping = TextWrapping.Wrap });
@@ -602,6 +610,7 @@ public static class DiscoverAndSearchViews
                 resultsScroll.Content = new ProgressRing { IsActive = true, Width = 36, Height = 36, Margin = new Thickness(0, 48, 0, 0) };
                 SetResultsHost(resultsScroll);
             }
+            else RebuildFooter();
 
             try
             {
@@ -639,7 +648,11 @@ public static class DiscoverAndSearchViews
             finally
             {
                 if (pageRequest == request) pageRequest = null;
-                if (generation == requestGeneration) pageLoading = false;
+                if (generation == requestGeneration)
+                {
+                    pageLoading = false;
+                    if (append) RebuildFooter();
+                }
             }
 
             void ShowFailure(string message, string detail)

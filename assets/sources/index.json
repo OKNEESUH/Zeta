@@ -545,7 +545,7 @@
                     {
                         "key":  "soop_recording",
                         "name":  "SOOP 录播",
-                        "version":  "0.0.9",
+                        "version":  "0.0.10",
                         "type":  "video",
                         "category":  "recording",
                         "file":  "soop_recording.js",
