@@ -127,8 +127,8 @@ Park.register({
       "直播间需要 SOOP 登录、成人认证或订阅；请使用上方登录按钮": "يتطلب هذا البث تسجيل الدخول إلى SOOP أو التحقق من العمر أو الاشتراك. استخدم زر تسجيل الدخول في الأعلى"
     }
   },
-  key: 'soop', name: 'SOOP', version: '0.0.11', minAppVersion: '0.9.2', type: 'video', category: 'live', language: 'ko',
-  color: '#0569FF', description: '韩国性感舞蹈直播，按原站标签筛选',
+  key: 'soop', name: 'SOOP', version: '0.0.12', minAppVersion: '0.9.2', type: 'video', category: 'live', language: 'ko',
+  color: '#0569FF', description: 'SOOP 直播分类与账号关注频道',
   homepage: 'https://www.sooplive.co.kr/', domains: ['sooplive.co.kr', 'sooplive.com'],
   network: {mode: 'auto', origin: 'https://play.sooplive.co.kr', vpnHint: true},
   chat: {domains: ['*.sooplive.com:8041']},
@@ -245,12 +245,12 @@ Park.register({
     return has(/^(?:섹시댄스|섹시여캠|섹시남캠)$/) ||
       (has(/^(?:여캠|남캠|신입여캠|신입남캠)$/) && has(/^(?:비키니|란제리|섹시)$/));
   },
-  item(row) {
+  item(row, applyFocus = true) {
     const id = String(row?.user_id || '') + '/' + String(row?.broad_no || '');
     const cover = this.cover(row?.broad_thumb || row?.broad_img);
     if (!/^[A-Za-z0-9_]{1,64}\/[1-9]\d{0,11}$/.test(id) || !row?.broad_title) return null;
     if (!this.listed(row)) return null;
-    if (!this.matchesFocus(row)) return null;
+    if (applyFocus && !this.matchesFocus(row)) return null;
     return {id, title: String(row.broad_title), cover, coverAspect: 16 / 9,
       url: this.PLAY + id, authors: row.user_nick ? [String(row.user_nick)] : [],
       views: Number(row.total_view_cnt) || 0, tags: this.tags(row.hash_tags ?? row.HASH_TAGS), mediaKind: 'video', chapters: null};
@@ -258,7 +258,7 @@ Park.register({
   page(value) { return Math.max(1, Math.floor(Number(value) || 1)); },
   listed(row) {
     // 年龄认证、订阅直播间保留在列表中，详情由原站返回登录/权限要求；仅排除密码房。
-    return row.is_password !== 'Y';
+    return row.is_password !== 'Y' && row.is_password !== 1 && row.is_password !== true;
   },
   list(rows, page, hasNext) {
     if (!Array.isArray(rows)) throw Park.error('PARSE', '直播数据无效');
@@ -307,8 +307,8 @@ Park.register({
         total_view_cnt: channel.total_view_cnt,
         broad_cate_no: channel.broad_cate_no,
         hash_tags: channel.hash_tags,
-        is_password: channel.is_password,
-      });
+        is_password: channel.is_password ?? channel.BPWD,
+      }, false);
     }).filter(Boolean);
     return {items, page, hasNext: start + favorites.length < data.data.length};
   },
@@ -328,7 +328,6 @@ Park.register({
     if (String(channel.BNO) !== bno || String(channel.BJID) !== bid || channel.BSTATUS !== 'BROADING') {
       throw Park.error('NOT_FOUND', '直播间不存在或已下线');
     }
-    if (!this.matchesFocus(channel)) throw Park.error('UNSUPPORTED', '直播内容不符合本站点范围');
     return channel;
   },
   async detail(value) {
