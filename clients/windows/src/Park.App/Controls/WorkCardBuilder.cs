@@ -106,11 +106,16 @@ public static class WorkCardBuilder
         var c = ParkTheme.Current;
         var srcManifest = AppHost.Instance.Sources.GetSource(item.Source)?.Manifest;
         var isLive = srcManifest?.Category == "live";
+        var fallbackAspect = isLive || item.MediaKind is "video" or "live" ? 16.0 / 9.0 : 0.735;
+        var coverAspect = item.CoverAspect is > 0.1 and < 5
+            ? Math.Clamp(item.CoverAspect.Value, 0.5, 2.4)
+            : fallbackAspect;
+        double CoverHeight(double coverWidth) => Math.Round(coverWidth / coverAspect);
 
         var coverHost = new Grid
         {
             Width = width,
-            Height = isLive ? Math.Round(width * 0.58) : Math.Round(width * 1.36),
+            Height = CoverHeight(width),
             Background = c.ContainerHigh,
             CornerRadius = new CornerRadius(10),
             BorderBrush = c.OutlineVariant,
@@ -119,7 +124,7 @@ public static class WorkCardBuilder
         if (double.IsNaN(width))
             coverHost.SizeChanged += (_, args) =>
             {
-                var height = Math.Round(args.NewSize.Width * (isLive ? 0.58 : 1.36));
+                var height = CoverHeight(args.NewSize.Width);
                 if (height > 0 && coverHost.Height != height) coverHost.Height = height;
             };
 

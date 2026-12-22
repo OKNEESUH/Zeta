@@ -1,25 +1,25 @@
 [简体中文](../../../README.md) · [繁體中文](../zh-Hant/README.md) · [日本語](../ja/README.md) · [한국어](README.md) · [English](../en/README.md) · [Español](../es/README.md) · [Русский](../ru/README.md) · [العربية](../ar/README.md)
 
-<p align="center"><img src="../../images/banner.svg" alt="Zeta · 18+" width="100%"></p>
+<p align="center"><img src="../../images/banner.svg" alt="Cangshu Station · 18+" width="100%"></p>
 
-<h1 align="center">Zeta</h1>
+<h1 align="center">Cangshu Station v0.0.7</h1>
 
 <p align="center"><strong>Windows용 성인 콘텐츠 통합 클라이언트</strong><br>한곳에서 둘러보기, 검색, 시청, 즐겨찾기, 오프라인 다운로드까지.</p>
 
 <p align="center">동인지 · 애니메이션 · JAV · 성인 영상 · 화보 이미지 · 숏 영상 · AI 숏드라마<br>소설 · 음성 · 게임 · 이슈·화제</p>
 
 <p align="center">
-  <a href="https://github.com/OKNEESUH/Zeta/releases/latest"><img src="https://img.shields.io/github/v/release/OKNEESUH/Zeta?label=release&amp;color=C96442" alt="Latest release"></a>
+  <a href="https://github.com/OKNEESUH/Zeta/releases/latest"><img src="https://img.shields.io/github/v/release/OKNEESUH/Zeta?label=release&amp;color=00A1D6" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/platform-Windows%20x64-0078D4" alt="Windows x64">
-  <img src="https://img.shields.io/badge/license-AGPL--3.0-C96442" alt="AGPL-3.0">
-  <img src="https://img.shields.io/badge/18%2B-Adults%20only-C96442" alt="18+">
+  <img src="https://img.shields.io/badge/license-AGPL--3.0-00A1D6" alt="AGPL-3.0">
+  <img src="https://img.shields.io/badge/18%2B-Adults%20only-00A1D6" alt="18+">
 </p>
 
 <p align="center"><a href="#download">다운로드 및 설치</a> · <a href="#features">기능</a> · <a href="SITES.md">지원 사이트</a> · <a href="#privacy">개인정보 및 고지</a> · <a href="https://github.com/OKNEESUH/Zeta/issues">피드백</a></p>
 
-> **18+ 성인 전용.** 현지 법률이 허용하는 범위에서만 사용하세요. 콘텐츠는 제3자 사이트와 소스에서 제공되며, Zeta는 원본 사이트의 콘텐츠를 호스팅하거나 저장하지 않습니다.
+> **18+ 성인 전용.** 현지 법률이 허용하는 범위에서만 사용하세요. 콘텐츠는 제3자 사이트와 소스에서 제공되며, Cangshu Station는 원본 사이트의 콘텐츠를 호스팅하거나 저장하지 않습니다.
 
-Zeta는 여러 사이트에 흩어진 콘텐츠를 하나의 Windows 클라이언트로 모아 줍니다. 카테고리별로 사이트 서재를 둘러보거나 바로 검색할 수 있고, 작품을 열면 읽기와 재생, 즐겨찾기, 다운로드까지 앱 안에서 해결됩니다.
+Cangshu Station는 여러 사이트에 흩어진 콘텐츠를 하나의 Windows 클라이언트로 모아 줍니다. 카테고리별로 사이트 서재를 둘러보거나 바로 검색할 수 있고, 작품을 열면 읽기와 재생, 즐겨찾기, 다운로드까지 앱 안에서 해결됩니다.
 
 <a id="download"></a>
 
@@ -27,7 +27,7 @@ Zeta는 여러 사이트에 흩어진 콘텐츠를 하나의 Windows 클라이�
 
 **[최신 버전 다운로드](https://github.com/OKNEESUH/Zeta/releases/latest)**
 
-[0.0.6+14](https://github.com/OKNEESUH/Zeta/releases/tag/v0.0.6%2B14) 다음 버전부터는 Windows x64 설치 파일만 제공합니다. 파일 이름에 `windows-x64-setup`이 포함된 `.exe`를 다운로드하세요. 이전 버전에서는 처음 한 번 수동으로 업데이트해야 합니다.
+새 버전은 Windows x64 설치 파일로 제공됩니다. 파일 이름에 `windows-x64-setup`이 포함된 `.exe`를 다운로드하고 실행 전에 SHA-256을 확인하세요. 업데이트 호환성을 위해 파일 이름은 `Zeta-` 접두사를 유지합니다. v0.0.7+19부터는 앱 안에서 업데이트할 수 있으며, 그 이전 버전에서 설치 파일을 찾지 못하면 직접 다운로드하세요.
 
 실행 전에 릴리스 노트의 SHA-256 값과 비교하세요. 0.0.6+14에서는 이름이 같은 `.sha256` 파일을 사용하세요. 파일 이름에 `unsigned`가 있으면 서명되지 않은 설치 파일입니다.
 
@@ -49,7 +49,7 @@ Zeta는 여러 사이트에 흩어진 콘텐츠를 하나의 Windows 클라이�
 | 작품 정보 및 소통 | 작품 정보를 둘러보고 검색·필터링하며, 지원 사이트의 댓글·답글·이미지를 확인할 수 있습니다. |
 | 번역 및 필터 | 제목·설명·태그·댓글·본문·검색어를 번역합니다. 태그 사전을 다운로드할 수 있고 현재 언어의 사전을 우선하며, 원하지 않는 콘텐츠는 태그로 숨길 수 있습니다. |
 | 개인정보 및 백업 | 앱 잠금, 시크릿 브라우징, 표지 흐림, 화면 캡처를 막는 안전 화면을 제공합니다. 즐겨찾기·진행률·구독·설정을 백업하고 복원할 수 있습니다. |
-| 소프트웨어 업데이트 | 설정에서 업데이트를 확인하세요. Zeta는 설치 파일을 검증한 후 설치 마법사를 엽니다. |
+| 소프트웨어 업데이트 | 설정에서 업데이트를 확인하세요. Cangshu Station는 설치 파일을 검증한 후 설치 마법사를 엽니다. |
 
 ## 빠른 시작
 
@@ -64,7 +64,7 @@ Zeta는 여러 사이트에 흩어진 콘텐츠를 하나의 Windows 클라이�
 
 [전체 사이트 목록, 랭킹 및 이미지 검색 서비스 보기](SITES.md)
 
-사이트마다 제공하는 기능은 다릅니다. 검색·필터·댓글·구독·재생·다운로드 등은 앱에 실제 표시되는 내용을 기준으로 하며, 원본 사이트의 인터페이스가 바뀌면 Zeta 또는 해당 사이트 소스를 업데이트해야 할 수 있습니다.
+사이트마다 제공하는 기능은 다릅니다. 검색·필터·댓글·구독·재생·다운로드 등은 앱에 실제 표시되는 내용을 기준으로 하며, 원본 사이트의 인터페이스가 바뀌면 Cangshu Station 또는 해당 사이트 소스를 업데이트해야 할 수 있습니다.
 
 **서드파티 플러그인**은 각 작성자가 독립적으로 배포·유지 관리합니다. 플러그인이나 업데이트를 설치하기 전에 안전한지 스스로 판단하세요.
 
@@ -72,9 +72,9 @@ Zeta는 여러 사이트에 흩어진 콘텐츠를 하나의 Windows 클라이�
 
 ## 개인정보 및 이용 안내
 
-- **데이터는 이 PC에 남습니다.** Zeta는 텔레메트리나 사용 데이터를 수집·전송하지 않으며 광고·분석·충돌 보고 SDK를 포함하지 않습니다. 기록, 즐겨찾기, 진행률, 구독, 필터, 설정은 로컬에 저장됩니다. 사이트 쿠키와 키는 Windows DPAPI로 암호화되며 현재 Windows 사용자만 복호화할 수 있습니다.
+- **데이터는 이 PC에 남습니다.** Cangshu Station는 텔레메트리나 사용 데이터를 수집·전송하지 않으며 광고·분석·충돌 보고 SDK를 포함하지 않습니다. 기록, 즐겨찾기, 진행률, 구독, 필터, 설정은 로컬에 저장됩니다. 사이트 쿠키와 키는 Windows DPAPI로 암호화되며 현재 Windows 사용자만 복호화할 수 있습니다.
 - **온라인 연결 범위는 사용자가 정합니다.** 사이트를 둘러보거나 검색할 때, 콘텐츠를 다운로드할 때, 번역을 켜 Google 번역을 요청할 때, 직접 이미지 검색을 실행할 때, 구독이나 업데이트를 확인할 때 등 해당 기능을 사용할 때만 관련 서비스에 접속합니다. 자세한 내용은 [개인정보 처리방침](../../../PRIVACY.md)을 참고하세요.
-- **제3자 콘텐츠 및 가용성.** 작품과 콘텐츠의 권리는 각 권리자와 원본 사이트에 있습니다. Zeta는 제3자 사이트를 대표하지 않으며 해당 콘텐츠나 서비스의 지속적인 제공을 보장하지 않습니다.
+- **제3자 콘텐츠 및 가용성.** 작품과 콘텐츠의 권리는 각 권리자와 원본 사이트에 있습니다. Cangshu Station는 제3자 사이트를 대표하지 않으며 해당 콘텐츠나 서비스의 지속적인 제공을 보장하지 않습니다.
 - **합법적인 사용.** 만 18세 이상 성인만 사용할 수 있으며, 거주 지역의 법률을 확인하고 준수하세요. 백업 파일에는 사이트 로그인 정보가 포함될 수 있으므로 안전하게 보관하세요.
 
 ## 피드백 및 라이선스

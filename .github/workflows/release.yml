@@ -61,6 +61,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.ref_name }}
           INSTALLER: ${{ steps.verify.outputs.installer }}
+          RELEASE_TITLE: ${{ steps.meta.outputs.release_title }}
         run: |
           gh release create "$RELEASE_TAG" "$INSTALLER" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "Zeta $RELEASE_TAG" --notes-file test/windows-release-notes.md
+            --title "$RELEASE_TITLE" --notes-file test/windows-release-notes.md

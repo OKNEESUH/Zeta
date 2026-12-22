@@ -16,14 +16,14 @@
 
 [Setup]
 AppId={{8E74A2B1-5C19-4F3A-9D82-6B01E4C92710}
-AppName=Zeta
+AppName=仓鼠站
 AppVersion={#AppVersion}
-AppVerName=Zeta v{#AppVersion}
-AppPublisher=Zeta Contributors
+AppVerName=仓鼠站 v{#AppVersion}
+AppPublisher=仓鼠站项目
 AppPublisherURL=https://github.com/OKNEESUH/Zeta
 AppSupportURL=https://github.com/OKNEESUH/Zeta/issues
 DefaultDirName={autopf}\Zeta
-DefaultGroupName=Zeta
+DefaultGroupName=仓鼠站
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 OutputDir={#OutputDir}
@@ -52,14 +52,18 @@ Source: "{#BraveInstaller}"; DestDir: "{tmp}"; Flags: deleteafterinstall ignorev
 #endif
 
 [Icons]
-Name: "{group}\Zeta"; Filename: "{app}\Zeta.exe"
-Name: "{autodesktop}\Zeta"; Filename: "{app}\Zeta.exe"; Tasks: desktopicon
+Name: "{group}\仓鼠站"; Filename: "{app}\Zeta.exe"
+Name: "{autodesktop}\仓鼠站"; Filename: "{app}\Zeta.exe"; Tasks: desktopicon
+
+[InstallDelete]
+Type: files; Name: "{autoprograms}\Zeta\Zeta.lnk"
+Type: files; Name: "{autodesktop}\Zeta.lnk"
 
 [Run]
 #ifdef BraveInstaller
 Filename: "{tmp}\BraveBrowserStandaloneSilentSetup.exe"; Parameters: "/silent /install"; StatusMsg: "正在安装 Brave 浏览器..."; Flags: waituntilterminated runhidden; Tasks: brave
 #endif
-Filename: "{app}\Zeta.exe"; Description: "{cm:LaunchProgram,Zeta}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Zeta.exe"; Description: "启动仓鼠站"; Flags: nowait postinstall skipifsilent
 
 [Code]
 function BraveInstallPath(): String;

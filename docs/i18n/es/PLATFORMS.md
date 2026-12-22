@@ -1,13 +1,21 @@
 # Plataformas e instalación
 
-A partir de la versión posterior a [0.0.6+14](https://github.com/OKNEESUH/Zeta/releases/tag/v0.0.6%2B14), Zeta solo distribuirá el instalador para Windows x64. Descarga el `.exe` cuyo nombre contiene `windows-x64-setup`. La primera actualización desde una versión anterior debe instalarse manualmente.
+[Volver al inicio](../../../README.md) · [Última versión](https://github.com/OKNEESUH/Zeta/releases/latest)
 
-Antes de ejecutarlo, compara el SHA-256 con el de las notas de la versión. Para 0.0.6+14 usa el archivo `.sha256` correspondiente. Si el nombre contiene `unsigned`, el instalador no está firmado.
+## Instalador para Windows x64
 
-```powershell
+Cangshu Station v0.0.7 se distribuye mediante un instalador para Windows x64. Descarga el `.exe` cuyo nombre contiene `windows-x64-setup` y comprueba su SHA-256 antes de ejecutarlo. La aplicación y el instalador muestran el nombre Cangshu Station. Las rutas de instalación y datos conservan el nombre `Zeta` para que las actualizaciones mantengan la compatibilidad.
+
+La versión 0.0.7+19 puede instalar esta actualización desde la aplicación. El archivo conserva el prefijo `Zeta-` para que el actualizador lo reconozca. Si una versión anterior no encuentra el instalador, descárgalo manualmente. La versión 0.0.6+14 conserva sus paquetes ARM64 y portátil. Las versiones posteriores solo ofrecen el instalador Windows x64.
+
+## Verificación y firma
+
+Abre PowerShell en la carpeta de descargas y compara el resultado con el SHA-256 de las notas de la versión.
+
+~~~powershell
 Get-FileHash .\Zeta-*-windows-x64-setup*.exe -Algorithm SHA256 | Format-List Path, Hash
-```
+~~~
 
-Los datos se guardan en `%LOCALAPPDATA%\Zeta` de forma predeterminada. Antes de cambiar desde la versión portátil, haz una copia de la carpeta `data`.
+El SHA-256 ayuda a detectar daños o cambios, pero no autentica al editor. Un nombre que incluye `unsigned` indica que el instalador no está firmado. No ejecutes archivos de origen desconocido o con un hash distinto.
 
 [Política de firma de código](../../../CODE_SIGNING.md)

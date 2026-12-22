@@ -104,10 +104,11 @@ public sealed class AppSettings
     private JsonObject _values = [];
     private Task _pendingWrite = Task.CompletedTask;
 
-    public const uint DefaultSeedColor = 0xFFC96442;
+    public const uint DefaultSeedColor = 0xFF00A1D6;
 
     public static IReadOnlyList<(uint Argb, string LabelKey)> PresetAccents { get; } =
     [
+        (0xFF00A1D6, "天空蓝"),
         (0xFFC96442, "陶土"),
         (0xFFB8862F, "琥珀"),
         (0xFF5F8A62, "青苔"),
@@ -215,7 +216,7 @@ public sealed class AppSettings
 
     public string ThemeMode
     {
-        get => GetString("themeMode", "dark");
+        get => GetString("themeMode", "light");
         set => Set("themeMode", value);
     }
 

@@ -23,7 +23,7 @@ internal sealed class GameDownloadRows : StackPanel
     private readonly StackPanel rows = new() { Spacing = 10 };
     private sealed record RowView(string Signature, StackPanel Panel, TextBlock Progress);
     private readonly Dictionary<GameKey, RowView> views = [];
-    private readonly TextBlock heading = ParkKit.SerifHeader(L.Tr("游戏资源"), 20);
+    private readonly TextBlock heading = ParkKit.PageHeader(L.Tr("游戏资源"), 20);
     private bool showingError;
     private int revision;
     private bool busy;

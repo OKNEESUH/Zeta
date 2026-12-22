@@ -30,7 +30,7 @@ internal sealed class GameResourceView : Grid
     {
         this.work=work;this.window=window;
         var body=new StackPanel { Padding=new Thickness(24),Spacing=16 };
-        body.Children.Add(ParkKit.SerifHeader(work.Title,24));
+        body.Children.Add(ParkKit.PageHeader(work.Title,24));
         body.Children.Add(new TextBlock{Text=L.Tr("游戏资源")});
         body.Children.Add(offers);body.Children.Add(fields);body.Children.Add(feedback);
         body.Children.Add(new GameDownloadRows(window,work.Source,work.Id));
@@ -57,7 +57,7 @@ internal sealed class GameResourceView : Grid
             {
                 var edition=row["id"]!.ToString();
                 var title=row["title"]!.ToString();
-                offers.Children.Add(ParkKit.SerifHeader(title.Length>0?title:edition,20));
+                offers.Children.Add(ParkKit.PageHeader(title.Length>0?title:edition,20));
                 var metadata=new List<string>{row["version"]!.ToString(),row["size"]!.ToString()};
                 foreach(var field in new[]{"platforms","languages"})
                     metadata.AddRange(row[field]!.AsArray().Select(n=>n!.ToString()));

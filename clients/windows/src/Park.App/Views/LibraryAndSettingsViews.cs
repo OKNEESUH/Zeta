@@ -31,7 +31,7 @@ public static class LibraryAndSettingsViews
         var headerRow = new Grid();
         headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        headerRow.Children.Add(ParkKit.SerifHeader(L.Tr("下载"), 26));
+        headerRow.Children.Add(ParkKit.PageHeader(L.Tr("下载"), 26));
 
         var openFolderBtn = ParkKit.TonalButton(L.Tr("打开下载文件夹"), "\uE8B7", onClick: () =>
         {
@@ -531,7 +531,7 @@ public static class LibraryAndSettingsViews
         var root = new Grid();
         root.Children.Add(list);
         root.Children.Add(reviewPanel);
-        stack.Children.Add(ParkKit.SerifHeader(L.Tr(section == SubscriptionSection.Updates ? "订阅更新" : "订阅"), 26));
+        stack.Children.Add(ParkKit.PageHeader(L.Tr(section == SubscriptionSection.Updates ? "订阅更新" : "订阅"), 26));
         if (section == SubscriptionSection.Targets)
             stack.Children.Add(ParkKit.TonalButton(L.Tr("订阅更新"), onClick: () =>
                 window.NavigatePrimary(() => CreateSubscriptionsView(window, callbacks, SubscriptionSection.Updates), true, root)));
@@ -706,7 +706,7 @@ public static class LibraryAndSettingsViews
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        header.Children.Add(ParkKit.SerifHeader(L.Tr("站点管理"), 26));
+        header.Children.Add(ParkKit.PageHeader(L.Tr("站点管理"), 26));
 
         var statusBanner = new TextBlock
         {
@@ -951,7 +951,7 @@ public static class LibraryAndSettingsViews
             HorizontalAlignment = HorizontalAlignment.Stretch,
         };
 
-        body.Children.Add(ParkKit.SerifHeader(L.Tr("设置"), 28));
+        body.Children.Add(ParkKit.PageHeader(L.Tr("设置"), 28));
 
         // 1. Appearance & Accent Colors
         var themeCombo = new ComboBox { MinWidth = 180 };
@@ -1531,7 +1531,7 @@ public static class LibraryAndSettingsViews
         diagHeader.Children.Add(redactedCheck);
         diagHeader.Children.Add(copyLogBtn);
 
-                body.Children.Add(ParkKit.RowGroupCard($"Zeta Windows v{PublicContract.AppVersion}+{PublicContract.BuildNumber} · AGPL-3.0-only",
+                body.Children.Add(ParkKit.RowGroupCard($"{L.Tr("仓鼠站")} v{PublicContract.AppVersion}+{PublicContract.BuildNumber} · AGPL-3.0-only",
         [
             diagHeader,
             logBox,

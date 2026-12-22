@@ -34,7 +34,7 @@ internal static class VoiceExplorerView
         header.Children.Add(ParkKit.TonalButton(L.Tr("返回"), "\uE72B", false, window.NavigateBackFromView));
 
         var titles = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        titles.Children.Add(ParkKit.SerifHeader(work.Title, 20));
+        titles.Children.Add(ParkKit.PageHeader(work.Title, 20));
         titles.Children.Add(new TextBlock
         {
             Text = directory.Length <= 1 ? L.Tr("根目录") : directory,

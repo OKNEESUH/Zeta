@@ -39,7 +39,7 @@ internal static class AlbumViews
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        header.Children.Add(ParkKit.SerifHeader(L.Tr("相册"), 24));
+        header.Children.Add(ParkKit.PageHeader(L.Tr("相册"), 24));
         var back = ParkKit.TonalButton(L.Tr("返回"), "\uE72B", onClick: window.NavigateBackFromView);
         Grid.SetColumn(back, 1); header.Children.Add(back);
         var refresh = ParkKit.TonalButton(L.Tr("刷新"), "\uE72C");

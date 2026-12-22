@@ -70,8 +70,8 @@ public sealed class ParkBrushScheme
 }
 
 /// <summary>
-/// Park Fluent Editorial token engine aligned with docs/design/WINDOWS.md:
-/// - Warm neutral surfaces so covers carry the color
+/// Park Fluent media-discovery tokens aligned with docs/design/WINDOWS.md:
+/// - Cool blue accent with calm surfaces so covers carry the color
 /// - WCAG AA (4.5:1) contrast calibration for all 6 preset accents + Windows system accent
 /// - Dual-voice typography (Segoe UI Variable + script-matched CJK sans vs ParkSerif reading voice)
 /// </summary>
@@ -141,7 +141,7 @@ public static class ParkTheme
             ? Color.FromArgb(255, 0xD9, 0x77, 0x57)
             : (dark ? AdjustLightness(accent, 0.08) : accent);
 
-        var textSurface = dark ? Hex(0x34322E) : Hex(0xDCD8D0);
+        var textSurface = dark ? Hex(0x34322E) : Hex(0xE4EAF0);
         for (var i = 0; i < 100 && ContrastRatio(primary, textSurface) < 4.5; i++)
         {
             primary = AdjustLightness(primary, dark ? 0.01 : -0.01);
@@ -178,18 +178,18 @@ public static class ParkTheme
 
         return new ParkColorScheme(
             IsDark: false,
-            Surface: Hex(0xF5F3EF),
-            Workspace: Hex(0xFAF9F6),
+            Surface: Hex(0xF6F8FA),
+            Workspace: Hex(0xFAFCFD),
             Card: Hex(0xFFFFFF),
-            ContainerHigh: Hex(0xEAE7E1),
-            ContainerHighest: Hex(0xDCD8D0),
+            ContainerHigh: Hex(0xEDF1F5),
+            ContainerHighest: Hex(0xE4EAF0),
             OnSurface: Hex(0x1F1E1C),
             OnSurfaceVariant: Hex(0x625E57),
             Outline: Hex(0x827C72),
             OutlineVariant: Hex(0xE0DCD4),
             Primary: primary,
             OnPrimary: onPrimary,
-            SecondaryContainer: AlphaBlend(primary, 0.14, Hex(0xF5F3EF)),
+            SecondaryContainer: AlphaBlend(primary, 0.14, Hex(0xF6F8FA)),
             OnSecondaryContainer: AdjustLightness(primary, -0.14),
             Error: Hex(0xB3261E),
             OnError: Hex(0xFFFFFF));
@@ -300,10 +300,10 @@ public static class ParkTheme
 
 public static class ParkKit
 {
-    public static TextBlock SerifHeader(string text, double size = 26) => new()
+    public static TextBlock PageHeader(string text, double size = 26) => new()
     {
         Text = text,
-        FontFamily = ParkTheme.SerifFont,
+        FontFamily = ParkTheme.SansFont,
         FontSize = size,
         FontWeight = FontWeights.SemiBold,
         Foreground = ParkTheme.Current.OnSurface,

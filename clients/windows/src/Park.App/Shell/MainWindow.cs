@@ -4,11 +4,13 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Park.App.Controls;
 using Park.App.Interop;
 using Park.App.Services;
 using Park.App.Theme;
 using Park.App.Views;
+using Park.Core;
 using Park.Core.Configuration;
 using Park.Core.Localization;
 using Park.Core.Models;
@@ -120,7 +122,7 @@ public sealed class MainWindow : Window
     public MainWindow(WorkItem? standaloneWork = null)
     {
         _standaloneWork = standaloneWork;
-        Title = "Zeta";
+        Title = $"{L.Tr("仓鼠站")} v{PublicContract.AppVersion}";
 
         _systemTheme = Microsoft.UI.System.ThemeSettings.CreateForWindowId(AppWindow.Id);
         ParkTheme.HighContrast = _systemTheme.HighContrast;
@@ -301,24 +303,27 @@ public sealed class MainWindow : Window
             Height = 22,
             CornerRadius = new CornerRadius(6),
             Background = c.Primary,
-            Child = new TextBlock
+            Child = new Image
             {
-                Text = "Z",
-                FontFamily = ParkTheme.SerifFont,
-                FontSize = 13,
-                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Foreground = c.OnPrimary,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
+                Source = new BitmapImage(new Uri(Path.Combine(AppContext.BaseDirectory, "Branding", "app_icon.png"), UriKind.Absolute)),
+                Stretch = Stretch.UniformToFill,
             },
         });
         brandRow.Children.Add(new TextBlock
         {
-            Text = "Zeta",
-            FontFamily = ParkTheme.SerifFont,
+            Text = L.Tr("仓鼠站"),
+            FontFamily = ParkTheme.SansFont,
             FontSize = 16,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = c.OnSurface,
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+        brandRow.Children.Add(new TextBlock
+        {
+            Text = "v" + PublicContract.AppVersion,
+            FontFamily = ParkTheme.SansFont,
+            FontSize = 11,
+            Foreground = c.OnSurfaceVariant,
             VerticalAlignment = VerticalAlignment.Center,
         });
         Grid.SetColumn(brandRow, 1);
@@ -717,9 +722,9 @@ public sealed class MainWindow : Window
         void ShowStage()
         {
             card.Children.Clear();
-            card.Children.Add(ParkKit.SerifHeader(stage switch
+            card.Children.Add(ParkKit.PageHeader(stage switch
             {
-            0 => "Zeta",
+            0 => L.Tr("仓鼠站"),
                 1 => L.Tr("隐私偏好"),
                 _ => L.Tr("感兴趣的分类"),
             }, 28));

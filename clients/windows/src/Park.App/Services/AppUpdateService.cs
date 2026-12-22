@@ -95,12 +95,19 @@ public static class AppUpdateService
             throw new InvalidDataException("invalid release tag");
         if (latest < current || (latest == current && build <= currentBuild)) return null;
 
-        var expected = $"Zeta-{latest}-{build}-windows-x64-setup";
+        var expectedNames = new[]
+        {
+            $"HamsterStation-{latest}-{build}-windows-x64-setup.exe",
+            $"HamsterStation-{latest}-{build}-windows-x64-setup-unsigned.exe",
+            // Keep the new updater compatible with installers published before the rebrand.
+            $"Zeta-{latest}-{build}-windows-x64-setup.exe",
+            $"Zeta-{latest}-{build}-windows-x64-setup-unsigned.exe",
+        };
         var assets = root.GetProperty("assets");
         foreach (var asset in assets.EnumerateArray())
         {
             var name = asset.GetProperty("name").GetString();
-            if (name != expected + ".exe" && name != expected + "-unsigned.exe") continue;
+            if (name is null || !expectedNames.Contains(name, StringComparer.Ordinal)) continue;
             var digest = asset.TryGetProperty("digest", out var field) ? field.GetString() : null;
             if (digest is null || !digest.StartsWith("sha256:", StringComparison.Ordinal) ||
                 digest.Length != 71 || !digest[7..].All(char.IsAsciiHexDigit))

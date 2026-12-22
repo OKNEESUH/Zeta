@@ -1,86 +1,82 @@
 [简体中文](README.md) · [繁體中文](docs/i18n/zh-Hant/README.md) · [日本語](docs/i18n/ja/README.md) · [한국어](docs/i18n/ko/README.md) · [English](docs/i18n/en/README.md) · [Español](docs/i18n/es/README.md) · [Русский](docs/i18n/ru/README.md) · [العربية](docs/i18n/ar/README.md)
 
-<p align="center"><img src="docs/images/banner.svg" alt="Zeta · 18+" width="100%"></p>
+<p align="center"><img src="docs/images/banner.svg" alt="仓鼠站 · Windows · 18+" width="100%"></p>
 
-<h1 align="center">Zeta</h1>
+<h1 align="center">仓鼠站 v0.0.7</h1>
 
-<p align="center"><strong>发现、阅读、观看与收藏，集中在一个 Windows 桌面客户端。</strong></p>
+<p align="center"><strong>找站点、搜作品、看视频，把常用内容放在一个 Windows 桌面里。</strong></p>
 
 <p align="center">
-  <a href="https://github.com/OKNEESUH/Zeta/releases/latest"><img src="https://img.shields.io/github/v/release/OKNEESUH/Zeta?label=release&amp;color=C96442" alt="最新版本"></a>
-  <img src="https://img.shields.io/badge/platform-Windows-0078D4" alt="Windows">
-  <img src="https://img.shields.io/badge/license-AGPL--3.0-C96442" alt="AGPL-3.0">
-  <img src="https://img.shields.io/badge/18%2B-Adults%20only-C96442" alt="18+">
+  <a href="https://github.com/OKNEESUH/Zeta/releases/latest"><img src="https://img.shields.io/github/v/release/OKNEESUH/Zeta?label=release&amp;color=00A1D6" alt="最新版本"></a>
+  <img src="https://img.shields.io/badge/platform-Windows%20x64-0078D4" alt="Windows x64">
+  <img src="https://img.shields.io/badge/license-AGPL--3.0-00A1D6" alt="AGPL-3.0">
+  <img src="https://img.shields.io/badge/18%2B-成年人使用-00A1D6" alt="18+">
 </p>
 
 <p align="center">
-  <a href="#download">下载与安装</a> · <a href="#features">功能</a> · <a href="docs/SITES.md">支持的站点</a> · <a href="#privacy">隐私与使用须知</a> · <a href="https://github.com/OKNEESUH/Zeta/issues">反馈</a>
+  <a href="#下载与升级">下载与升级</a> · <a href="#主要功能">主要功能</a> · <a href="docs/SITES.md">站点能力</a> · <a href="#隐私与安全">隐私与安全</a> · <a href="https://github.com/OKNEESUH/Zeta/issues">反馈问题</a>
 </p>
 
-> **仅限 18 周岁及以上成年人使用。** 请遵守所在地法律法规。内容来自第三方站点，Zeta 不托管原站作品。
+> **仅限年满 18 周岁的成年人使用。** 请确认内容符合所在地法律和站点规则。内容由第三方站点提供，仓鼠站不托管原站作品。
 
-Zeta 将分散在不同站点的内容整理到统一的浏览、搜索和阅读界面。你可以按分类探索站点，或用标题、标签、链接和番号查找作品，在本机保存收藏、阅读进度与下载。
+仓鼠站把多个资源站点放进同一套桌面浏览流程里。你可以按内容分区浏览、使用站点自己的筛选条件或跨站搜索，再查看作品详情、继续阅读和播放、收藏或下载。它是面向 Windows 的桌面客户端，站点能否访问以及每项功能是否可用，仍取决于原站。
 
-<a id="download"></a>
+## 下载与升级
 
-## 下载与安装
+**[打开 GitHub Releases 下载最新版](https://github.com/OKNEESUH/Zeta/releases/latest)**
 
-**[前往 GitHub Releases 下载最新版](https://github.com/OKNEESUH/Zeta/releases/latest)**
+新版本提供 Windows x64 安装包。下载 Assets 中以 `Zeta-` 开头、包含 `windows-x64-setup` 的 `.exe`，并按发布页给出的 SHA-256 检查文件完整性。文件名带 `unsigned` 表示安装程序未签名，Windows 可能显示未知发布者提示。
 
-在发布页的 **Assets** 中下载文件名带 `windows-x64-setup` 的 `.exe`，核对 SHA-256 后按向导安装。文件名带 `unsigned` 表示未签名，Windows 可能提示未知发布者。
-
-从 [0.0.6+14](https://github.com/OKNEESUH/Zeta/releases/tag/v0.0.6%2B14) 的下一版起，Zeta 只提供 Windows x64 安装程序。0.0.6+14 的 ARM64 和便携版仍可下载。使用旧版的用户首次升级到仅提供安装程序的版本时，请手动下载安装。使用便携版的用户请先备份程序目录下的 `data` 文件夹。
-
-在下载目录打开 PowerShell，运行以下命令，按文件名核对输出与发布说明里的 SHA-256。0.0.6+14 的校验值在同名 `.sha256` 文件中。
+在下载目录打开 PowerShell 后运行：
 
 ~~~powershell
 Get-FileHash .\Zeta-*-windows-x64-setup*.exe -Algorithm SHA256 | Format-List Path, Hash
 ~~~
 
-校验值用于确认文件完整性，不能代替发布者签名。来源不明或校验失败时请勿运行。安装版数据默认保存在 `%LOCALAPPDATA%\Zeta`。
+这一版先沿用 `Zeta-` 安装包文件名，使已安装的 Zeta 可以继续使用内置更新功能。安装器与应用界面显示“仓鼠站”，程序文件、更新资产识别名和本地数据目录仍保留 `Zeta` 名称以维持升级兼容。新版本只发布 Windows x64 安装包，早期 ARM64 与便携版仍留在对应历史 Release 中。
 
-<a id="features"></a>
+SHA-256 可帮助发现下载损坏或文件被替换，不能证明发布者身份。校验失败或来源不明时不要运行安装包。
 
-## 功能
+## 主要功能
 
-| 场景 | 能做什么 |
+| 用途 | 能力 |
 | --- | --- |
-| 发现与搜索 | 按分类浏览站点书架，使用筛选、跨站搜索、榜单、图片反搜和链接直达 |
-| 阅读与播放 | 漫画滚动与翻页、小说阅读与朗读、视频选集与续播、音声和图文浏览 |
-| 收藏与订阅 | 保存作品和进度，检查更新，订阅支持的站点目标 |
-| 离线管理 | 下载支持的漫画、视频、音声与游戏资源，管理下载和 CBZ 文件 |
-| 个性化 | 翻译标题与正文、按标签屏蔽内容，设置应用锁、无痕浏览和封面模糊 |
-| 数据备份 | 备份和恢复收藏、进度、订阅与设置，按需包含站点登录状态 |
+| 浏览 | 按内容分区进入站点，切换内容范围与媒体类型，继续浏览最近看过的作品 |
+| 搜索 | 跨站搜索标题、标签或番号，支持粘贴原站链接直达；站点提供的标签、分类和排序选项仍在站点页面中使用 |
+| 详情 | 查看原站提供的标题、作者、上传者、角色、标签和简介；原站没有提供的字段会如实留空或标明 |
+| 阅读与播放 | 阅读漫画与小说，播放支持的视频和直播，浏览图集与音声内容 |
+| 收藏与历史 | 保存作品、阅读进度和播放位置，并在本机继续查看 |
+| 下载 | 管理站点支持下载的作品和媒体；下载列表可移除记录，单个视频或整部视频也可按界面操作删除 |
+| 个性化与维护 | 调整主题、语言、搜索和内容筛选，管理备份、站点登录与应用更新 |
 
-站点能力由各自的接口决定。搜索、播放、评论和下载等功能以站点实际支持的项目为准。
+下载、播放、搜索、筛选和登录能力因站点而异。具体范围和已知限制见[站点说明](docs/SITES.md)。
 
-## 快速上手
+## 快速开始
 
-1. 打开「发现」，选择分类或站点，浏览书架并按需筛选。
-2. 在搜索框输入作品名、标签、链接或番号，打开结果查看详情。
-3. 在详情页阅读、播放、收藏或下载，在「历史」中继续上次的内容。
-4. 需要登录或验证时，前往「站点管理」或使用页面上的「去验证」入口，按原站要求操作。
-5. 在「设置」中管理网络、备份和软件更新。
+1. 安装并启动仓鼠站，按屏幕提示完成年龄确认。
+2. 在「发现」中选择分区，浏览站点书架，或使用顶部搜索框查找作品。
+3. 打开作品查看详情，再使用可用的阅读、播放、收藏或下载操作。
+4. 在「收藏」和「下载」中管理本地内容。在「设置」中查看更新、网络与备份选项。
+5. 需要账号或原站验证时，进入「站点管理」或使用页面上的验证入口。登录与验证结果由原站决定。
 
-部分站点可能受登录、地区、网络或原站验证限制。验证通过与否由原站决定，站点接口变化也可能影响加载。
+## 站点与项目资料
 
-## 站点与开发
+- [支持的站点与服务](docs/SITES.md) 列出目前集成的站点、服务和主要能力。
+- [隐私政策](PRIVACY.md) 说明本机数据、站点会话和联网功能。
+- [开发说明](docs/DEVELOPMENT.md) 介绍结构、构建与检查流程。
+- [Windows 开发说明](docs/windows/DEVELOPMENT.md) 提供 Windows 本地构建方法。
+- [站点插件协议](docs/SOURCE_API.md) 说明插件接口和运行权限。
+- [代码签名政策](CODE_SIGNING.md) 说明当前发布包的签名状态与校验方式。
 
-- [支持的站点与服务](docs/SITES.md) 汇总站点分类及使用说明。
-- [开发说明](docs/DEVELOPMENT.md) 介绍项目结构、构建和检查流程。
-- [站点插件协议](docs/SOURCE_API.md) 说明插件接口与权限。
-- [Windows 工程说明](docs/windows/DEVELOPMENT.md) 提供本地构建步骤和工具链要求。
+## 隐私与安全
 
-欢迎通过 [GitHub Issues](https://github.com/OKNEESUH/Zeta/issues) 报告问题。请附上版本、站点名称、复现步骤和错误提示，并移除 Cookie、令牌等敏感信息。
+- 收藏、历史、进度和设置保存在本机。Windows 上的站点 Cookie 与密钥由系统 DPAPI 加密。
+- 使用站点浏览、搜索、播放、下载、翻译、图片反搜、订阅或更新功能时，会访问相应的第三方服务。联网范围由你使用的功能和启用的设置决定。
+- 备份文件可能包含站点登录状态，请妥善保存。删除备份或下载文件前请确认目标。
+- 仓鼠站不会绕过站点的登录、付费、地区或验证限制。作品权利属于原站及相关权利人。
 
-<a id="privacy"></a>
-
-## 隐私与使用须知
-
-- 历史、收藏、进度和设置保存在本机。Windows 上的站点 Cookie 与密钥使用 DPAPI 保护。
-- 浏览、下载、订阅检查、更新、翻译和图片反搜会按相应功能访问第三方服务。详情见[隐私政策](PRIVACY.md)。
-- 备份可能包含登录状态，请妥善保管。第三方内容归其权利人所有，站点可用性由原站决定。
+报告问题时请提供软件版本、站点、操作步骤和错误提示。发送截图或日志前请删去 Cookie、令牌、账号信息及其他敏感内容。
 
 ## 许可
 
-源代码采用 [AGPL-3.0](LICENSE) 许可证。更多信息见[第三方声明](docs/licenses/README.md)和[代码签名政策](CODE_SIGNING.md)。
+源代码采用 [AGPL-3.0](LICENSE)。第三方组件见[第三方声明](docs/licenses/README.md)。GitHub 仓库地址暂时保留原项目名 Zeta，以确保现有链接和更新通道继续有效。

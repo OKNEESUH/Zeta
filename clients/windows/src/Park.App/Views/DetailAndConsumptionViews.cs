@@ -109,7 +109,7 @@ public static class WorkDetailAndReadersViews
 
                     var rightCol = new StackPanel { Spacing = 14 };
                     // Full natural-wrapping serif title per DESIGN.md
-                    rightCol.Children.Add(ParkKit.SerifHeader(detail.Item.Title, 26));
+                    rightCol.Children.Add(ParkKit.PageHeader(detail.Item.Title, 26));
 
                     if (!string.IsNullOrEmpty(detail.Item.Subtitle))
                     {
@@ -578,7 +578,7 @@ public static class WorkDetailAndReadersViews
                     var recommendPanel = new StackPanel { Spacing = 8, Visibility = Visibility.Collapsed };
                     if (detail.Related.Count == 0 && !detail.HasRelated)
                     {
-                        recommendPanel.Children.Add(ParkKit.SerifHeader(L.Tr("相关推荐"), 20));
+                        recommendPanel.Children.Add(ParkKit.PageHeader(L.Tr("相关推荐"), 20));
                         recommendRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
                         recommendPanel.Children.Add(new ScrollViewer
                         {
@@ -1449,7 +1449,7 @@ public static class WorkDetailAndReadersViews
             ParkKit.SetTonalButtonLabel(colToggle, L.Tr(twoCol ? "双栏书页" : "单栏限宽"));
             ParkKit.SetTonalButtonLabel(ttsBtn, L.Tr("朗读本章"));
         };
-        toolbar.Children.Add(ParkKit.SerifHeader(chapterTitle, 20));
+        toolbar.Children.Add(ParkKit.PageHeader(chapterTitle, 20));
         toolbar.Children.Add(colToggle);
         toolbar.Children.Add(ttsBtn);
         toolbar.Children.Add(ttsAudioHost);
@@ -1622,7 +1622,7 @@ public static class WorkDetailAndReadersViews
         stageCol.Children.Add(videoFrame);
 
         var controlsBar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-        controlsBar.Children.Add(ParkKit.SerifHeader($"{detail.Item.Title} · {episodeTitle}", 18));
+        controlsBar.Children.Add(ParkKit.PageHeader($"{detail.Item.Title} · {episodeTitle}", 18));
 
         var pipBtn = ParkKit.TonalButton(L.Tr("置顶画中画"), "\uE8A7", onClick: () => hostWindow.TogglePlayerOverlay(videoFrame));
         var theaterBtn = ParkKit.TonalButton(L.Tr("剧场宽屏"), "\uE740", onClick: () =>
@@ -1665,7 +1665,7 @@ public static class WorkDetailAndReadersViews
         var callbacks = hostWindow.CreateCallbacks();
         var sourceRecord = AppHost.Instance.Sources.GetSource(detail.Item.Source);
         var playerCredits = new StackPanel { Spacing = 8 };
-        playerCredits.Children.Add(ParkKit.SerifHeader(L.Tr("署名信息"), 20));
+        playerCredits.Children.Add(ParkKit.PageHeader(L.Tr("署名信息"), 20));
         AddCreditRow(playerCredits, L.Tr("作者"), detail.Item.Authors);
         IReadOnlyList<string> playerUploaders = string.IsNullOrWhiteSpace(detail.Item.Uploader)
             ? Array.Empty<string>() : new[] { detail.Item.Uploader! };
@@ -1677,7 +1677,7 @@ public static class WorkDetailAndReadersViews
         if (detail.TagGroups.Count > 0)
         {
             var tagsPanel = new StackPanel { Spacing = 6 };
-            tagsPanel.Children.Add(ParkKit.SerifHeader(L.Tr("标签"), 18));
+            tagsPanel.Children.Add(ParkKit.PageHeader(L.Tr("标签"), 18));
             var tagStatus = new TextBlock { Visibility = Visibility.Collapsed, TextWrapping = TextWrapping.Wrap };
             var tagChips = new List<(Button Button, string Namespace, TagEntry Tag)>();
             foreach (var group in detail.TagGroups)
@@ -1744,7 +1744,7 @@ public static class WorkDetailAndReadersViews
 
         var relatedCancellation = new CancellationTokenSource();
         var relatedPanel = new StackPanel { Spacing = 8 };
-        relatedPanel.Children.Add(ParkKit.SerifHeader(L.Tr("相关推荐"), 20));
+        relatedPanel.Children.Add(ParkKit.PageHeader(L.Tr("相关推荐"), 20));
         var relatedRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
         relatedPanel.Children.Add(new ScrollViewer
         {

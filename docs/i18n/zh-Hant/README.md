@@ -1,25 +1,25 @@
 [简体中文](../../../README.md) · [繁體中文](README.md) · [日本語](../ja/README.md) · [한국어](../ko/README.md) · [English](../en/README.md) · [Español](../es/README.md) · [Русский](../ru/README.md) · [العربية](../ar/README.md)
 
-<p align="center"><img src="../../images/banner.svg" alt="Zeta · 18+" width="100%"></p>
+<p align="center"><img src="../../images/banner.svg" alt="Cangshu Station · 18+" width="100%"></p>
 
-<h1 align="center">Zeta</h1>
+<h1 align="center">Cangshu Station v0.0.7</h1>
 
 <p align="center"><strong>面向 Windows 的成人內容聚合用戶端</strong><br>一個入口，聚合瀏覽、檢索、觀看、收藏與離線下載。</p>
 
 <p align="center">本子 · 裏番 · JAV · 成人影片 · 寫真美圖 · 短影片 · AI 短劇<br>小說 · 音聲 · 遊戲 · 吃瓜</p>
 
 <p align="center">
-  <a href="https://github.com/OKNEESUH/Zeta/releases/latest"><img src="https://img.shields.io/github/v/release/OKNEESUH/Zeta?label=release&amp;color=C96442" alt="Latest release"></a>
+  <a href="https://github.com/OKNEESUH/Zeta/releases/latest"><img src="https://img.shields.io/github/v/release/OKNEESUH/Zeta?label=release&amp;color=00A1D6" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/platform-Windows%20x64-0078D4" alt="Windows x64">
-  <img src="https://img.shields.io/badge/license-AGPL--3.0-C96442" alt="AGPL-3.0">
-  <img src="https://img.shields.io/badge/18%2B-Adults%20only-C96442" alt="18+">
+  <img src="https://img.shields.io/badge/license-AGPL--3.0-00A1D6" alt="AGPL-3.0">
+  <img src="https://img.shields.io/badge/18%2B-Adults%20only-00A1D6" alt="18+">
 </p>
 
 <p align="center"><a href="#download">下載與安裝</a> · <a href="#features">功能</a> · <a href="SITES.md">支援的站點</a> · <a href="#privacy">隱私與聲明</a> · <a href="https://github.com/OKNEESUH/Zeta/issues">回報問題</a></p>
 
-> **18+ 僅限成年人。** 請遵守當地法律，僅在允許的地區使用。內容來自第三方站點與內容源；Zeta 不託管、不儲存原站內容。
+> **18+ 僅限成年人。** 請遵守當地法律，僅在允許的地區使用。內容來自第三方站點與內容源；Cangshu Station 不託管、不儲存原站內容。
 
-Zeta 把分散在多個站點的內容整理到同一個 Windows 用戶端裡。你可以依分類瀏覽站點書架，也可以直接搜尋；開啟作品後，閱讀、播放、收藏與下載都能在應用程式內完成。
+Cangshu Station 把分散在多個站點的內容整理到同一個 Windows 用戶端裡。你可以依分類瀏覽站點書架，也可以直接搜尋；開啟作品後，閱讀、播放、收藏與下載都能在應用程式內完成。
 
 <a id="download"></a>
 
@@ -27,7 +27,7 @@ Zeta 把分散在多個站點的內容整理到同一個 Windows 用戶端裡。
 
 **[下載最新版本](https://github.com/OKNEESUH/Zeta/releases/latest)**
 
-從 [0.0.6+14](https://github.com/OKNEESUH/Zeta/releases/tag/v0.0.6%2B14) 的下一版起，Zeta 僅提供 Windows x64 安裝程式。請下載檔名含 `windows-x64-setup` 的 `.exe`。舊版使用者首次升級需手動安裝。
+新版本僅提供 Windows x64 安裝程式。請下載檔名含 `windows-x64-setup` 的 `.exe`，並在執行前核對 SHA-256。為維持更新相容性，檔名保留 `Zeta-` 前綴。0.0.7+19 可從應用程式內更新；若更早版本找不到安裝程式，請手動下載。
 
 請在執行前核對發行說明中的 SHA-256。0.0.6+14 請使用同名的 `.sha256` 檔案。檔名含 `unsigned` 表示尚未簽署。
 
@@ -49,7 +49,7 @@ Zeta 把分散在多個站點的內容整理到同一個 Windows 用戶端裡。
 | 作品資料與原站互動 | 瀏覽、搜尋與篩選作品資料；在支援的站點查看評論、回覆與圖片。 |
 | 翻譯與過濾 | 翻譯標題、簡介、標籤、評論、正文與搜尋詞；可下載標籤詞庫，目前語言詞包優先，並可依標籤封鎖不想看的內容。 |
 | 隱私與備份 | 應用程式鎖、無痕瀏覽、封面模糊與安全畫面（防截圖）；備份並還原收藏、進度、訂閱與設定。 |
-| 軟體更新 | 在設定中檢查更新。Zeta 會驗證安裝程式，再開啟安裝精靈。 |
+| 軟體更新 | 在設定中檢查更新。Cangshu Station 會驗證安裝程式，再開啟安裝精靈。 |
 
 ## 快速上手
 
@@ -64,7 +64,7 @@ Zeta 把分散在多個站點的內容整理到同一個 Windows 用戶端裡。
 
 [查看完整站點清單、排行榜與以圖反搜服務](SITES.md)
 
-站點能力因來源而異：搜尋、篩選、評論、訂閱、播放與下載等以應用程式內實際顯示為準；原站介面調整後，可能需要更新 Zeta 或對應的站點源。
+站點能力因來源而異：搜尋、篩選、評論、訂閱、播放與下載等以應用程式內實際顯示為準；原站介面調整後，可能需要更新 Cangshu Station 或對應的站點源。
 
 **第三方外掛**由各自的作者獨立發布與維護。安裝或更新前，請自行判斷其安全性。
 
@@ -72,9 +72,9 @@ Zeta 把分散在多個站點的內容整理到同一個 Windows 用戶端裡。
 
 ## 隱私與使用須知
 
-- **資料留在本機。** Zeta 不收集、不上傳遙測或使用資料，不含廣告、統計或當機回報 SDK。歷史、收藏、進度、訂閱、篩選與設定保存在本機；站點 Cookie 與金鑰使用 Windows DPAPI 加密，僅目前 Windows 使用者可解密。
+- **資料留在本機。** Cangshu Station 不收集、不上傳遙測或使用資料，不含廣告、統計或當機回報 SDK。歷史、收藏、進度、訂閱、篩選與設定保存在本機；站點 Cookie 與金鑰使用 Windows DPAPI 加密，僅目前 Windows 使用者可解密。
 - **聯網範圍由你決定。** 只有在你瀏覽或搜尋站點、下載內容、啟用翻譯後請求 Google 翻譯、手動發起圖片反搜、檢查訂閱或更新等情境，應用程式才會存取相應服務。詳見[隱私權政策](../../../PRIVACY.md)。
-- **第三方內容與可用性。** 作品與內容歸原權利人及原站所有；Zeta 不代表第三方站點，也不保證其內容或服務持續可用。
+- **第三方內容與可用性。** 作品與內容歸原權利人及原站所有；Cangshu Station 不代表第三方站點，也不保證其內容或服務持續可用。
 - **合法使用。** 僅限已滿 18 週歲的成年人，請確認並遵守所在地法律。備份檔案可能包含站點登入資訊，請妥善保管。
 
 ## 回饋與授權

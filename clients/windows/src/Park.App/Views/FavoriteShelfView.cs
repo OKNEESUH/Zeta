@@ -39,7 +39,7 @@ internal sealed class FavoriteShelfView(bool showHistory = false, HistoryDomainS
         var editing = false;
         IReadOnlyList<string> shelfSources = [];
         var library = AppHost.Instance.Library;
-        var heading = ParkKit.SerifHeader(L.Tr(history ? "历史" : "收藏"), 26);
+        var heading = ParkKit.PageHeader(L.Tr(history ? "历史" : "收藏"), 26);
         layout.Children.Add(heading);
         var tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         layout.Children.Add(tabs);

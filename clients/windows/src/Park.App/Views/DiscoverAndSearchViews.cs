@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Park.App.Controls;
@@ -42,7 +43,15 @@ public static class DiscoverAndSearchViews
         headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         var titleText = activeDomain is null ? L.Tr("发现") : L.DomainDisplayName(activeDomain);
-        headerGrid.Children.Add(ParkKit.SerifHeader(titleText, 28));
+        headerGrid.Children.Add(new TextBlock
+        {
+            Text = titleText,
+            FontFamily = ParkTheme.SansFont,
+            FontSize = 30,
+            FontWeight = FontWeights.Bold,
+            Foreground = c.OnSurface,
+            VerticalAlignment = VerticalAlignment.Center,
+        });
 
         var toolsRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         var reloadShelves = new List<Func<Task>>();
@@ -80,19 +89,14 @@ public static class DiscoverAndSearchViews
         contentStack.Children.Add(headerGrid);
 
         // 2. Dual Dimension & Media Filters (content scope + media type)
-        var filterBar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        var filterBar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 20 };
 
-        var dimCombo = new ComboBox { Header = L.Tr("内容范围"), MinWidth = 160 };
         var dimItems = new (string Key, string Label)[]
         {
             ("all", L.Tr("全部")),
             ("twoD", L.Tr("二次元")),
             ("threeD", L.Tr("三次元")),
         };
-        foreach (var d in dimItems) dimCombo.Items.Add(new ComboBoxItem { Content = d.Label, Tag = d.Key });
-        dimCombo.SelectedIndex = Math.Max(0, Array.FindIndex(dimItems, x => x.Key == AppSettings.Instance.HomeDimension));
-
-        var mediaCombo = new ComboBox { Header = L.Tr("媒体类型"), MinWidth = 160 };
         var mediaItems = new (string Key, string Label)[]
         {
             ("all", L.Tr("全部")),
@@ -100,11 +104,69 @@ public static class DiscoverAndSearchViews
             ("video", L.Tr("视频")),
             ("other", L.Tr("其他")),
         };
-        foreach (var m in mediaItems) mediaCombo.Items.Add(new ComboBoxItem { Content = m.Label, Tag = m.Key });
-        mediaCombo.SelectedIndex = Math.Max(0, Array.FindIndex(mediaItems, x => x.Key == AppSettings.Instance.HomeMedia));
 
-        filterBar.Children.Add(dimCombo);
-        filterBar.Children.Add(mediaCombo);
+        Button CreateChip(string label, bool selected, Action onClick, string automationName)
+        {
+            var foreground = selected ? c.OnPrimary : c.OnSurface;
+            var button = new Button
+            {
+                Content = new TextBlock
+                {
+                    Text = label,
+                    FontFamily = ParkTheme.SansFont,
+                    FontSize = 13,
+                    FontWeight = selected ? FontWeights.SemiBold : FontWeights.Medium,
+                    Foreground = foreground,
+                },
+                Background = selected ? c.Primary : c.ContainerHigh,
+                BorderBrush = selected ? c.Primary : c.OutlineVariant,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(16),
+                Padding = new Thickness(13, 5, 13, 5),
+                MinHeight = 32,
+            };
+            AutomationProperties.SetName(button, automationName);
+            AutomationProperties.SetItemStatus(button, selected ? L.Tr("当前") : string.Empty);
+            button.Click += (_, _) => onClick();
+            return button;
+        }
+
+        StackPanel BuildFilterGroup(string label, (string Key, string Label)[] options, string selected,
+            Action<string> select)
+        {
+            var group = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+            group.Children.Add(new TextBlock
+            {
+                Text = label,
+                FontFamily = ParkTheme.SansFont,
+                FontSize = 12,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = c.OnSurfaceVariant,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 2, 0),
+            });
+            foreach (var option in options)
+            {
+                var captured = option;
+                var active = captured.Key == selected;
+                group.Children.Add(CreateChip(captured.Label, active, () => select(captured.Key),
+                    $"{label}: {captured.Label}"));
+            }
+            return group;
+        }
+
+        filterBar.Children.Add(BuildFilterGroup(L.Tr("内容范围"), dimItems, AppSettings.Instance.HomeDimension, key =>
+        {
+            if (key == AppSettings.Instance.HomeDimension) return;
+            AppSettings.Instance.HomeDimension = key;
+            onSelectDomain(null);
+        }));
+        filterBar.Children.Add(BuildFilterGroup(L.Tr("媒体类型"), mediaItems, AppSettings.Instance.HomeMedia, key =>
+        {
+            if (key == AppSettings.Instance.HomeMedia) return;
+            AppSettings.Instance.HomeMedia = key;
+            onSelectDomain(null);
+        }));
         contentStack.Children.Add(filterBar);
 
         // 3. Horizontal Domain Capsule Strip
@@ -116,16 +178,17 @@ public static class DiscoverAndSearchViews
             VerticalScrollMode = ScrollMode.Disabled,
         };
         var domainRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Padding = new Thickness(0, 2, 0, 6) };
-        domainRow.Children.Add(ParkKit.TonalButton(L.Tr("全部"), selected: activeDomain is null, onClick: () => onSelectDomain(null)));
+        domainRow.Children.Add(CreateChip(L.Tr("全部"), activeDomain is null, () => onSelectDomain(null), L.Tr("全部")));
 
         var visibleDomains = FilterDomains(AppSettings.Instance.DomainOrder, AppSettings.Instance.HomeDimension, AppSettings.Instance.HomeMedia);
         foreach (var dom in visibleDomains)
         {
             var captured = dom;
-            domainRow.Children.Add(ParkKit.TonalButton(
+            domainRow.Children.Add(CreateChip(
                 L.DomainDisplayName(captured),
                 selected: activeDomain == captured,
-                onClick: () => onSelectDomain(captured)));
+                onClick: () => onSelectDomain(captured),
+                automationName: L.DomainDisplayName(captured)));
         }
         domainStripScroll.Content = domainRow;
         contentStack.Children.Add(domainStripScroll);
@@ -144,23 +207,6 @@ public static class DiscoverAndSearchViews
             };
             contentStack.Children.Add(search);
         }
-
-        dimCombo.SelectionChanged += (_, _) =>
-        {
-            if (dimCombo.SelectedItem is ComboBoxItem ci && ci.Tag is string k && k != AppSettings.Instance.HomeDimension)
-            {
-                AppSettings.Instance.HomeDimension = k;
-                onSelectDomain(null);
-            }
-        };
-        mediaCombo.SelectionChanged += (_, _) =>
-        {
-            if (mediaCombo.SelectedItem is ComboBoxItem ci && ci.Tag is string k && k != AppSettings.Instance.HomeMedia)
-            {
-                AppSettings.Instance.HomeMedia = k;
-                onSelectDomain(null);
-            }
-        };
 
         // 4. Continue Reading / Watching Shelf (from real SQLite History)
         var continueHost = new StackPanel { Spacing = 10 };
@@ -357,7 +403,7 @@ public static class DiscoverAndSearchViews
             },
         });
         var nameCol = new StackPanel();
-        nameCol.Children.Add(ParkKit.SerifHeader(rec.Manifest.Name, 22));
+        nameCol.Children.Add(ParkKit.PageHeader(rec.Manifest.Name, 22));
         if (!string.IsNullOrEmpty(rec.Manifest.Description))
         {
             nameCol.Children.Add(new TextBlock
@@ -1131,7 +1177,7 @@ public static class DiscoverAndSearchViews
         var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         var stack = new StackPanel { Spacing = 18, Padding = new Thickness(24, 18, 24, 36) };
 
-        stack.Children.Add(ParkKit.SerifHeader($"{L.Tr("搜索")} · {initialKeyword}", 24));
+        stack.Children.Add(ParkKit.PageHeader($"{L.Tr("搜索")} · {initialKeyword}", 24));
 
         var resultsHost = new StackPanel { Spacing = 20 };
         stack.Children.Add(resultsHost);
@@ -1144,7 +1190,7 @@ public static class DiscoverAndSearchViews
             .ToList();
 
         var slots = new SemaphoreSlim(4);
-        if (searchable.Count == 0) resultsHost.Children.Add(ParkKit.SerifHeader(L.Tr("没有结果"), 16));
+        if (searchable.Count == 0) resultsHost.Children.Add(ParkKit.PageHeader(L.Tr("没有结果"), 16));
         foreach (var src in searchable)
         {
             var groupBox = new StackPanel { Spacing = 8 };
@@ -1226,7 +1272,7 @@ public static class DiscoverAndSearchViews
     public static FrameworkElement CreateRankingsView(WorkNavigationCallbacks callbacks)
     {
         var stack = new StackPanel { Spacing = 16, Padding = new Thickness(24, 18, 24, 36) };
-        stack.Children.Add(ParkKit.SerifHeader(L.Tr("排行榜"), 26));
+        stack.Children.Add(ParkKit.PageHeader(L.Tr("排行榜"), 26));
 
         var rankingSources = AppHost.Instance.Sources.AllSources
             .Where(s => s.Enabled && s.Manifest.Capabilities.Rankings)

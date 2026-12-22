@@ -32,7 +32,7 @@ internal static class WorkInformation
                     request.Token, (page, replay, token) => SiteReview.ShowAsync(host, window, page, replay, token, work.Source));
                 request.Token.ThrowIfCancellationRequested();
                 var content = new StackPanel { Spacing = 12, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left };
-                content.Children.Add(ParkKit.SerifHeader(data["title"]!.ToString(), 26));
+                content.Children.Add(ParkKit.PageHeader(data["title"]!.ToString(), 26));
                 void AddText(string value)
                 {
                     if (!string.IsNullOrWhiteSpace(value))

@@ -199,6 +199,7 @@ const stageRoot = resolve(repoRoot, 'test/windows-stage-x64');
 const publishDir = join(stageRoot, 'app');
 const setupName = `Zeta-${appVersion}-${buildNumber}-windows-x64-setup`;
 const releaseTag = `v${appVersion}+${buildNumber}`;
+const releaseTitle = `仓鼠站 ${releaseTag}`;
 
 async function createInstaller(distDir, suffix, signing) {
   const iscc = findIscc();
@@ -236,6 +237,7 @@ if (command === 'metadata') {
   output('build_number', buildNumber);
   output('tag', releaseTag);
   output('setup_name', setupName);
+  output('release_title', releaseTitle);
 } else if (target !== arch || options.some(option => option !== '--single-node' || command !== 'package')) {
   throw new Error(usage);
 } else if (command === 'stage') {

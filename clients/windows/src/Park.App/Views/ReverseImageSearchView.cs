@@ -47,7 +47,7 @@ internal sealed class ReverseImageSearchView : UserControl
     {
         _host = host;
         var body = new StackPanel { Spacing = 14, Padding = new Thickness(24, 18, 24, 36) };
-        body.Children.Add(ParkKit.SerifHeader(L.Tr("图片反搜"), 26));
+        body.Children.Add(ParkKit.PageHeader(L.Tr("图片反搜"), 26));
         var input = new StackPanel { Spacing = 6, AllowDrop = true, Background = ParkTheme.Current.Card, Padding = new Thickness(16) };
         input.Children.Add(Label(L.Tr("拖入图片或使用粘贴快捷键，也可点击选择")));
         input.Children.Add(_preview);
