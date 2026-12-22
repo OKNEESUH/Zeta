@@ -1534,6 +1534,42 @@ public sealed partial class SourceManager
         }
     }
 
+    /// <summary>
+    /// PimpBunny can reject a native media request even though its own player can read the
+    /// same MP4. Retry the selected quality through a same-origin browser media request.
+    /// </summary>
+    public async Task<long?> DownloadPimpBunnyVideoAsync(WorkItem work, ChapterInfo episode,
+        string label, int ordinal, string filePath, Action<double> onProgress, CancellationToken ct)
+    {
+        if (!string.Equals(work.Source, "pimpbunny", StringComparison.OrdinalIgnoreCase)) return null;
+
+        var result = await VideoEntriesAsync(work.Source, work.Id, episode.Id, ct).ConfigureAwait(false);
+        if (JsonNode.Parse(result.Entries) is not JsonArray entries) return null;
+        var matches = entries.OfType<JsonObject>()
+            .Where(line => string.Equals(line["label"]?.GetValue<string>(), label, StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        if (ordinal < 0 || ordinal >= matches.Length) return null;
+        var selected = matches[ordinal];
+        if (!Uri.TryCreate(selected["url"]?.GetValue<string>(), UriKind.Absolute, out var mediaUri) ||
+            mediaUri.Scheme != Uri.UriSchemeHttps || !string.Equals(mediaUri.Host, "pimpbunny.com", StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        var refererText = selected["headers"] is JsonObject headers
+            ? headers.FirstOrDefault(pair => string.Equals(pair.Key, "Referer", StringComparison.OrdinalIgnoreCase)).Value?.GetValue<string>()
+            : null;
+        if (!Uri.TryCreate(refererText, UriKind.Absolute, out var pageUri) ||
+            pageUri.Scheme != Uri.UriSchemeHttps || !string.Equals(pageUri.Host, mediaUri.Host, StringComparison.OrdinalIgnoreCase))
+        {
+            var currentPage = await TryGetDetailUrlAsync(RequireSource(work.Source), work.Id, ct).ConfigureAwait(false);
+            if (!Uri.TryCreate(currentPage, UriKind.Absolute, out pageUri) ||
+                pageUri.Scheme != Uri.UriSchemeHttps || !string.Equals(pageUri.Host, mediaUri.Host, StringComparison.OrdinalIgnoreCase))
+                return null;
+        }
+
+        return await BrowserRelay.Shared.DownloadMediaToFileAsync(pageUri, mediaUri, filePath, onProgress, ct)
+            .ConfigureAwait(false);
+    }
+
     public async Task<Park.Native.Bindings.ReverseCandidates> ReverseImageAsync(string key, byte[] png, CancellationToken ct)
     {
         var rec = RequireSource(key);

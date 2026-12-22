@@ -449,6 +449,293 @@ public sealed class BrowserRelay : IAsyncDisposable
     }
 
     /// <summary>
+    /// Download a same-origin MP4 through Chromium's real video-element request. Some hosts
+    /// allow this media request while rejecting equivalent native HTTP and attachment requests.
+    /// </summary>
+    public async Task<long?> DownloadMediaToFileAsync(Uri pageUri, Uri mediaUri, string filePath,
+        Action<double>? onProgress, CancellationToken ct)
+    {
+        if (Volatile.Read(ref _disposed) != 0 || pageUri.Scheme != Uri.UriSchemeHttps ||
+            mediaUri.Scheme != Uri.UriSchemeHttps ||
+            !string.Equals(pageUri.Host, mediaUri.Host, StringComparison.OrdinalIgnoreCase) ||
+            !mediaUri.AbsolutePath.StartsWith("/get_video/", StringComparison.Ordinal) ||
+            !mediaUri.AbsolutePath.EndsWith(".mp4/", StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        var finalPath = Path.GetFullPath(filePath);
+        var parent = Path.GetDirectoryName(finalPath);
+        if (string.IsNullOrEmpty(parent)) return null;
+        Directory.CreateDirectory(parent);
+        if (File.Exists(finalPath)) throw new IOException("Browser download target already exists.");
+        var partialPath = finalPath + ".browser-part";
+        if (File.Exists(partialPath)) throw new IOException("Browser download partial target already exists.");
+
+        await _pageGate.WaitAsync(ct).ConfigureAwait(false);
+        CdpConnection? connection;
+        CdpPage page;
+        try
+        {
+            await EnsureBrowserAsync(ct).ConfigureAwait(false);
+            connection = _connection;
+            if (connection is not { IsOpen: true }) return null;
+            page = await connection.CreatePageAsync(ct).ConfigureAwait(false);
+        }
+        finally { _pageGate.Release(); }
+
+        var sessionId = page.SessionId;
+        var responseArrived = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var streamStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var requestFinished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var requestFailed = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var writeGate = new object();
+        var pendingChunks = new Queue<byte[]>();
+        var streamReady = false;
+        var selectedRequestId = string.Empty;
+        var captureMediaRequests = 0;
+        var selectedResponseHandled = 0;
+        var expectedBytes = 0L;
+        var bytesWritten = 0L;
+        var observedVideoResponses = 0;
+        var observedTargetRequests = 0;
+        var stage = "page navigation";
+        FileStream? output = null;
+
+        void ReportProgress()
+        {
+            if (expectedBytes <= 0) return;
+            try { onProgress?.Invoke(Math.Clamp((double)bytesWritten / expectedBytes, 0, 1)); }
+            catch { }
+        }
+
+        void WriteChunk(byte[] bytes)
+        {
+            if (bytes.Length == 0 || output is null) return;
+            output.Write(bytes, 0, bytes.Length);
+            bytesWritten += bytes.Length;
+            ReportProgress();
+            if (expectedBytes > 0 && bytesWritten >= expectedBytes)
+                requestFinished.TrySetResult();
+        }
+
+        async Task StartStreamingAsync(string requestId)
+        {
+            try
+            {
+                var stream = await connection.SendAsync(sessionId, "Network.streamResourceContent",
+                    new JsonObject { ["requestId"] = requestId }, ct).ConfigureAwait(false);
+                var buffered = stream?["bufferedData"]?.GetValue<string>() ?? string.Empty;
+                var initial = buffered.Length == 0 ? [] : Convert.FromBase64String(buffered);
+                lock (writeGate)
+                {
+                    WriteChunk(initial);
+                    while (pendingChunks.TryDequeue(out var chunk)) WriteChunk(chunk);
+                    streamReady = true;
+                }
+                streamStarted.TrySetResult();
+            }
+            catch (Exception ex)
+            {
+                var error = new IOException("The browser could not stream the media response.", ex);
+                requestFailed.TrySetResult(error);
+                streamStarted.TrySetException(error);
+            }
+        }
+
+        void OnEvent(string? sid, string method, JsonObject? parameters)
+        {
+            if (!string.Equals(sid, sessionId, StringComparison.Ordinal) || parameters is null) return;
+            var requestId = parameters["requestId"]?.GetValue<string>() ?? string.Empty;
+            if (Volatile.Read(ref captureMediaRequests) != 0 && method == "Network.requestWillBeSent" && parameters["request"] is JsonObject request &&
+                Uri.TryCreate(request["url"]?.GetValue<string>(), UriKind.Absolute, out var requestedMedia) &&
+                string.Equals(requestedMedia.Scheme, mediaUri.Scheme, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(requestedMedia.Host, mediaUri.Host, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(requestedMedia.AbsolutePath, mediaUri.AbsolutePath, StringComparison.Ordinal))
+            {
+                Interlocked.Increment(ref observedTargetRequests);
+                Interlocked.CompareExchange(ref selectedRequestId, requestId, string.Empty);
+                return;
+            }
+            if (method == "Network.responseReceived" && parameters["response"] is JsonObject observed)
+            {
+                var observedMime = observed["mimeType"]?.GetValue<string>() ?? string.Empty;
+                if (observedMime.StartsWith("video/", StringComparison.OrdinalIgnoreCase))
+                    Interlocked.Increment(ref observedVideoResponses);
+            }
+            if (method == "Network.responseReceived" && requestId.Length > 0 &&
+                string.Equals(requestId, Volatile.Read(ref selectedRequestId), StringComparison.Ordinal) &&
+                parameters["response"] is JsonObject response)
+            {
+                if (Interlocked.Exchange(ref selectedResponseHandled, 1) != 0) return;
+                var status = int.TryParse(response["status"]?.ToString(), out var parsedStatus) ? parsedStatus : 0;
+                if (status is not (200 or 206))
+                {
+                    requestFailed.TrySetResult(new IOException($"The browser media request returned HTTP {status}."));
+                    return;
+                }
+                var mime = response["mimeType"]?.GetValue<string>() ?? string.Empty;
+                if (!mime.StartsWith("video/mp4", StringComparison.OrdinalIgnoreCase))
+                {
+                    requestFailed.TrySetResult(new IOException("The browser media response was not MP4."));
+                    return;
+                }
+                var headers = response["headers"] as JsonObject;
+                var contentRange = HeaderValue(headers, "content-range");
+                var contentLength = HeaderValue(headers, "content-length");
+                if (status == 206)
+                {
+                    if (!TryGetFullRangeLength(contentRange, out expectedBytes))
+                    {
+                        requestFailed.TrySetResult(new IOException("The browser returned only a partial media range."));
+                        return;
+                    }
+                }
+                else if (long.TryParse(contentLength, out var length) && length > 0)
+                {
+                    expectedBytes = length;
+                }
+                responseArrived.TrySetResult();
+                _ = Task.Run(() => StartStreamingAsync(requestId));
+                return;
+            }
+
+            if (requestId.Length == 0 || !string.Equals(requestId, Volatile.Read(ref selectedRequestId), StringComparison.Ordinal)) return;
+            if (method == "Network.dataReceived" && parameters["data"]?.GetValue<string>() is { Length: > 0 } encoded)
+            {
+                try
+                {
+                    var chunk = Convert.FromBase64String(encoded);
+                    lock (writeGate)
+                    {
+                        if (streamReady) WriteChunk(chunk);
+                        else pendingChunks.Enqueue(chunk);
+                    }
+                }
+                catch (Exception ex) { requestFailed.TrySetResult(new IOException("The browser returned an invalid media chunk.", ex)); }
+            }
+            else if (method == "Network.loadingFinished") requestFinished.TrySetResult();
+            else if (method == "Network.loadingFailed")
+            {
+                var error = parameters["errorText"]?.GetValue<string>() ?? "unknown network error";
+                var blockedReason = parameters["blockedReason"]?.GetValue<string>();
+                requestFailed.TrySetResult(new IOException(blockedReason is { Length: > 0 }
+                    ? $"The browser media request failed ({error}; {blockedReason})."
+                    : $"The browser media request failed ({error})."));
+            }
+        }
+
+        static string HeaderValue(JsonObject? headers, string name)
+        {
+            if (headers is null) return string.Empty;
+            foreach (var pair in headers)
+                if (string.Equals(pair.Key, name, StringComparison.OrdinalIgnoreCase)) return pair.Value?.ToString() ?? string.Empty;
+            return string.Empty;
+        }
+
+        static bool TryGetFullRangeLength(string value, out long length)
+        {
+            length = 0;
+            if (!value.StartsWith("bytes ", StringComparison.OrdinalIgnoreCase)) return false;
+            var slash = value.IndexOf('/', 6);
+            var dash = value.IndexOf('-', 6);
+            if (dash < 0 || slash <= dash ||
+                !long.TryParse(value.AsSpan(6, dash - 6), out var start) ||
+                !long.TryParse(value.AsSpan(dash + 1, slash - dash - 1), out var end) ||
+                !long.TryParse(value.AsSpan(slash + 1), out length)) return false;
+            return start == 0 && length > 0 && end == length - 1;
+        }
+
+        connection.Event += OnEvent;
+        try
+        {
+            // The source page can contain many preview players. Block its media URLs while
+            // loading and selecting the requested quality, then enable only the chosen player.
+            await connection.SendAsync(sessionId, "Network.enable", null, ct).ConfigureAwait(false);
+            await connection.SendAsync(sessionId, "Network.setCacheDisabled",
+                new JsonObject { ["cacheDisabled"] = true }, ct).ConfigureAwait(false);
+            await connection.SendAsync(sessionId, "Network.setBlockedURLs",
+                new JsonObject
+                {
+                    ["urlPatterns"] = new JsonArray(
+                        new JsonObject
+                        {
+                            ["urlPattern"] = $"*://{mediaUri.Host}{mediaUri.AbsolutePath}*",
+                            ["block"] = false
+                        },
+                        new JsonObject
+                        {
+                            ["urlPattern"] = $"*://{mediaUri.Host}/get_video/*",
+                            ["block"] = true
+                        })
+                }, ct).ConfigureAwait(false);
+            await using (output = new FileStream(partialPath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None,
+                             1024 * 1024, useAsync: false))
+            {
+                await page.PrepareAsync(pageUri.AbsoluteUri, null, _options.NavigateTimeout, ct).ConfigureAwait(false);
+                var script = "(() => { const wanted=" + JsonSerializer.Serialize(mediaUri.AbsolutePath) + "; " +
+                    "const un=v=>Array.isArray(v)&&v.length===2&&(v[0]===0||v[0]===1)?v[1]:v; const urls=[]; " +
+                    "const add=v=>{if(typeof v!=='string'||!v)return;try{const u=new URL(v,location.href);if(u.protocol==='https:'&&u.host===location.host&&u.pathname===wanted)urls.push(u.href);}catch{}}; " +
+                    "const p=document.querySelector('video#videoplayer')||document.querySelector('video'); if(p){add(p.getAttribute('src'));add(p.getAttribute('data-src'));for(const s of p.querySelectorAll('source[src],source[data-src]'))add(s.getAttribute('src')||s.getAttribute('data-src'));add(p.currentSrc);} " +
+                    "for(const element of document.querySelectorAll('[data-preview-url]'))add(element.getAttribute('data-preview-url')); " +
+                    "for(const island of document.querySelectorAll('[props]')){const raw=island.getAttribute('props')||'';if(!/(?:initialSource|sources)/.test(raw))continue;try{const props=JSON.parse(raw);const initial=un(props.initialSource);if(typeof initial==='string')add(initial);else if(Array.isArray(initial))for(const value of initial)if(typeof value==='string')add(value);const sources=un(props.sources);if(Array.isArray(sources))for(const item of sources){const row=un(item);if(row&&typeof row==='object')add(un(row.src));}}catch{}} " +
+                    "const url=urls[0]||'';if(!url)return '';for(const other of document.querySelectorAll('video')){other.pause();other.removeAttribute('src');for(const s of other.querySelectorAll('source'))s.remove();other.load();other.remove();} " +
+                    "return url; })()";
+                var freshMediaUrl = await page.EvaluateAsync(script, false, ct).ConfigureAwait(false);
+                if (!Uri.TryCreate(freshMediaUrl, UriKind.Absolute, out var freshMedia) ||
+                    !string.Equals(freshMedia.Host, mediaUri.Host, StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(freshMedia.AbsolutePath, mediaUri.AbsolutePath, StringComparison.Ordinal))
+                    throw new IOException("The browser page did not expose the selected MP4 quality.");
+
+                Interlocked.Exchange(ref captureMediaRequests, 1);
+                var startScript = "(() => {const v=document.createElement('video');v.id='park-download-video'; " +
+                    "v.muted=true;v.preload='auto';v.playsInline=true;v.style.cssText='position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0;pointer-events:none'; " +
+                    "document.body.appendChild(v);v.src=" + JsonSerializer.Serialize(freshMedia.AbsoluteUri) +
+                    ";v.load();v.play().catch(()=>{});return true;})()";
+                await page.EvaluateAsync(startScript, false, ct).ConfigureAwait(false);
+
+                stage = "media response";
+                var responseTask = responseArrived.Task;
+                var failureTask = requestFailed.Task;
+                var initial = await Task.WhenAny(responseTask, failureTask).WaitAsync(TimeSpan.FromSeconds(30), ct).ConfigureAwait(false);
+                if (initial == failureTask) throw await requestFailed.Task.ConfigureAwait(false);
+                stage = "media transfer";
+                var completion = await Task.WhenAny(requestFinished.Task, failureTask).WaitAsync(TimeSpan.FromMinutes(20), ct).ConfigureAwait(false);
+                if (completion == failureTask) throw await requestFailed.Task.ConfigureAwait(false);
+                await streamStarted.Task.WaitAsync(TimeSpan.FromSeconds(30), ct).ConfigureAwait(false);
+                lock (writeGate)
+                {
+                    while (pendingChunks.TryDequeue(out var chunk)) WriteChunk(chunk);
+                    output.Flush(flushToDisk: true);
+                }
+                if (bytesWritten <= 0 || (expectedBytes > 0 && bytesWritten != expectedBytes))
+                    throw new IOException("The browser media response was incomplete.");
+                output.Position = 0;
+                var header = new byte[12];
+                if (await output.ReadAsync(header, ct).ConfigureAwait(false) != header.Length ||
+                    !header.AsSpan(4, 4).SequenceEqual("ftyp"u8))
+                    throw new IOException("The browser media response did not contain a valid MP4 file.");
+            }
+
+            File.Move(partialPath, finalPath);
+            onProgress?.Invoke(1);
+            return bytesWritten;
+        }
+        catch (TimeoutException ex)
+        {
+            throw new IOException($"The browser {stage} timed out after observing {observedVideoResponses} video responses and {observedTargetRequests} selected-path requests.", ex);
+        }
+        finally
+        {
+            connection.Event -= OnEvent;
+            try { await page.CloseAsync(CancellationToken.None).ConfigureAwait(false); } catch { }
+            try { output?.Dispose(); } catch { }
+            if (File.Exists(partialPath))
+            {
+                try { File.Delete(partialPath); } catch { }
+            }
+        }
+    }
+
+    /// <summary>
     /// 在浏览器中执行请求。返回 null 表示 relay 不可用（未安装 Chrome、启动失败等），
     /// 调用方应回退到原有 WebView2 路径。
     /// </summary>

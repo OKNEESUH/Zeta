@@ -70,14 +70,38 @@ internal static class VideoDownloadService
                 var options = lines.Options();
                 if (options.Length == 0) throw new SourceError("NOT_FOUND", "此影片暂无可用播放地址");
                 var index = PickIndex(options, selection);
-                using var request = new Request();
-                using var registration = ct.Register(request.Cancel);
-                using var session = lines.Play(index, request);
-                var start = new Uri(session.LocalUrl());
-                var downloaded = await DownloadMediaAsync(start, baseName, i + 1, directory, usedNames, ReportChapter, ct).ConfigureAwait(false)
-                           ?? throw new SourceError("PARSE", "视频数据无效");
-                bytes += downloaded.Size;
-                files[id] = downloaded.Name;
+                (string Name, long Size)? downloaded;
+                try
+                {
+                    using var request = new Request();
+                    using var registration = ct.Register(request.Cancel);
+                    using var session = lines.Play(index, request);
+                    var start = new Uri(session.LocalUrl());
+                    downloaded = await DownloadMediaAsync(start, baseName, i + 1, directory, usedNames, ReportChapter, ct)
+                        .ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) { throw; }
+                catch (Exception) when (string.Equals(movie.Work.Source, "pimpbunny", StringComparison.OrdinalIgnoreCase)
+                                        && !ct.IsCancellationRequested)
+                {
+                    downloaded = null;
+                }
+                if (downloaded is null && string.Equals(movie.Work.Source, "pimpbunny", StringComparison.OrdinalIgnoreCase))
+                {
+                    var selectedLabel = options[index].Label;
+                    var selectedOrdinal = options.Take(index)
+                        .Count(option => string.Equals(option.Label, selectedLabel, StringComparison.OrdinalIgnoreCase));
+                    var fallbackName = UniqueName(baseName, "mp4", directory, usedNames);
+                    var fallbackPath = Path.Combine(directory, fallbackName);
+                    var fallbackSize = await AppHost.Instance.Sources.DownloadPimpBunnyVideoAsync(movie.Work,
+                        new ChapterInfo(id, title), selectedLabel, selectedOrdinal, fallbackPath, ReportChapter, ct)
+                        .ConfigureAwait(false);
+                    if (fallbackSize is > 0) downloaded = (fallbackName, fallbackSize.Value);
+                }
+                if (downloaded is null) throw new SourceError("PARSE", "视频数据无效");
+                var completedDownload = downloaded.Value;
+                bytes += completedDownload.Size;
+                files[id] = completedDownload.Name;
             }
             completed.Add(id);
             state["completed"] = new JsonArray(completed.Select(v => (JsonNode)v).ToArray());
@@ -137,6 +161,10 @@ internal static class VideoDownloadService
             }
             var offset = read >= 3 && head[0] == 0xEF && head[1] == 0xBB && head[2] == 0xBF ? 3 : 0;
             var mediaType = response.Content.Headers.ContentType?.MediaType;
+            if (mediaType is not null &&
+                (mediaType.Contains("text/html", StringComparison.OrdinalIgnoreCase) ||
+                 mediaType.Contains("json", StringComparison.OrdinalIgnoreCase)))
+                return null;
             if ((read - offset >= 7 && head.AsSpan(offset, 7).SequenceEqual("#EXTM3U"u8))
                 || mediaType?.Contains("mpegurl", StringComparison.OrdinalIgnoreCase) == true)
             {
