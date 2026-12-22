@@ -1,0 +1,1831 @@
+{
+  "name": "Zeta 官方源",
+  "apiVersion": 2,
+  "sources": [
+    {
+      "key": "hentaiasmr",
+      "name": "Hentai ASMR",
+      "version": "0.0.7",
+      "description": "中文配音与汉化同人音声，支持多轨字幕",
+      "category": "asmr",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/hentaiasmr.js",
+      "sha256": "957c8a49d861afab4215a0079e150db66d41add930064c947392194db4558439",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "asmrhoney",
+      "name": "ASMRHoney",
+      "version": "0.0.5",
+      "description": "中文与多语 ASMR 音视频，支持创作者和标签筛选",
+      "category": "asmr",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/asmrhoney.js",
+      "sha256": "40e4b7136087a5e0cc8de627b97f969633fdec3ff21c6e06b164eb9805ca64bc",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "literotica_audio",
+      "name": "Literotica Audio",
+      "version": "0.0.3",
+      "description": "英语原创音声与有声故事，支持排行和搜索",
+      "category": "asmr",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/literotica_audio.js",
+      "sha256": "63cbb5cf91bf041822b04b49de76ae00a0c5f42c10720d4c52db5c26fe0a4635",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "jasmr",
+      "name": "JASMR",
+      "version": "0.0.4",
+      "description": "日语同人音声与视频，外挂字幕暂不可用",
+      "category": "asmr",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/jasmr.js",
+      "sha256": "ac131c5826dfe4907d9ab5041f37e8afda7fbaf9c382fe021e571fe597487db0",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "asmrgay",
+      "name": "ASMR Gay",
+      "version": "0.0.5",
+      "description": "中文及汉化音声归档，支持多层目录与搜索",
+      "category": "asmr",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/asmrgay.js",
+      "sha256": "febb54810985852c8d911fd53d6ca81bd53c0f58c4ad90ed313392790e50ad2b",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.3"
+    },
+    {
+      "key": "asmrmoon",
+      "name": "ASMR Moon",
+      "version": "0.0.4",
+      "description": "中文、日韩与英语音声归档，支持多层目录与搜索",
+      "category": "asmr",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/asmrmoon.js",
+      "sha256": "9f2a4039cd8b910594bae192ad09eb375bd6a9575bd5b75afa9436937406f362",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.3"
+    },
+    {
+      "key": "eroasmr",
+      "name": "EroASMR",
+      "version": "0.0.5",
+      "description": "真人 ASMR 视频，支持浏览和搜索",
+      "category": "asmr",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/eroasmr.js",
+      "sha256": "bd5e88925272d1ededb353f2e7a8a9a0e75746c0bd8328d55ab85f79f4318932",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "feedheiliao",
+      "name": "黑料网",
+      "version": "0.0.15",
+      "description": "吃瓜图文，支持分类、标签、搜索与视频",
+      "i18n": {
+        "zh-Hant": {
+          "黑料网": "黑料網"
+        },
+        "ja": {
+          "黑料网": "黒料網"
+        },
+        "ko": {
+          "黑料网": "헤이랴오"
+        },
+        "en": {
+          "黑料网": "Heiliao"
+        },
+        "es": {
+          "黑料网": "Heiliao"
+        },
+        "ru": {
+          "黑料网": "Heiliao"
+        },
+        "ar": {
+          "黑料网": "Heiliao"
+        }
+      },
+      "category": "feed",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/feedheiliao.js",
+      "sha256": "107ceed3d6000022a1bf83c2b5e3a086d5fd1bf45f876be92518f99f50295aff",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "feedmrds",
+      "name": "每日大赛",
+      "version": "0.0.16",
+      "description": "吃瓜图文，支持分类、标签、搜索与视频",
+      "i18n": {
+        "zh-Hant": {
+          "每日大赛": "每日大賽"
+        },
+        "ja": {
+          "每日大赛": "毎日大賽"
+        },
+        "ko": {
+          "每日大赛": "매일대회"
+        },
+        "en": {
+          "每日大赛": "MRDS"
+        },
+        "es": {
+          "每日大赛": "MRDS"
+        },
+        "ru": {
+          "每日大赛": "MRDS"
+        },
+        "ar": {
+          "每日大赛": "MRDS"
+        }
+      },
+      "category": "feed",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/feedmrds.js",
+      "sha256": "4699d432fc37dfccb6ea59134e269e7181699b597b704e545e3a840f8cec7a2b",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "feed51cg",
+      "name": "51吃瓜网",
+      "version": "0.0.16",
+      "description": "吃瓜图文，支持分类、标签、搜索与视频",
+      "i18n": {
+        "zh-Hant": {
+          "51吃瓜网": "51吃瓜網"
+        },
+        "ja": {
+          "51吃瓜网": "51吃瓜網"
+        },
+        "ko": {
+          "51吃瓜网": "51CG"
+        },
+        "en": {
+          "51吃瓜网": "51CG"
+        },
+        "es": {
+          "51吃瓜网": "51CG"
+        },
+        "ru": {
+          "51吃瓜网": "51CG"
+        },
+        "ar": {
+          "51吃瓜网": "51CG"
+        }
+      },
+      "category": "feed",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/feed51cg.js",
+      "sha256": "f4c26b24ce581f53edb9c16b21da62ca5dd64406d7a1db1498820cabb307221b",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "pixibb",
+      "name": "PixiBB",
+      "version": "0.0.10",
+      "description": "Cosplay 与写真图集，支持推荐、分类与搜索",
+      "i18n": {
+        "zh-Hant": {
+          "PixiBB": "PixiBB"
+        },
+        "ja": {
+          "PixiBB": "PixiBB"
+        },
+        "ko": {
+          "PixiBB": "PixiBB"
+        },
+        "en": {
+          "PixiBB": "PixiBB"
+        },
+        "es": {
+          "PixiBB": "PixiBB"
+        },
+        "ru": {
+          "PixiBB": "PixiBB"
+        },
+        "ar": {
+          "PixiBB": "PixiBB"
+        }
+      },
+      "category": "gallery",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/pixibb.js",
+      "sha256": "34efb96f3e871928c541bb47fee80c65f8eae73b6d56ca13bef73411cdd9d316",
+      "apiVersion": 2,
+      "minAppVersion": "0.9.2"
+    },
+    {
+      "key": "xiuren",
+      "name": "秀人网",
+      "version": "0.0.12",
+      "description": "工作室写真图集，支持热门、模特搜索与整套阅读",
+      "i18n": {
+        "zh-Hant": {
+          "秀人网": "秀人網"
+        },
+        "ja": {
+          "秀人网": "秀人網"
+        },
+        "ko": {
+          "秀人网": "슈런"
+        },
+        "en": {
+          "秀人网": "XiuRen"
+        },
+        "es": {
+          "秀人网": "XiuRen"
+        },
+        "ru": {
+          "秀人网": "XiuRen"
+        },
+        "ar": {
+          "秀人网": "XiuRen"
+        }
+      },
+      "category": "gallery",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/xiuren.js",
+      "sha256": "602e0fee4af40b7ccd812cdd76fd893084badd3c93a4a94477b100ded716db40",
+      "apiVersion": 2,
+      "minAppVersion": "0.9.2"
+    },
+    {
+      "key": "pornpics",
+      "name": "PornPics",
+      "version": "0.0.13",
+      "description": "国际写真图集，支持评分榜、热门、搜索与整套原图阅读",
+      "category": "gallery",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/pornpics.js",
+      "sha256": "6f75207c9c90fbb120563bead4881728cc432b7fc6610561f7c8940ac0a1d876",
+      "apiVersion": 2,
+      "minAppVersion": "0.9.2"
+    },
+    {
+      "key": "cosplaytele",
+      "name": "CosplayTele",
+      "version": "0.0.10",
+      "description": "Cosplay 写真图集，支持热门、角色搜索与整套阅读",
+      "i18n": {
+        "zh-Hant": {
+          "CosplayTele": "CosplayTele"
+        },
+        "ja": {
+          "CosplayTele": "CosplayTele"
+        },
+        "ko": {
+          "CosplayTele": "CosplayTele"
+        },
+        "en": {
+          "CosplayTele": "CosplayTele"
+        },
+        "es": {
+          "CosplayTele": "CosplayTele"
+        },
+        "ru": {
+          "CosplayTele": "CosplayTele"
+        },
+        "ar": {
+          "CosplayTele": "CosplayTele"
+        }
+      },
+      "category": "gallery",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/cosplaytele.js",
+      "sha256": "a86b76f7a504abad37c4611e4cba32d84418629d608269c214ec393debc727e9",
+      "apiVersion": 2,
+      "minAppVersion": "0.9.2"
+    },
+    {
+      "key": "nudecosplay",
+      "name": "NudeCosplay",
+      "version": "0.0.10",
+      "description": "Cosplay 写真图集，支持总热门、月热门与周热门",
+      "i18n": {
+        "zh-Hant": {
+          "NudeCosplay": "NudeCosplay"
+        },
+        "ja": {
+          "NudeCosplay": "NudeCosplay"
+        },
+        "ko": {
+          "NudeCosplay": "NudeCosplay"
+        },
+        "en": {
+          "NudeCosplay": "NudeCosplay"
+        },
+        "es": {
+          "NudeCosplay": "NudeCosplay"
+        },
+        "ru": {
+          "NudeCosplay": "NudeCosplay"
+        },
+        "ar": {
+          "NudeCosplay": "NudeCosplay"
+        }
+      },
+      "category": "gallery",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/nudecosplay.js",
+      "sha256": "a546c76a3711f87da818fdb101f9650ab4d1856b5536114d7db07d46246cacfd",
+      "apiVersion": 2,
+      "minAppVersion": "0.9.2"
+    },
+    {
+      "key": "danbooru",
+      "name": "Danbooru",
+      "version": "0.0.9",
+      "description": "二次元图片图集，保留站内安全、擦边与 R18 分级",
+      "category": "illustration",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/danbooru.js",
+      "sha256": "72010cf9ff04518bb9ce7d7e8d2a4b0a04b802b4c4d796eea33105fa14c77cfb",
+      "apiVersion": 2,
+      "minAppVersion": "0.10.5"
+    },
+    {
+      "key": "yandere",
+      "name": "yande.re",
+      "version": "0.0.12",
+      "description": "成人插画图库，支持评分排序、搜索与原图",
+      "category": "illustration",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/yandere.js",
+      "sha256": "205583e937f76440803273684ba2b254916f1e32eb74f668923f721e4dac5b26",
+      "apiVersion": 2,
+      "minAppVersion": "0.10.5"
+    },
+    {
+      "key": "gelbooru",
+      "name": "Gelbooru",
+      "version": "0.0.12",
+      "description": "成人美图画廊，支持评分排序、搜索与原图",
+      "category": "illustration",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/gelbooru.js",
+      "sha256": "66a9159396a61984ac5e59a8651d8315c7e6dd8495573f4290d452f1d9ee34a0",
+      "apiVersion": 2,
+      "minAppVersion": "0.10.5"
+    },
+    {
+      "key": "ehentai",
+      "name": "E-Hentai",
+      "version": "0.0.23",
+      "description": "历史最悠久的画廊站，标签体系完善；登录后可切换里站 ExHentai",
+      "category": "doujin",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/ehentai.js",
+      "sha256": "bafceefebd8a23ca5d76322c1529b0e4c0e9ad382e624368893a1bc4ace38762",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "jm",
+      "name": "禁漫天堂",
+      "version": "0.0.16",
+      "description": "中文本子与韩漫资源丰富，支持连载分话、自动切换线路与图片还原",
+      "i18n": {
+        "zh-Hant": {
+          "禁漫天堂": "禁漫天堂"
+        },
+        "ja": {
+          "禁漫天堂": "JMComic"
+        },
+        "ko": {
+          "禁漫天堂": "JMComic"
+        },
+        "en": {
+          "禁漫天堂": "JMComic"
+        },
+        "es": {
+          "禁漫天堂": "JMComic"
+        },
+        "ru": {
+          "禁漫天堂": "JMComic"
+        },
+        "ar": {
+          "禁漫天堂": "JMComic"
+        }
+      },
+      "category": "doujin",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/jm.js",
+      "sha256": "2bba8b225ad8dcf75e6ea31b17c11814d3d315599cd3752f2f7113e616c86d41",
+      "apiVersion": 2,
+      "minAppVersion": "0.9.2"
+    },
+    {
+      "key": "nhentai",
+      "name": "nhentai",
+      "version": "0.0.14",
+      "description": "海量同人志，官方 API，支持标签语法与语言过滤",
+      "category": "doujin",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/nhentai.js",
+      "sha256": "7e3ff343affbec716294e902ebe9264696c8dc37637d007fe76564206912a365",
+      "apiVersion": 2,
+      "minAppVersion": "0.10.5"
+    },
+    {
+      "key": "wnacg",
+      "name": "绅士漫画",
+      "version": "0.0.12",
+      "description": "汉化漫画与图集，支持多话合集和自动切换线路",
+      "i18n": {
+        "zh-Hant": {
+          "绅士漫画": "紳士漫畫"
+        },
+        "ja": {
+          "绅士漫画": "紳士漫画"
+        },
+        "ko": {
+          "绅士漫画": "WNACG"
+        },
+        "en": {
+          "绅士漫画": "WNACG"
+        },
+        "es": {
+          "绅士漫画": "WNACG"
+        },
+        "ru": {
+          "绅士漫画": "WNACG"
+        },
+        "ar": {
+          "绅士漫画": "WNACG"
+        }
+      },
+      "category": "doujin",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/wnacg.js",
+      "sha256": "16d3d6f0b752f74b738c22d471bf80ff732f7a59e3917951d8dfc4390526b394",
+      "apiVersion": 2,
+      "minAppVersion": "0.9.2"
+    },
+    {
+      "key": "pica",
+      "name": "哔咔漫画",
+      "version": "0.0.15",
+      "description": "分区丰富的老牌漫画社区，支持多话连载（需要账号）",
+      "i18n": {
+        "zh-Hant": {
+          "哔咔漫画": "嗶咔漫畫"
+        },
+        "ja": {
+          "哔咔漫画": "PicACG"
+        },
+        "ko": {
+          "哔咔漫画": "PicACG"
+        },
+        "en": {
+          "哔咔漫画": "PicACG"
+        },
+        "es": {
+          "哔咔漫画": "PicACG"
+        },
+        "ru": {
+          "哔咔漫画": "PicACG"
+        },
+        "ar": {
+          "哔咔漫画": "PicACG"
+        }
+      },
+      "category": "doujin",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/pica.js",
+      "sha256": "cabd07594aad87cabb164ce668afb5164af74539256f6a1b75311c661fc59326",
+      "apiVersion": 2,
+      "minAppVersion": "0.9.2"
+    },
+    {
+      "key": "hanime1",
+      "name": "Hanime1",
+      "version": "0.0.13",
+      "description": "里番、泡面番与 3D 动画，支持多清晰度在线播放与下载",
+      "category": "anime",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/hanime1.js",
+      "sha256": "05ec79bcb4509dc7a44fb05f32f4da5450ed32b7d2c051539a4287304bc29a14",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "hanime",
+      "name": "Hanime.tv",
+      "version": "0.0.12",
+      "description": "里番目录、排行与搜索；支持应用内多清晰度播放",
+      "category": "anime",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/hanime.js",
+      "sha256": "92044098ea8c76b362f9db7606fcc99095adf4937f88f637f286e79584a71669",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "rule34video",
+      "name": "Rule34Video",
+      "version": "0.0.14",
+      "description": "同人动画与游戏角色短片，支持评分榜、搜索和多清晰度 MP4",
+      "category": "anime",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/rule34video.js",
+      "sha256": "29ee9df3c3f65881d0de5736fca95981a95d690578c654cd544325520fac1a5e",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "iwara",
+      "name": "Iwara",
+      "version": "0.0.7",
+      "description": "动画与创作视频，支持搜索、分级与多清晰度播放",
+      "category": "anime",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/iwara.js",
+      "sha256": "f4d081def3c150a69d15d1fa74134e662736de02e6f670246e813425e79ab50b",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "hentaihaven",
+      "name": "HentaiHaven",
+      "version": "0.0.6",
+      "description": "里番目录、搜索与 HLS 播放",
+      "category": "anime",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/hentaihaven.js",
+      "sha256": "82db8d401885c41d595e9dabc569d108c2df4b2b7fdf2aea5a2d416455adf3de",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "missav",
+      "name": "MissAV",
+      "version": "0.0.16",
+      "description": "真人成人视频，支持多清晰度播放与安卓离线下载",
+      "category": "jav",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/missav.js",
+      "sha256": "78b818d88acc77280c4fcca3cd170a619c09a642f1632df9b98e24ec9555c728",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "jable",
+      "name": "JableTV",
+      "version": "0.0.10",
+      "description": "JAV 视频，支持热门、搜索与 HLS 播放",
+      "category": "jav",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/jable.js",
+      "sha256": "84a556a3586725d97cb7620fb4d348b43ba2abcf830669d498a05d17c673e1a8",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "av123",
+      "name": "123AV",
+      "version": "0.0.16",
+      "description": "JAV 视频，支持推荐、热门、搜索与 HLS 播放",
+      "category": "jav",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/av123.js",
+      "sha256": "3c5bf0a42c7d1cd5a9daee589615981c8813710cacda693197979f58604d1e34",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "supjav",
+      "name": "SupJav",
+      "version": "0.0.12",
+      "description": "JAV 视频，支持热门、搜索与多线路播放",
+      "category": "jav",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/supjav.js",
+      "sha256": "b38dc86a25eaa78b4e5093e28b34b3250620a952954fdfd4907a3b264ee0c569",
+      "apiVersion": 2,
+      "minAppVersion": "0.9.2"
+    },
+    {
+      "key": "pornhub",
+      "name": "Pornhub",
+      "version": "0.0.14",
+      "description": "综合成人视频，支持推荐、搜索和多清晰度播放",
+      "category": "adult",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/pornhub.js",
+      "sha256": "ce1838a2defd031a95c5a9092ada2f5b9b8bced9bff2e7c60905052a93efc5dc",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "xvideos",
+      "name": "XVideos",
+      "version": "0.0.15",
+      "description": "综合成人视频，支持排行、搜索和高清播放",
+      "category": "adult",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/xvideos.js",
+      "sha256": "4cbc72647880b7778cb16294d90ffeaa90f36ab1c46a0eabea25a5ac480b86f2",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "xhamster",
+      "name": "xHamster",
+      "version": "0.0.5",
+      "description": "综合成人视频，支持推荐、搜索和多清晰度播放",
+      "category": "adult",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/xhamster.js",
+      "sha256": "2e7536d71fa939f69b53f7d73b4e56fee8ebfcce3d4701a7715f8ca31c22e35a",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "pimpbunny",
+      "name": "PimpBunny",
+      "version": "0.0.2",
+      "description": "综合成人视频，支持推荐、分页、搜索、播放与可用视频下载",
+      "category": "adult",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/pimpbunny.js",
+      "sha256": "302f46ff861227496a4ab49d6b64b032d3bbc11e923ae19f706d88d829467d79",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "porn91",
+      "name": "91视频",
+      "version": "0.0.15",
+      "description": "成人视频社区，支持推荐、搜索和原画播放",
+      "i18n": {
+        "zh-Hant": {
+          "91视频": "91視頻"
+        },
+        "ja": {
+          "91视频": "91porn"
+        },
+        "ko": {
+          "91视频": "91porn"
+        },
+        "en": {
+          "91视频": "91porn"
+        },
+        "es": {
+          "91视频": "91porn"
+        },
+        "ru": {
+          "91视频": "91porn"
+        },
+        "ar": {
+          "91视频": "91porn"
+        }
+      },
+      "category": "adult",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/porn91.js",
+      "sha256": "7bcd85da37ae3429cb71b049b30ec50a099a395aa5a9c7e566a4279bfda5e417",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "spankbang",
+      "name": "SpankBang",
+      "version": "0.0.12",
+      "description": "综合成人视频，支持推荐、搜索与多清晰度MP4；可能需浏览器确认",
+      "category": "adult",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/spankbang.js",
+      "sha256": "794e1488300beae88acf85a19efb2339381aca6871ebda6ba6b5b924a1ccb9d3",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "eporner",
+      "name": "Eporner",
+      "version": "0.0.13",
+      "description": "成人视频目录、搜索与多清晰度 MP4",
+      "category": "adult",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/eporner.js",
+      "sha256": "a8c3ff1f1255bd24ebb650323f680ce92ff306727f5e3b5ff5e8815dd1c14568",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "thumbzilla",
+      "name": "Thumbzilla",
+      "version": "0.0.13",
+      "description": "成人视频，支持热门、搜索和多清晰度 MP4 播放",
+      "category": "adult",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/thumbzilla.js",
+      "sha256": "d88a4baa2e73a2762689c22f66d1dcfb77bf0841080eabefdf2749d8e007f56d",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "ixxx",
+      "name": "iXXX",
+      "version": "0.0.21",
+      "description": "综合成人视频搜索，常见来源优先原生播放，其他来源使用网页播放",
+      "category": "adult",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/ixxx.js",
+      "sha256": "58956cf0a4b16625b6f9bd2c76cadbba3bde1b9d58f1907dcd93d8ce7e2af3fc",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "tubesafari",
+      "name": "TubeSafari",
+      "version": "0.0.13",
+      "description": "综合成人视频搜索，常见来源优先原生播放，其他来源使用网页播放",
+      "category": "adult",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/tubesafari.js",
+      "sha256": "1d1467acf49a8111d3f38ce1cfb52a1769d6bbab53e2863907ffd1377ee9d0d6",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "rouvideo",
+      "name": "肉视频",
+      "version": "0.0.4",
+      "description": "成人视频库，支持分类、搜索与原生 HLS 播放",
+      "i18n": {
+        "zh-Hant": {
+          "肉视频": "肉視頻"
+        },
+        "ja": {
+          "肉视频": "RouVideo"
+        },
+        "ko": {
+          "肉视频": "RouVideo"
+        },
+        "en": {
+          "肉视频": "RouVideo"
+        },
+        "es": {
+          "肉视频": "RouVideo"
+        },
+        "ru": {
+          "肉视频": "RouVideo"
+        },
+        "ar": {
+          "肉视频": "RouVideo"
+        }
+      },
+      "category": "adult",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/rouvideo.js",
+      "sha256": "50e9093d68cb579e6307d246ea8b7ae08bcb29f94ba0454c6c0c087c5d74469b",
+      "apiVersion": 2,
+      "minAppVersion": "0.9.2"
+    },
+    {
+      "key": "tikporn",
+      "name": "Tik.porn",
+      "version": "0.0.12",
+      "description": "竖屏短视频推荐，支持连续播放和搜索",
+      "category": "shortvideo",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/tikporn.js",
+      "sha256": "1dda51cf13e1986cf01dd91e841b04d7ee426168df40631388cd7d549ee39d04",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "fyptt",
+      "name": "Fyptt",
+      "version": "0.0.10",
+      "description": "竖屏短视频，支持连续播放和搜索",
+      "category": "shortvideo",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/fyptt.js",
+      "sha256": "1ae31202c5599931d31c2a8b7cc4e1f00b04d877c8a77e0405c5c2d7bb7d4400",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "soop_shortvideo",
+      "name": "SOOP 短视频",
+      "version": "0.0.9",
+      "description": "韩国性感舞蹈与比基尼短视频，按原站标签筛选",
+      "i18n": {
+        "zh-Hant": {
+          "SOOP 短视频": "SOOP 短影片"
+        },
+        "ja": {
+          "SOOP 短视频": "SOOP ショート動画"
+        },
+        "ko": {
+          "SOOP 短视频": "SOOP 숏폼"
+        },
+        "en": {
+          "SOOP 短视频": "SOOP Short Videos"
+        },
+        "es": {
+          "SOOP 短视频": "SOOP Vídeos cortos"
+        },
+        "ru": {
+          "SOOP 短视频": "SOOP Короткие видео"
+        },
+        "ar": {
+          "SOOP 短视频": "SOOP مقاطع قصيرة"
+        }
+      },
+      "category": "shortvideo",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/soop_shortvideo.js",
+      "sha256": "45188312e4cf1c26d0ad74189607ce2e26e3fa81f95174ed851e01a85c7b5a92",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "shorties",
+      "name": "Pornhub Shorties",
+      "version": "0.0.11",
+      "description": "竖屏短视频推荐，上下滑动连续播放",
+      "category": "shortvideo",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/shorties.js",
+      "sha256": "3248f870560e4e4ac48de95779391ac8614f4ee9ecb981eb718ae719bf316a91",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "swag_shortvideo",
+      "name": "SWAG 短视频",
+      "version": "0.0.8",
+      "description": "台湾与日本成人短视频，支持原生播放",
+      "i18n": {
+        "zh-Hant": {
+          "SWAG 短视频": "SWAG 短影片"
+        },
+        "ja": {
+          "SWAG 短视频": "SWAG ショート動画"
+        },
+        "ko": {
+          "SWAG 短视频": "SWAG 숏폼"
+        },
+        "en": {
+          "SWAG 短视频": "SWAG Short Videos"
+        },
+        "es": {
+          "SWAG 短视频": "SWAG Vídeos cortos"
+        },
+        "ru": {
+          "SWAG 短视频": "SWAG Короткие видео"
+        },
+        "ar": {
+          "SWAG 短视频": "SWAG مقاطع قصيرة"
+        }
+      },
+      "category": "shortvideo",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/swag_shortvideo.js",
+      "sha256": "d3518e9815d7d34c3c1a84c34058276c329b9b974b6edc4fc2efa3bbfd9c877d",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "popkontv_shortvideo",
+      "name": "PopkonTV 短视频",
+      "version": "0.0.7",
+      "description": "韩国主播短视频，支持推荐、分页与 MP4 播放",
+      "i18n": {
+        "zh-Hant": {
+          "PopkonTV 短视频": "PopkonTV 短影片"
+        },
+        "ja": {
+          "PopkonTV 短视频": "PopkonTV ショート動画"
+        },
+        "ko": {
+          "PopkonTV 短视频": "PopkonTV 숏폼"
+        },
+        "en": {
+          "PopkonTV 短视频": "PopkonTV Short Videos"
+        },
+        "es": {
+          "PopkonTV 短视频": "PopkonTV Vídeos cortos"
+        },
+        "ru": {
+          "PopkonTV 短视频": "PopkonTV Короткие видео"
+        },
+        "ar": {
+          "PopkonTV 短视频": "PopkonTV مقاطع قصيرة"
+        }
+      },
+      "category": "shortvideo",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/popkontv_shortvideo.js",
+      "sha256": "eddc2f3d485614cc0280212c3844573885fc34696ea75d1de16a9a7a6ae23d64",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "redgifs",
+      "name": "RedGifs",
+      "version": "0.0.8",
+      "description": "短视频热门、搜索与 MP4 播放",
+      "category": "shortvideo",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/redgifs.js",
+      "sha256": "18b7275ca8bcce46707113bd0e0b42b1d9dd414bac3009d1edc807ab0af46d20",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "huangdou",
+      "name": "黄豆短剧",
+      "version": "0.0.14",
+      "description": "AI短剧与漫剧，支持分类、排行、搜索和分集播放",
+      "i18n": {
+        "zh-Hant": {
+          "黄豆短剧": "黃豆短劇"
+        },
+        "ja": {
+          "黄豆短剧": "黄豆ショートドラマ"
+        },
+        "ko": {
+          "黄豆短剧": "황더우 숏드라마"
+        },
+        "en": {
+          "黄豆短剧": "Huangdou Shorts"
+        },
+        "es": {
+          "黄豆短剧": "Series cortas Huangdou"
+        },
+        "ru": {
+          "黄豆短剧": "Короткие сериалы Huangdou"
+        },
+        "ar": {
+          "黄豆短剧": "مسلسلات Huangdou القصيرة"
+        }
+      },
+      "category": "aiDrama",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/huangdou.js",
+      "sha256": "9fa1238ae6352e86f6d74c43d992457a2d695d46c50cb80f974672ffb35ea3ad",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "drama91",
+      "name": "91短剧",
+      "version": "0.0.15",
+      "description": "AI短剧、漫剧与视频，支持推荐、分类、搜索和分集播放",
+      "i18n": {
+        "zh-Hant": {
+          "91短剧": "91短劇"
+        },
+        "ja": {
+          "91短剧": "91ショートドラマ"
+        },
+        "ko": {
+          "91短剧": "91 숏드라마"
+        },
+        "en": {
+          "91短剧": "91 Shorts"
+        },
+        "es": {
+          "91短剧": "Series cortas 91"
+        },
+        "ru": {
+          "91短剧": "Короткие сериалы 91"
+        },
+        "ar": {
+          "91短剧": "مسلسلات 91 القصيرة"
+        }
+      },
+      "category": "aiDrama",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/drama91.js",
+      "sha256": "780992bb08bd2992cee6eed1133a7c30cfbd7d53adb1288a36e89a59c5056286",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "huangguo",
+      "name": "黄果短剧",
+      "version": "0.0.16",
+      "description": "AI短剧与漫剧，支持分类、排行、搜索和分集播放",
+      "i18n": {
+        "zh-Hant": {
+          "黄果短剧": "黃果短劇"
+        },
+        "ja": {
+          "黄果短剧": "黄果ショートドラマ"
+        },
+        "ko": {
+          "黄果短剧": "황궈 숏드라마"
+        },
+        "en": {
+          "黄果短剧": "Huangguo Shorts"
+        },
+        "es": {
+          "黄果短剧": "Series cortas Huangguo"
+        },
+        "ru": {
+          "黄果短剧": "Короткие сериалы Huangguo"
+        },
+        "ar": {
+          "黄果短剧": "مسلسلات Huangguo القصيرة"
+        }
+      },
+      "category": "aiDrama",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/huangguo.js",
+      "sha256": "098fe3a85fe8bbe207f48431bc39ecf4d545b2e210d52eee74a4ccfd1eb13e30",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "rouvideo-drama",
+      "name": "肉视频短剧",
+      "version": "0.0.4",
+      "description": "AI短剧，支持推荐、搜索和分集播放",
+      "i18n": {
+        "zh-Hant": {
+          "肉视频短剧": "肉視頻短劇"
+        },
+        "ja": {
+          "肉视频短剧": "RouVideo ショートドラマ"
+        },
+        "ko": {
+          "肉视频短剧": "RouVideo 숏드라마"
+        },
+        "en": {
+          "肉视频短剧": "RouVideo Shorts"
+        },
+        "es": {
+          "肉视频短剧": "Series cortas RouVideo"
+        },
+        "ru": {
+          "肉视频短剧": "Мини-сериалы RouVideo"
+        },
+        "ar": {
+          "肉视频短剧": "مسلسلات RouVideo القصيرة"
+        }
+      },
+      "category": "aiDrama",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/rouvideo-drama.js",
+      "sha256": "9fc86316824858a5a8b07e0a32c51f8a174a2f391e86f02fe9586f6679735bd9",
+      "apiVersion": 2,
+      "minAppVersion": "0.9.2"
+    },
+    {
+      "key": "koreanbj_recording",
+      "name": "KoreanBJ.club 录播",
+      "version": "0.0.10",
+      "description": "韩国主播录播，支持热门、分页、搜索与原生播放",
+      "i18n": {
+        "zh-Hant": {
+          "KoreanBJ.club 录播": "KoreanBJ.club 錄播"
+        },
+        "ja": {
+          "KoreanBJ.club 录播": "KoreanBJ.club 録画"
+        },
+        "ko": {
+          "KoreanBJ.club 录播": "KoreanBJ.club 다시보기"
+        },
+        "en": {
+          "KoreanBJ.club 录播": "KoreanBJ.club Recordings"
+        },
+        "es": {
+          "KoreanBJ.club 录播": "Grabaciones de KoreanBJ.club"
+        },
+        "ru": {
+          "KoreanBJ.club 录播": "Записи KoreanBJ.club"
+        },
+        "ar": {
+          "KoreanBJ.club 录播": "تسجيلات KoreanBJ.club"
+        }
+      },
+      "category": "recording",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/koreanbj_recording.js",
+      "sha256": "72bd6301b07b83cef67a65a9bef494f8a40ec1cbb27b4a9ef011338f5f75456a",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "soop_recording",
+      "name": "SOOP 录播",
+      "version": "0.0.10",
+      "description": "韩国性感舞蹈与比基尼录播，按原站标签筛选",
+      "i18n": {
+        "zh-Hant": {
+          "SOOP 录播": "SOOP 錄播"
+        },
+        "ja": {
+          "SOOP 录播": "SOOP 録画"
+        },
+        "ko": {
+          "SOOP 录播": "SOOP 다시보기"
+        },
+        "en": {
+          "SOOP 录播": "SOOP Recordings"
+        },
+        "es": {
+          "SOOP 录播": "SOOP Grabaciones"
+        },
+        "ru": {
+          "SOOP 录播": "SOOP Записи"
+        },
+        "ar": {
+          "SOOP 录播": "SOOP تسجيلات"
+        }
+      },
+      "category": "recording",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/soop_recording.js",
+      "sha256": "e77b4c7099a6efd9c8c226daf13ccb139f84683a36e42fbfed2b1e365f6d07d5",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "popkontv_recording",
+      "name": "PopkonTV 录播",
+      "version": "0.0.7",
+      "description": "韩国主播录播，支持推荐、分页与 MP4 播放",
+      "i18n": {
+        "zh-Hant": {
+          "PopkonTV 录播": "PopkonTV 錄播"
+        },
+        "ja": {
+          "PopkonTV 录播": "PopkonTV 録画"
+        },
+        "ko": {
+          "PopkonTV 录播": "PopkonTV 다시보기"
+        },
+        "en": {
+          "PopkonTV 录播": "PopkonTV Recordings"
+        },
+        "es": {
+          "PopkonTV 录播": "PopkonTV Grabaciones"
+        },
+        "ru": {
+          "PopkonTV 录播": "PopkonTV Записи"
+        },
+        "ar": {
+          "PopkonTV 录播": "PopkonTV تسجيلات"
+        }
+      },
+      "category": "recording",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/popkontv_recording.js",
+      "sha256": "66bad2bcd63bee67c28012eb6c72275d63ab67a7cf2e2093630d535668aa59fa",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "camwhoresbay_recording",
+      "name": "CamwhoresBay 亚洲录播",
+      "version": "0.0.7",
+      "description": "韩国、日本与中国主播录播，支持搜索和 MP4 播放",
+      "i18n": {
+        "ja": {
+          "CamwhoresBay 亚洲录播": "CamwhoresBay アジア録画"
+        },
+        "ko": {
+          "CamwhoresBay 亚洲录播": "CamwhoresBay 아시아 녹화"
+        },
+        "en": {
+          "CamwhoresBay 亚洲录播": "CamwhoresBay Asian Recordings"
+        },
+        "es": {
+          "CamwhoresBay 亚洲录播": "Grabaciones asiáticas de CamwhoresBay"
+        },
+        "ru": {
+          "CamwhoresBay 亚洲录播": "Азиатские записи CamwhoresBay"
+        },
+        "ar": {
+          "CamwhoresBay 亚洲录播": "تسجيلات CamwhoresBay الآسيوية"
+        }
+      },
+      "category": "recording",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/camwhoresbay_recording.js",
+      "sha256": "848b263f4bb75f1a0dd3f430ef2f57e19e0995736132dc3b6bdfaaf52792ad5f",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "stripchat_asia",
+      "name": "Stripchat 亚洲直播",
+      "version": "0.0.10",
+      "description": "中国与亚洲公开直播间",
+      "i18n": {
+        "zh-Hant": {
+          "Stripchat 亚洲直播": "Stripchat 亞洲直播"
+        },
+        "ja": {
+          "Stripchat 亚洲直播": "Stripchat アジアライブ"
+        },
+        "ko": {
+          "Stripchat 亚洲直播": "Stripchat 아시아 라이브"
+        },
+        "en": {
+          "Stripchat 亚洲直播": "Stripchat Asian Live"
+        },
+        "es": {
+          "Stripchat 亚洲直播": "Stripchat Directos asiáticos"
+        },
+        "ru": {
+          "Stripchat 亚洲直播": "Stripchat Азиатские эфиры"
+        },
+        "ar": {
+          "Stripchat 亚洲直播": "Stripchat بث آسيوي"
+        }
+      },
+      "category": "live",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/stripchat_asia.js",
+      "sha256": "39237e0a48c876e6f452d1783de319eb774f216ca1f744f773a9f5468c5b1657",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "cam4",
+      "name": "CAM4",
+      "version": "0.0.11",
+      "description": "公开直播间",
+      "category": "live",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/cam4.js",
+      "sha256": "868d855ab19816828bcef49c3c77071f034808bd0906d5f91c2adcf20b493d2f",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "soop",
+      "name": "SOOP",
+      "version": "0.0.15",
+      "description": "SOOP 直播分类与账号关注频道",
+      "category": "live",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/soop.js",
+      "sha256": "5b658d10b88ec96ab39e9dbb6f767e14db0a82f7433ae051c53d0ebf15f37156",
+      "apiVersion": 2,
+      "minAppVersion": "0.9.2"
+    },
+    {
+      "key": "xlovecam",
+      "name": "XloveCam",
+      "version": "0.0.10",
+      "description": "公开直播间",
+      "category": "live",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/xlovecam.js",
+      "sha256": "20155b907d434b23e739ccd23d404b896b14aa22a2ddbd9ebe2a7b79d28330a9",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "sinparty",
+      "name": "SinParty",
+      "version": "0.0.9",
+      "description": "自营公开直播间",
+      "category": "live",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/sinparty.js",
+      "sha256": "6eb78dde2433c98049c28aba69c92c25c1c1d7c31bb6772f5bc139836d59c5a5",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "pixiv",
+      "name": "Pixiv",
+      "version": "0.0.15",
+      "description": "插画与漫画社区，支持个性化推荐、排行、搜索和多页原图阅读",
+      "category": "other",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/pixiv.js",
+      "sha256": "0b35cc32ef24d4837d1e7b2aaffec067ccf3b4319c8ac32292d8c8f1b8d9405d",
+      "apiVersion": 2,
+      "minAppVersion": "0.9.2"
+    },
+    {
+      "key": "reddit",
+      "name": "红迪",
+      "version": "0.0.17",
+      "description": "创作社区推荐、r/社区浏览与已加入社区",
+      "i18n": {
+        "zh-Hant": {
+          "红迪": "Reddit"
+        },
+        "ja": {
+          "红迪": "Reddit"
+        },
+        "ko": {
+          "红迪": "레딧"
+        },
+        "en": {
+          "红迪": "Reddit"
+        },
+        "es": {
+          "红迪": "Reddit"
+        },
+        "ru": {
+          "红迪": "Reddit"
+        },
+        "ar": {
+          "红迪": "ريديت"
+        }
+      },
+      "category": "other",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/reddit.js",
+      "sha256": "9bc5f21a32c5031ea33959b720a5f9860ba05d9c3dc098caa9181a030c6bcad3",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "x",
+      "name": "推特（X）",
+      "version": "0.0.26",
+      "description": "登录后浏览推荐、关注博主与查看已关注列表",
+      "i18n": {
+        "zh-Hant": {
+          "推特（X）": "推特（X）"
+        },
+        "ja": {
+          "推特（X）": "X / Twitter"
+        },
+        "ko": {
+          "推特（X）": "X / 트위터"
+        },
+        "en": {
+          "推特（X）": "X / Twitter"
+        },
+        "es": {
+          "推特（X）": "X / Twitter"
+        },
+        "ru": {
+          "推特（X）": "X / Твиттер"
+        },
+        "ar": {
+          "推特（X）": "إكس / تويتر"
+        }
+      },
+      "category": "other",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/x.js",
+      "sha256": "c1d9b3428ca20ab7cb9d0d433a47f248a2c3593a51cbca71109dd134cd9ba748",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "myfans",
+      "name": "myfans.jp",
+      "version": "0.0.15",
+      "description": "创作者订阅，公开图片、视频及视频预览",
+      "category": "other",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/myfans.js",
+      "sha256": "8a6de795ac61e61074e1619791149c2cfc235785904fb946c2052c32e3cc6bcd",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "telegram",
+      "name": "电报",
+      "version": "0.0.14",
+      "description": "频道订阅，公开预览与已有授权会话访问",
+      "category": "other",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/telegram.js",
+      "sha256": "8cb4836bc8478655b69e3c035a4db3acee717b2d5ef93f54ed052b864e22a6d4",
+      "apiVersion": 2,
+      "minAppVersion": "0.9.2"
+    },
+    {
+      "key": "cool18",
+      "name": "禁忌书屋",
+      "version": "0.0.12",
+      "description": "禁忌书屋小说版，支持精华、热帖、搜索与正文阅读",
+      "i18n": {
+        "zh-Hant": {
+          "禁忌书屋": "禁忌書屋"
+        },
+        "ja": {
+          "禁忌书屋": "禁忌書屋"
+        },
+        "ko": {
+          "禁忌书屋": "Cool18"
+        },
+        "en": {
+          "禁忌书屋": "Cool18"
+        },
+        "es": {
+          "禁忌书屋": "Cool18"
+        },
+        "ru": {
+          "禁忌书屋": "Cool18"
+        },
+        "ar": {
+          "禁忌书屋": "Cool18"
+        }
+      },
+      "category": "novel",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/cool18.js",
+      "sha256": "d01fa52df8ce36513af1826558b5004aaa77822a60693710999be3015969f08e",
+      "apiVersion": 2,
+      "minAppVersion": "0.9.2"
+    },
+    {
+      "key": "book18",
+      "name": "色文网",
+      "version": "0.0.13",
+      "description": "中文长篇与短篇小说，支持推荐、搜索、目录和正文阅读",
+      "i18n": {
+        "zh-Hant": {
+          "色文网": "色文網"
+        },
+        "ja": {
+          "色文网": "色文網"
+        },
+        "ko": {
+          "色文网": "Book18"
+        },
+        "en": {
+          "色文网": "Book18"
+        },
+        "es": {
+          "色文网": "Book18"
+        },
+        "ru": {
+          "色文网": "Book18"
+        },
+        "ar": {
+          "色文网": "Book18"
+        }
+      },
+      "category": "novel",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/book18.js",
+      "sha256": "dc33ab248d8787eca258831e09f47122cb2655dfa79966a35c33e142a27fcf84",
+      "apiVersion": 2,
+      "minAppVersion": "0.9.2"
+    },
+    {
+      "key": "canovel",
+      "name": "CA情色小说",
+      "version": "0.0.11",
+      "description": "中文短篇与分篇小说，支持搜索和正文阅读",
+      "i18n": {
+        "zh-Hant": {
+          "CA情色小说": "CA情色小說"
+        },
+        "ja": {
+          "CA情色小说": "CA官能小説"
+        },
+        "ko": {
+          "CA情色小说": "Canovel"
+        },
+        "en": {
+          "CA情色小说": "Canovel"
+        },
+        "es": {
+          "CA情色小说": "Canovel"
+        },
+        "ru": {
+          "CA情色小说": "Canovel"
+        },
+        "ar": {
+          "CA情色小说": "Canovel"
+        }
+      },
+      "category": "novel",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/canovel.js",
+      "sha256": "cdb821e331d75d9a4b618aab64a4151f6e405a8602cb3f262aa7a65265791da5",
+      "apiVersion": 2,
+      "minAppVersion": "0.9.2"
+    },
+    {
+      "key": "story69",
+      "name": "69成人小说网",
+      "version": "0.0.9",
+      "description": "中文短篇小说，支持最新与分类阅读；站点无有效搜索",
+      "i18n": {
+        "zh-Hant": {
+          "69成人小说网": "69成人小說網"
+        },
+        "ja": {
+          "69成人小说网": "69成人小説網"
+        },
+        "ko": {
+          "69成人小说网": "69story"
+        },
+        "en": {
+          "69成人小说网": "69story"
+        },
+        "es": {
+          "69成人小说网": "69story"
+        },
+        "ru": {
+          "69成人小说网": "69story"
+        },
+        "ar": {
+          "69成人小说网": "69story"
+        }
+      },
+      "category": "novel",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/story69.js",
+      "sha256": "70af2be26f80fac952e816a7e488971cdcf881e507dda48a3b0b65b847054b08",
+      "apiVersion": 2,
+      "minAppVersion": "0.9.2"
+    },
+    {
+      "key": "literotica",
+      "name": "Literotica",
+      "version": "0.0.11",
+      "description": "英文小说与系列故事，支持排行、搜索和完整正文分页",
+      "category": "novel",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/literotica.js",
+      "sha256": "426980093c9aa41bb5e5da13e29508d4587549d358bf55018ff1401570617a49",
+      "apiVersion": 2,
+      "minAppVersion": "0.9.2"
+    },
+    {
+      "key": "lushstories",
+      "name": "Lush Stories",
+      "version": "0.0.9",
+      "description": "英文小说社区，支持推荐、搜索与正文阅读",
+      "category": "novel",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/lushstories.js",
+      "sha256": "dc138d13e79e57ca213bad2dc4abb0d4a3b3ceab8e582b9a3c38369a5f41ac81",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "storiesonline",
+      "name": "StoriesOnline",
+      "version": "0.0.9",
+      "description": "英文长短篇与连载小说，支持推荐、搜索与章节目录；部分正文需要登录",
+      "category": "novel",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/storiesonline.js",
+      "sha256": "8bc9808d9a017451dc8e3e043ab22432a351444ce1450fff1a890e33e875c0f2",
+      "apiVersion": 2,
+      "minAppVersion": "0.9.2"
+    },
+    {
+      "key": "kungal",
+      "name": "鲲 Galgame",
+      "version": "0.0.12",
+      "description": "游戏排行、搜索及社区分享资源",
+      "i18n": {
+        "zh-Hant": {
+          "鲲 Galgame": "鯤 Galgame"
+        },
+        "ja": {
+          "鲲 Galgame": "KUN Galgame"
+        },
+        "ko": {
+          "鲲 Galgame": "KUN Galgame"
+        },
+        "en": {
+          "鲲 Galgame": "KUN Galgame"
+        },
+        "es": {
+          "鲲 Galgame": "KUN Galgame"
+        },
+        "ru": {
+          "鲲 Galgame": "KUN Galgame"
+        },
+        "ar": {
+          "鲲 Galgame": "KUN Galgame"
+        }
+      },
+      "category": "game",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/kungal.js",
+      "sha256": "63203f7cc7aa94c78ba0e65b42028f402ca08601c8f6a89992cf866583f610df",
+      "apiVersion": 2,
+      "minAppVersion": "0.9.2"
+    },
+    {
+      "key": "galgamex",
+      "name": "GalgameX",
+      "version": "0.0.15",
+      "description": "游戏目录、版本资源与直链和网盘渠道",
+      "category": "game",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/galgamex.js",
+      "sha256": "d963b79d3e688965f5e2e591b47680ab39a1cc923a995b6dd44e66fb9e2b5739",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    },
+    {
+      "key": "cycg",
+      "name": "次元茶馆",
+      "version": "0.0.14",
+      "description": "社区游戏分享，登录后按需回复解锁网盘资源",
+      "i18n": {
+        "zh-Hant": {
+          "次元茶馆": "次元茶館"
+        },
+        "ja": {
+          "次元茶馆": "次元茶館"
+        },
+        "ko": {
+          "次元茶馆": "차원 찻집"
+        },
+        "en": {
+          "次元茶馆": "Dimension Tea House"
+        },
+        "es": {
+          "次元茶馆": "Salón de té dimensional"
+        },
+        "ru": {
+          "次元茶馆": "Чайная измерений"
+        },
+        "ar": {
+          "次元茶馆": "مقهى الأبعاد"
+        }
+      },
+      "category": "game",
+      "rankingOnly": false,
+      "reverseSearchOnly": false,
+      "metadataOnly": false,
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/sources/cycg.js",
+      "sha256": "75dd8eeef26a553391de37bafcaed23c993356fddcec5ad4ae01f92586714db2",
+      "apiVersion": 2,
+      "minAppVersion": "0.13.6"
+    }
+  ]
+}
