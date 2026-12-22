@@ -1,9 +1,11 @@
 /* 由 tools/build_feed_sources.mjs 生成；请修改模板与站点配置。 */
 (function () {
   'use strict';
-  const SITE = {"key":"feedheiliao","name":"黑料网","names":{"zh-Hant":"黑料網","en":"Heiliao","ja":"黒料網","ko":"헤이랴오","es":"Heiliao","ru":"Heiliao","ar":"Heiliao"},"homepage":"https://155.fun","home":"https://38xh6.kymtgldb.cc","domain":"heiliao.com","domains":["heiliao.com","lalkwynb.cc","drtluttz.cc","gyvrpzjq.cc","bwpbxrtft.cc","kymtgldb.cc","vlndzqyr.cc","xzhtkqrz.cc","d16nzzf8yas5n5.cloudfront.net"],"archive":true,"release":"https://www.heiliao88.com/","releaseSelector":"a.tz-line[href]","hostPattern":"^(?:www\\.)?heiliao[0-9]*\\.com$|^[a-z0-9]{4,}\\.(?:lalkwynb|drtluttz|gyvrpzjq|bwpbxrtft|kymtgldb|vlndzqyr|xzhtkqrz)\\.cc$|^d16nzzf8yas5n5\\.cloudfront\\.net$","linkPattern":"(?:www\\.)?heiliao[0-9]*\\.com|(?:lalkwynb|drtluttz|gyvrpzjq|bwpbxrtft|kymtgldb|vlndzqyr|xzhtkqrz)\\.cc"};
+  const SITE = {"key":"feedheiliao","name":"黑料网","version":"0.0.16","names":{"zh-Hant":"黑料網","en":"Heiliao","ja":"黒料網","ko":"헤이랴오","es":"Heiliao","ru":"Heiliao","ar":"Heiliao"},"homepage":"https://155.fun","home":"https://38xh6.kymtgldb.cc","domain":"heiliao.com","domains":["heiliao.com","lalkwynb.cc","drtluttz.cc","gyvrpzjq.cc","bwpbxrtft.cc","kymtgldb.cc","vlndzqyr.cc","xzhtkqrz.cc","d16nzzf8yas5n5.cloudfront.net"],"archive":true,"release":"https://www.heiliao88.com/","releaseSelector":"a.tz-line[href]","hostPattern":"^(?:www\\.)?heiliao[0-9]*\\.com$|^[a-z0-9]{4,}\\.(?:lalkwynb|drtluttz|gyvrpzjq|bwpbxrtft|kymtgldb|vlndzqyr|xzhtkqrz)\\.cc$|^d16nzzf8yas5n5\\.cloudfront\\.net$","linkPattern":"(?:www\\.)?heiliao[0-9]*\\.com|(?:lalkwynb|drtluttz|gyvrpzjq|bwpbxrtft|kymtgldb|vlndzqyr|xzhtkqrz)\\.cc"};
   const catalogCache = new Map();
-  const option = (key, label) => ({key, label, type: 'multi', default: [], dynamic: true, values: []});
+  // Dynamic filters are shown as a ComboBox in the desktop UI, so each request
+  // carries one selected value. Keep accepting arrays for older saved settings.
+  const option = (key, label) => ({key, label, type: 'select', default: '', dynamic: true, values: []});
   const text = node => Park.html.text(node);
   const resolver = SITE.release ? Park.createDomainResolver({
     initialOrigin: SITE.home,
@@ -167,7 +169,7 @@
     return {root, blocks, videos};
   }
   Park.register({
-    key: SITE.key, name: SITE.name, version: '0.0.15', minAppVersion: '0.13.6',
+    key: SITE.key, name: SITE.name, version: SITE.version, minAppVersion: '0.13.6',
     type: 'article', category: 'feed', color: '#488A7B', language: 'zh',
     description: '吃瓜图文，支持分类、标签、搜索与视频',
     i18n: {
@@ -267,7 +269,8 @@
       page = pageValue(page);
       let path = '/';
       if (key === 'category' || key === 'tag') {
-        const values = options[key] || [];
+        const raw = options[key] ?? '';
+        const values = typeof raw === 'string' ? (raw ? [raw] : []) : raw;
         if (!Array.isArray(values) || values.some(value => typeof value !== 'string')) throw Park.error('CONFIG', '访问受限');
         if (values.length) {
           const choices = await this.catalog(key, key === 'tag' ? pageValue(options.tagPage) : 1);
@@ -342,7 +345,8 @@
       const bodyCover = content.find(block => block.type === 'image')?.url || '';
       // The editorial account on the source's "author" byline published this
       // article; it is an uploader credit, not a performer or original creator.
-      const byline = doc.querySelector('a.detail-author[rel="author"][href*="/author/"]');
+      const byline = doc.querySelector('a.detail-author[rel="author"][href*="/author/"]')
+        || doc.querySelector('.post-meta a[href^="/author/"]');
       const uploader = byline ? text(byline).trim().slice(0, 200) : '';
       return {id, title, url: base + path, blocks: content, tags: tagLinks.map(tag => tag.name), tagLinks, mediaKind: 'article',
         uploaded: doc.querySelector('meta[itemprop="datePublished"]')?.getAttribute('content') || '',

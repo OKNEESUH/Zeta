@@ -9,6 +9,8 @@
 
 ### 插件更新
 - PimpBunny 0.0.4 改进作者信息、搜索匹配和加载速度，增加分类、标签与排序筛选。
+- 修复每日大赛、51吃瓜网和黑料网选择分类或标签后列表无法加载的问题，并兼容已有筛选设置。
+- TubeSafari 原站已移除的分类现在显示为空列表，不再报页面错误。
 
 ## English
 
@@ -21,3 +23,5 @@
 
 ### Plugin updates
 - PimpBunny 0.0.4 improves credits, search matching and loading speed, with category, tag and sorting filters.
+- Fixed category and tag selection on MRDS, 51CG and Heiliao, including compatibility with saved filters.
+- Removed TubeSafari categories now show an empty list instead of a page error.

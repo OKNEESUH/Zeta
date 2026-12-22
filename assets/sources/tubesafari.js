@@ -9,7 +9,7 @@ Park.register({
     "ru": {"综合成人视频搜索，常见来源优先原生播放，其他来源使用网页播放": "Поиск видео для взрослых: нативное воспроизведение популярных поддерживаемых источников, веб-плеер для остальных", "高清": "Высокое качество", "标清": "Стандартное качество"},
     "ar": {"综合成人视频搜索，常见来源优先原生播放，其他来源使用网页播放": "بحث فيديوهات للبالغين؛ تشغيل أصلي للمصادر الشائعة المدعومة وتشغيل ويب للمصادر الأخرى", "高清": "جودة عالية", "标清": "جودة قياسية"},
   },
-  key: 'tubesafari', name: 'TubeSafari', version: '0.0.13', minAppVersion: '0.13.6', type: 'video', category: 'adult', color: '#21B7B5',
+  key: 'tubesafari', name: 'TubeSafari', version: '0.0.14', minAppVersion: '0.13.6', type: 'video', category: 'adult', color: '#21B7B5',
   description: '综合成人视频搜索，常见来源优先原生播放，其他来源使用网页播放', homepage: 'https://tubesafari.com', language: 'en',
   domains: ['tubesafari.com', 'xhcdn.com', 'nv7s.com', 'others-cdn.com', 'txxx.tube', 'phncdn.com'],
   network: {mode: 'native', vpnHint: true}, imageHeaders: {Referer: 'https://tubesafari.com/'},
@@ -84,7 +84,15 @@ Park.register({
     if (key === 'categories') {
       const category = String(req.options?.category || '');
       if (category && !/^[a-z0-9-]{1,100}$/.test(category)) throw Park.error('CONFIG', '筛选参数无效');
-      return this.listing(category.replace(/-/g, ' '), req, !category, category);
+      try { return await this.listing(category.replace(/-/g, ' '), req, !category, category); }
+      catch (error) {
+        // The public category index can retain a slug after its listing is removed.
+        // Treat that stale category as empty instead of surfacing a page error.
+        if (category && error?.code === 'NOT_FOUND') {
+          return {items: [], page: Math.max(1, Math.floor(Number(req.page) || 1)), hasNext: false};
+        }
+        throw error;
+      }
     }
     if (key !== 'popular') throw Park.error('CONFIG', '未知视频列表');
     return this.listing('', req, true);
