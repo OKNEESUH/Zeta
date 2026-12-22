@@ -111,8 +111,8 @@ public static class AppUpdateService
         throw new InvalidDataException("Windows x64 installer missing");
     }
 
-    /// <summary>用户确认后，校验下载文件并打开交互式安装向导。</summary>
-    public static async Task StartInstallerAsync(AppUpdateRelease release, Action<double>? onProgress, CancellationToken ct = default)
+    /// <summary>下载更新包并校验摘要。调用方负责在关闭应用后安装。</summary>
+    public static async Task<string> DownloadInstallerAsync(AppUpdateRelease release, Action<double>? onProgress, CancellationToken ct = default)
     {
         if (!CanInstall)
             throw new PlatformNotSupportedException();
@@ -140,19 +140,15 @@ public static class AppUpdateService
 
             // 保留 Windows 对来自互联网的安装程序的安全提示。
             await File.WriteAllTextAsync(path + ":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\n", ct).ConfigureAwait(false);
-            await using var file = File.OpenRead(path);
-            var hash = await SHA256.HashDataAsync(file, ct).ConfigureAwait(false);
+            byte[] hash;
+            await using (var file = File.OpenRead(path))
+                hash = await SHA256.HashDataAsync(file, ct).ConfigureAwait(false);
             if (!string.Equals(Convert.ToHexString(hash), release.Sha256, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("checksum mismatch");
 
             onProgress?.Invoke(1);
             ct.ThrowIfCancellationRequested();
-            using var installer = Process.Start(new ProcessStartInfo
-            {
-                FileName = path,
-                WorkingDirectory = directory.FullName,
-                UseShellExecute = true,
-            }) ?? throw new InvalidOperationException("installer did not start");
+            return path;
         }
         catch
         {

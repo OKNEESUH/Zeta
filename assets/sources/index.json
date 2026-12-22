@@ -355,7 +355,7 @@
                     {
                         "key":  "pimpbunny",
                         "name":  "PimpBunny",
-                        "version":  "0.0.2",
+                        "version":  "0.0.4",
                         "type":  "video",
                         "category":  "adult",
                         "file":  "pimpbunny.js",
@@ -580,6 +580,16 @@
                         "category":  "recording",
                         "file":  "camwhoresbay_recording.js",
                         "description":  "韩国、日本与中国主播录播，支持搜索和 MP4 播放",
+                        "minAppVersion":  "0.13.6"
+                    },
+                    {
+                        "key":  "chaturbate",
+                        "name":  "Chaturbate",
+                        "version":  "0.0.1",
+                        "type":  "video",
+                        "category":  "live",
+                        "file":  "chaturbate.js",
+                        "description":  "公开直播间",
                         "minAppVersion":  "0.13.6"
                     },
                     {

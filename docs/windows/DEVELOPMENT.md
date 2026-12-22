@@ -51,6 +51,9 @@ node 'clients/windows/scripts/package-release.mjs' package x64
 
 ## 运行机制与安全边界
 
+- 应用内更新使用官方发布的 Windows x64 安装程序。用户确认后，客户端校验下载摘要并启动独立助手。助手等待应用完成正常退出，再次校验安装包，按原安装范围覆盖安装并启动新版。退出失败时取消助手；安装失败时提示用户并尝试启动现有版本。Windows 可能要求管理员权限确认。
+- 安装助手脚本作为程序集资源嵌入，运行时写入本次下载的临时目录。助手只清理本次更新的临时文件，保留本地失败记录。
+
 - **插件沙箱与多 Profile 隔离：** 每个插件运行于独立的离屏 InPrivate WebView2 实例与虚拟来源 `https://<source>.source.park.invalid/`，启用 `default-src 'none'` CSP 并拦截全部浏览器网络请求，仅通过受控 `postMessage` 访问归属锁定的 `Park.__native` 桥。站点验证/网页登录使用 `park_site_<key>`，网页视频使用一次性无痕 Profile，在线游戏使用加载前强校验名称的 `park_game_<sha256>` 持久 Profile。
 - **无感验证：** 共享 `AccessChallengeEngine` 在成年确认前提下处理声明式年龄门（含固定日期 `1999-12-31` 与精确问答），并通过离屏 `CoreWebView2CompositionController` 分发视图内指针点击处理可信验证框，不抢占系统鼠标焦点，不开放远程调试端口。
 - **网络、媒体代理与隐私：** 原生请求与 `127.0.0.1` 随机令牌媒体代理均强制校验公网 DNS 地址（含代理 fake-ip 段 `198.18.0.0/15`、`2001:2::/48`）与原域名 TLS 证书，跨源重定向自动剥离认证头且停止注入源 Cookie。酒馆 API 密钥经 Windows DPAPI 加密保存；防截屏使用 `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)`；自动诊断严格执行字段与文案键白名单。

@@ -8,6 +8,8 @@
 
 各網站的閱讀、播放、留言、訂閱與下載能力不同，以應用程式內顯示為準。網站更新可能要求先升級應用程式。PimpBunny 支援站內搜尋、播放及下載原站播放器提供的可用影片。原站未提供媒體位址時無法下載。
 
+PimpBunny 支援依分類和標籤瀏覽，依最新、觀看量或評分排序。搜尋預設比對標題和作者中的所有詞語，也可切換為原站相關結果。
+
 官方撤回的外掛會在檢查更新時提示確認刪除，清理其設定、登入狀態和持久化檔案，保留已下載內容；個人外掛不受影響。
 
 站內搜尋和目錄篩選可以分別記住。開啟「記住篩選項」並套用後，再次進入同一站點搜尋或欄目會恢復這些條件。日期範圍包含首尾兩天，僅顯示有可辨識日期的作品。鯤 Galgame 可依資源平台及語言篩選搜尋結果。E-Hentai 可依最低評分篩選（0–5 星）。
@@ -31,10 +33,12 @@
 | 短影片 | Tik.porn · Fyptt · SOOP 短视频 · Pornhub Shorties · SWAG 短视频 · PopkonTV 短视频 · RedGifs |
 | AI 短劇 | 黄豆短剧 · 91短剧 · 黄果短剧 · 肉视频短剧 |
 | 錄播 | KoreanBJ.club 录播 · SOOP 录播 · PopkonTV 录播 · CamwhoresBay 亚洲录播 |
-| 直播 | Stripchat 亚洲直播 · CAM4 · SOOP · XloveCam · SinParty |
+| 直播 | Stripchat 亚洲直播 · CAM4 · SOOP · XloveCam · Chaturbate · SinParty |
 | 創作社群 | Pixiv · Reddit · 推特（X） · myfans.jp · Telegram |
 | 小說 | 禁忌書屋 · 色文網 · CA情色小說 · 69成人小說網 · Literotica · Lush Stories · StoriesOnline |
 | 遊戲資源 | 鯤 Galgame · GalgameX · 次元茶馆 |
+
+Chaturbate 支援依直播分類瀏覽、搜尋房間與標籤，並播放原站開放的公開直播。
 
 
 目錄式音聲在列表和搜尋中使用作品卡片，無封面時顯示耳機圖示；開啟目錄後按層級瀏覽。多曲作品可選擇拼接播放，跳轉至曲目時才載入音訊與字幕；各曲時長皆已知後顯示總時間軸，曲目之間可能短暫緩衝。

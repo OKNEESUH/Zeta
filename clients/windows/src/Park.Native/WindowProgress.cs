@@ -31,6 +31,9 @@ public sealed class WindowProgress : IAsyncDisposable
     public Task EnqueueVideoAsync(DownloadBook book, OfflineChapter[] chapters, string directory, VideoLines lines, uint index) =>
         Run(_ => { store.EnqueueDownload(book, chapters, directory, lines, index); return true; }, CancellationToken.None);
 
+    public Task<bool> DeleteDownloadAsync(string source, string work, string[] chapters, CancellationToken cancellation = default) =>
+        Run(_ => store.DeleteDownload(source, work, chapters), cancellation);
+
     public Task<string> ImportComicAsync(string path, string directory, string chapterTitle, CancellationToken cancellation = default) =>
         Run(request => store.ImportWindowsComic(path, Path.GetFileName(path), directory, chapterTitle, request), cancellation);
 

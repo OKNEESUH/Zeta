@@ -197,6 +197,27 @@ public static class LibraryAndSettingsViews
             }
         }
 
+        async Task ConfirmVideoRemoval(DownloadCoordinator.StoredMovie movie, ChapterInfo? chapter = null)
+        {
+            if (showingDialog || stack.XamlRoot is null) return;
+            showingDialog = true;
+            try
+            {
+                var name = chapter is null ? movie.Work.Title : movie.Work.Title + " · " + chapter.Title;
+                var prompt = new ContentDialog
+                {
+                    XamlRoot = stack.XamlRoot, Title = L.Tr("删除下载？"),
+                    Content = new TextBlock { Text = name + "\n" + L.Tr("已下载的文件也会一并删除。"), TextWrapping = TextWrapping.Wrap },
+                    PrimaryButtonText = L.Tr("删除"), CloseButtonText = L.Tr("取消")
+                };
+                if (await prompt.ShowAsync() != ContentDialogResult.Primary) return;
+                await manager.DeleteVideoAsync(movie.Work.Source, movie.Work.Id, chapter is null ? [] : [chapter.Id]);
+                feedback.Text = "";
+            }
+            catch { feedback.Text = L.Tr("删除失败，请重试"); }
+            finally { showingDialog = false; }
+        }
+
         var taskRows = new List<(DownloadTaskItem Task, TextBlock Label, ProgressBar Bar)>();
         var movieRows = new List<(string Uid, TextBlock Label, ProgressBar Bar)>();
         string? renderedSignature = null;
@@ -345,6 +366,7 @@ public static class LibraryAndSettingsViews
                     };
                     row.Children.Add(play);
                     row.Children.Add(share);
+                    row.Children.Add(ParkKit.TonalButton(L.Tr("删除"), onClick: () => _ = ConfirmVideoRemoval(movie, chapter)));
                     chapters.Children.Add(row);
                 }
                 if (movie.Next is { } pendingChapter)
@@ -377,7 +399,14 @@ public static class LibraryAndSettingsViews
                         finally { stack.Unloaded -= Leave; showingDialog = false; choose.IsEnabled = true; }
                     };
                 }
-                listHost.Children.Add(new Expander { Header = movie.Work.Title, Content = chapters, HorizontalAlignment = HorizontalAlignment.Stretch });
+                var movieHeader = new Grid { ColumnSpacing = 12 };
+                movieHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                movieHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                movieHeader.Children.Add(new TextBlock { Text = movie.Work.Title, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
+                var deleteMovie = ParkKit.TonalButton(L.Tr("删除"), onClick: () => _ = ConfirmVideoRemoval(movie));
+                Grid.SetColumn(deleteMovie, 1);
+                movieHeader.Children.Add(deleteMovie);
+                listHost.Children.Add(new Expander { Header = movieHeader, Content = chapters, HorizontalAlignment = HorizontalAlignment.Stretch });
             }
             if (tasks.Count == 0)
             {
@@ -1417,7 +1446,7 @@ public static class LibraryAndSettingsViews
             {
                 XamlRoot = body.XamlRoot,
                 Title = L.Tr("软件更新"),
-                Content = L.Tr("确认后，Zeta 会下载并校验安装包，然后关闭所有 Zeta 窗口。请在安装向导中完成更新。"),
+                Content = L.Tr("确认后，Zeta 会下载并校验安装包，关闭所有窗口，自动安装并重新启动。"),
                 PrimaryButtonText = L.Tr("下载并更新"),
                 CloseButtonText = L.Tr("取消"),
                 DefaultButton = ContentDialogButton.Primary,
@@ -1433,11 +1462,12 @@ public static class LibraryAndSettingsViews
             updateProgress.Visibility = Visibility.Visible;
             try
             {
-                await AppUpdateService.StartInstallerAsync(release,
+                var installer = await AppUpdateService.DownloadInstallerAsync(release,
                     progress => body.DispatcherQueue.TryEnqueue(() => updateProgress.Value = progress));
                 updateProgress.Value = 1;
-                updateStatus.Text = L.Tr("正在关闭 Zeta，请在安装向导中继续。");
-                MainWindow.CloseAllForUpdate();
+                updateStatus.Text = L.Tr("正在关闭 Zeta 并安装更新…");
+                if (!await MainWindow.InstallUpdateAndCloseAsync(installer, release.Sha256))
+                    throw new InvalidOperationException("Update shutdown was cancelled");
             }
             catch (Exception ex)
             {

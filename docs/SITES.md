@@ -31,10 +31,12 @@
 | 短视频 | Tik.porn · Fyptt · SOOP 短视频 · Pornhub Shorties · SWAG 短视频 · PopkonTV 短视频 · RedGifs |
 | AI 短剧 | 黄豆短剧 · 91短剧 · 黄果短剧 · 肉视频短剧 |
 | 录播 | KoreanBJ.club 录播 · SOOP 录播 · PopkonTV 录播 · CamwhoresBay 亚洲录播 |
-| 直播 | Stripchat 亚洲直播 · CAM4 · SOOP · XloveCam · SinParty |
+| 直播 | Stripchat 亚洲直播 · CAM4 · SOOP · XloveCam · Chaturbate · SinParty |
 | 创作社区 | Pixiv · 红迪 · 推特（X） · myfans.jp · 电报 |
 | 小说 | 禁忌书屋 · 色文网 · CA情色小说 · 69成人小说网 · Literotica · Lush Stories · StoriesOnline |
 | 游戏资源 | 鲲 Galgame · GalgameX · 次元茶馆 |
+
+Chaturbate 支持按直播分类浏览、搜索房间和标签，并播放原站开放的公开直播。
 
 
 目录式音声在列表和搜索中使用作品卡片，无封面时显示耳机图标；打开目录后按层级浏览。多曲作品可选择拼接播放，跳转到曲目时才加载音频与字幕；各曲时长都已知后显示总时间轴，曲目之间可能短暂缓冲。
@@ -46,6 +48,8 @@ ASMRHoney 支持视频合集、嵌套合集及图片附件。
 音声支持整部作品、单个文件夹或文件下载，并保存相关字幕；短视频、订阅帖子和吃瓜文章可保存正文及来源允许访问的图片、音视频。下载内容从「下载」离线打开，文件缺失会提示，不会自动联网补取。只有公开预览的内容仍只保存预览。音画分离的 HLS 会完整保存两路媒体，导出时打包为 ZIP，需一并保留包内文件。 未完成的视频任务可在下载页重新选择线路，已完成分集会保留。
 
 PimpBunny 支持站内搜索、播放及下载原站播放器提供的可用视频。原站未提供媒体地址时无法下载。
+
+PimpBunny 支持按分类和标签浏览，按最新、观看量或评分排序。搜索默认匹配标题和作者中的全部词语，也可切换为原站相关结果。
 
 ## 排行榜
 

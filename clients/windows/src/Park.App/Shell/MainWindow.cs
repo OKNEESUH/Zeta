@@ -63,6 +63,9 @@ public sealed class MainWindow : Window
         public TaskCompletionSource<bool> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
     private static RestartAttempt? _restartAttempt;
+    private static UpdateInstallTicket? _updateTicket;
+    private static TaskCompletionSource<bool>? _updateCompletion;
+    private static bool _updatePreparing;
     private DataTransferManager? _shareManager;
     private StorageFile? _shareFile;
 
@@ -1097,13 +1100,36 @@ public sealed class MainWindow : Window
         });
     }
 
-    /// <summary>安装向导启动后，关闭所有主窗口并正常收尾。</summary>
-    internal static void CloseAllForUpdate()
+    /// <summary>启动更新助手，正常关闭所有窗口后由助手安装并重新启动。</summary>
+    internal static async Task<bool> InstallUpdateAndCloseAsync(string installer, string sha256)
     {
-        foreach (var window in OpenWindows.ToArray())
+        if (OpenWindows.Count == 0 || _updatePreparing || _updateTicket is not null || _restartAttempt is not null ||
+            OpenWindows.Any(window => window._closing || window._allowClose))
         {
-            window.Close();
+            AppUpdateInstaller.Cleanup(installer);
+            return false;
         }
+        _updatePreparing = true;
+        try
+        {
+            _updateTicket = await AppUpdateInstaller.ScheduleAsync(installer, sha256);
+            _updateCompletion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            var completion = _updateCompletion.Task;
+            try
+            {
+                foreach (var window in OpenWindows.ToArray()) window.Close();
+            }
+            catch
+            {
+                _updateTicket?.Cancel();
+                _updateTicket?.Dispose();
+                _updateTicket = null;
+                _updateCompletion = null;
+                throw;
+            }
+            return await completion;
+        }
+        finally { _updatePreparing = false; }
     }
 
     /// <summary>
@@ -1113,7 +1139,7 @@ public sealed class MainWindow : Window
     /// </summary>
     internal async Task<bool> RestartForBrowserLaunchModeAsync(string previousLaunchMode)
     {
-        if (_restartAttempt is not null || _closing || _allowClose)
+        if (_updatePreparing || _restartAttempt is not null || _closing || _allowClose)
         {
             await RestoreBrowserLaunchModeAsync(previousLaunchMode);
             return false;
@@ -1162,6 +1188,11 @@ public sealed class MainWindow : Window
     private async void OnAppWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
         if (_allowClose) return;
+        if (_updatePreparing && _updateTicket is null)
+        {
+            args.Cancel = true;
+            return;
+        }
         if (OpenWindows.Count > 1)
         {
             var next = OpenWindows.First(w => w != this);
@@ -1186,6 +1217,13 @@ public sealed class MainWindow : Window
         {
             _allowClose = true;
             Close();
+            if (_updateTicket is { } update)
+            {
+                _updateTicket = null;
+                update.Dispose();
+                _updateCompletion?.TrySetResult(true);
+                _updateCompletion = null;
+            }
             if (restart is not null)
             {
                 if (ReferenceEquals(_restartAttempt, restart)) _restartAttempt = null;
@@ -1195,6 +1233,14 @@ public sealed class MainWindow : Window
         }
         else
         {
+            if (_updateTicket is { } update)
+            {
+                _updateTicket = null;
+                update.Cancel();
+                update.Dispose();
+                _updateCompletion?.TrySetResult(false);
+                _updateCompletion = null;
+            }
             if (restart is not null)
             {
                 if (ReferenceEquals(_restartAttempt, restart)) _restartAttempt = null;

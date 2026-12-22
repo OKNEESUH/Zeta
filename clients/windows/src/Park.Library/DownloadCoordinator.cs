@@ -76,6 +76,8 @@ public sealed partial class DownloadCoordinator
     private bool _suspended;
     private readonly HashSet<string> _interrupted = new(StringComparer.Ordinal);
     private readonly HashSet<string> _activeVideos = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (CancellationTokenSource Cancel, TaskCompletionSource Settled)> _videoJobs = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _deletingVideos = new(StringComparer.Ordinal);
 
     public event Action? TasksChanged;
 
@@ -480,6 +482,34 @@ public sealed partial class DownloadCoordinator
         TasksChanged?.Invoke();
     }
 
+    public async Task DeleteVideoAsync(string source, string work, string[] chapters)
+    {
+        var uid = source + ":" + work;
+        (CancellationTokenSource Cancel, TaskCompletionSource Settled)? job;
+        lock (_lock)
+        {
+            if (!_deletingVideos.Add(uid)) return;
+            job = _videoJobs.TryGetValue(uid, out var active) ? active : null;
+        }
+        try
+        {
+            if (job is { } running)
+            {
+                try { await running.Cancel.CancelAsync().ConfigureAwait(false); }
+                catch (ObjectDisposedException) { }
+                await running.Settled.Task.ConfigureAwait(false);
+            }
+            await _db.Progress.DeleteDownloadAsync(source, work, chapters).ConfigureAwait(false);
+            await LoadFromDatabaseAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            lock (_lock) _deletingVideos.Remove(uid);
+            TasksChanged?.Invoke();
+            PumpQueue();
+        }
+    }
+
     public async Task SuspendAllAsync()
     {
         Task[] pending;
@@ -540,11 +570,13 @@ public sealed partial class DownloadCoordinator
             {
                 foreach (var movie in _movies.Where(m => m.Next is not null &&
                              m.Status is DownloadStatus.Queued or DownloadStatus.Running &&
-                             !_activeVideos.Contains(m.Work.Uid)))
+                             !_activeVideos.Contains(m.Work.Uid) && !_deletingVideos.Contains(m.Work.Uid)))
                 {
                     if (!ReserveSite(movie.Work.Source, maxSites, maxTasksPerSite)) continue;
                     if (!_activeVideos.Add(movie.Work.Uid)) continue;
-                    videos.Add((movie, new CancellationTokenSource()));
+                    var cancel = new CancellationTokenSource();
+                    _videoJobs[movie.Work.Uid] = (cancel, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+                    videos.Add((movie, cancel));
                 }
             }
         }
@@ -598,16 +630,22 @@ public sealed partial class DownloadCoordinator
         catch (Exception) { }
         finally
         {
+            // Keep the job registered until its final database refresh has
+            // finished, so deletion cannot race a stale refresh or restart it.
+            try { await LoadFromDatabaseAsync().ConfigureAwait(false); } catch (Exception) { }
+            TaskCompletionSource? settled;
             lock (_lock)
             {
+                settled = _videoJobs.Remove(uid, out var job) ? job.Settled : null;
                 _activeVideos.Remove(uid);
                 _videoProgress.Remove(uid);
                 _videoProgressAt.Remove(uid);
                 ReleaseSite(movie.Work.Source);
             }
             cts.Dispose();
-            try { await LoadFromDatabaseAsync().ConfigureAwait(false); } catch (Exception) { }
+            settled?.TrySetResult();
             TasksChanged?.Invoke();
+            PumpQueue();
         }
     }
 

@@ -8,6 +8,8 @@
 
 La lectura, reproducción, comentarios, suscripciones y descargas dependen de cada sitio. Consulta las opciones disponibles en la app. Las actualizaciones de sitios pueden exigir actualizar la app. PimpBunny permite buscar, reproducir y descargar vídeos cuando el reproductor original proporciona una URL multimedia. Sin esa URL no se puede descargar.
 
+PimpBunny permite explorar categorías y etiquetas, ordenar por fecha, vistas o puntuación y buscar por todas las palabras del título y autor. También se pueden elegir los resultados relacionados del sitio.
+
 La comprobación de actualizaciones pide confirmación para eliminar plugins oficiales retirados, sus ajustes, sesiones y archivos guardados. Se conserva el contenido descargado y no se afectan los plugins personales.
 
 Activa **Recordar filtros** y aplica la selección para recuperarla al volver a la misma búsqueda de sitio o sección. El intervalo incluye ambos días y solo muestra obras con fecha reconocible. KUN Galgame permite filtrar por plataforma e idioma del recurso. E-Hentai permite filtrar por una puntuación mínima de 0 a 5 estrellas.
@@ -31,10 +33,12 @@ En los ajustes del sitio puedes definir el User-Agent y las cabeceras de las sol
 | Vídeos cortos | Tik.porn · Fyptt · SOOP 短视频 · Pornhub Shorties · SWAG 短视频 · PopkonTV 短视频 · RedGifs |
 | Dramas con IA | 黄豆短剧 · 91短剧 · 黄果短剧 · 肉视频短剧 |
 | Grabaciones | KoreanBJ.club 录播 · SOOP 录播 · PopkonTV 录播 · CamwhoresBay 亚洲录播 |
-| Directos | Stripchat 亚洲直播 · CAM4 · SOOP · XloveCam · SinParty |
+| Directos | Stripchat 亚洲直播 · CAM4 · SOOP · XloveCam · Chaturbate · SinParty |
 | Comunidades de creadores | Pixiv · Reddit · X / Twitter · myfans.jp · Telegram |
 | Novelas | Cool18 · Book18 · Canovel · 69story · Literotica · Lush Stories · StoriesOnline |
 | Recursos de juegos | KUN Galgame · GalgameX · 次元茶馆 |
+
+Chaturbate permite explorar categorías de directos, buscar salas y etiquetas y reproducir emisiones públicas disponibles en el sitio.
 
 
 El audio organizado en carpetas utiliza tarjetas en las listas y búsquedas, con un icono de auriculares cuando no hay portada. Al abrir una carpeta se puede explorar su jerarquía. La reproducción unida carga el audio y los subtítulos al seleccionar cada pista; la línea de tiempo completa aparece cuando se conocen todas las duraciones. Puede haber una breve espera entre pistas.

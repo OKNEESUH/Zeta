@@ -8,6 +8,8 @@
 
 Reading, playback, comments, subscriptions and downloads vary by site. Check what the app offers for each site. Site updates may require an app upgrade. PimpBunny supports site search, playback and downloading videos when the original player provides a media URL. Downloads are unavailable when the site does not provide one.
 
+PimpBunny supports category and tag browsing, sorting by newest, views or rating, and matching all search words in titles and authors by default. Site-related results can also be selected.
+
 Update checks ask before removing withdrawn official plugins, their settings, login sessions and stored files. Downloaded content is retained, and personal plugins are unaffected.
 
 Enable **Remember filters** and apply your selection to reuse it the next time you open the same site search or feed. Dates include both endpoints and exclude works without a recognizable date. KUN Galgame search can filter by resource platform and language. E-Hentai lets you filter by a minimum rating of 0–5 stars.
@@ -31,10 +33,12 @@ In site settings, you can set the User-Agent and headers for HTTPS requests the 
 | Short videos | Tik.porn · Fyptt · SOOP 短视频 · Pornhub Shorties · SWAG 短视频 · PopkonTV 短视频 · RedGifs |
 | AI dramas | 黄豆短剧 · 91短剧 · 黄果短剧 · 肉视频短剧 |
 | Recordings | KoreanBJ.club 录播 · SOOP 录播 · PopkonTV 录播 · CamwhoresBay 亚洲录播 |
-| Live streams | Stripchat 亚洲直播 · CAM4 · SOOP · XloveCam · SinParty |
+| Live streams | Stripchat 亚洲直播 · CAM4 · SOOP · XloveCam · Chaturbate · SinParty |
 | Creator communities | Pixiv · Reddit · X / Twitter · myfans.jp · Telegram |
 | Novels | Cool18 · Book18 · Canovel · 69story · Literotica · Lush Stories · StoriesOnline |
 | Game resources | KUN Galgame · GalgameX · 次元茶馆 |
+
+Chaturbate supports browsing live categories, searching rooms and tags, and playing public streams available from the site.
 
 
 Folder-based audio uses work cards in browsing and search, with a headphone icon when no cover is available. Open a folder to browse its hierarchy. Joined playback loads audio and subtitles when you select a track; a combined timeline appears once all track durations are known. Brief buffering may occur between tracks.
