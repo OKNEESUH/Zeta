@@ -1,0 +1,131 @@
+{
+  "schema": 1,
+  "packs": [
+    {
+      "source": "av123",
+      "locale": "zh-Hans",
+      "version": "1.1.2",
+      "sha256": "4124ea77c262b9ab444ace6acf0e6519e4e53121de5467161e29fa4f77423bc6",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/tag_translations/av123/zh-Hans.json"
+    },
+    {
+      "source": "cosplaytele",
+      "locale": "zh-Hans",
+      "version": "1.1.1",
+      "sha256": "6e1087e1180764c1e311bb37dcf6f008db59b61e2ac3bbba114b2594ab15c2ad",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/tag_translations/cosplaytele/zh-Hans.json"
+    },
+    {
+      "source": "ehentai",
+      "locale": "zh-Hans",
+      "version": "1.1.1",
+      "sha256": "d71093f7719844d6df94334e3a019c08efc7a73daed4e9914a84a409389b8b43",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/tag_translations/ehentai/zh-Hans.json"
+    },
+    {
+      "source": "galgamex",
+      "locale": "zh-Hans",
+      "version": "1.1.3",
+      "sha256": "e5de1c242d68a7b3df42257e3875cd2a1e0ee41240738be38952c9b1ca570570",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/tag_translations/galgamex/zh-Hans.json"
+    },
+    {
+      "source": "jable",
+      "locale": "zh-Hans",
+      "version": "1.1.2",
+      "sha256": "f9e573ab7bcd7d0b7d93bc85597cd8863bbddf9b16dd46b6889ced5c77e5b9f5",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/tag_translations/jable/zh-Hans.json"
+    },
+    {
+      "source": "jm",
+      "locale": "zh-Hans",
+      "version": "1.1.2",
+      "sha256": "a9471b6d9cd02e7d44157f4d5621f94feb25abdaff3de2380fb722e9ee7c0829",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/tag_translations/jm/zh-Hans.json"
+    },
+    {
+      "source": "nhentai",
+      "locale": "zh-Hans",
+      "version": "1.1.1",
+      "sha256": "67eef85b34bd0b0b638cc78aaa547f90e0752ea0edb3a11589cb8624d3d3cf19",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/tag_translations/nhentai/zh-Hans.json"
+    },
+    {
+      "source": "nudecosplay",
+      "locale": "zh-Hans",
+      "version": "1.1.1",
+      "sha256": "6a30980f1d94bcf51fcc34fae84ad2eef49ca9331b18a0f92c42973c529126ee",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/tag_translations/nudecosplay/zh-Hans.json"
+    },
+    {
+      "source": "pica",
+      "locale": "zh-Hans",
+      "version": "1.1.3",
+      "sha256": "da83ccef6e7d98eb7bb7855896781395b97e8f896ec02d7afeb9e1fb57fb8dba",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/tag_translations/pica/zh-Hans.json"
+    },
+    {
+      "source": "pixibb",
+      "locale": "zh-Hans",
+      "version": "1.1.2",
+      "sha256": "a57354b3acbbef2e6dd7b5456b8dd729331a95c93379ee3855154e9ab5893d7f",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/tag_translations/pixibb/zh-Hans.json"
+    },
+    {
+      "source": "pixiv",
+      "locale": "zh-Hans",
+      "version": "1.1.2",
+      "sha256": "b6a5efd6255a65b03a862f4cf04d8aee8612fdff9dbe5c7326945a0944e5ef21",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/tag_translations/pixiv/zh-Hans.json"
+    },
+    {
+      "source": "pornhub",
+      "locale": "zh-Hans",
+      "version": "1.1.1",
+      "sha256": "092b439a8f019e40d815c8fceaf69f99b947184eb84d899d7ca4ca624194b8be",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/tag_translations/pornhub/zh-Hans.json"
+    },
+    {
+      "source": "supjav",
+      "locale": "zh-Hans",
+      "version": "1.1.1",
+      "sha256": "029af10e9560b558a7cb36ce3f488f9970d0b991189703892ba66a06a93fef7b",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/tag_translations/supjav/zh-Hans.json"
+    },
+    {
+      "source": "tikporn",
+      "locale": "zh-Hans",
+      "version": "1.1.1",
+      "sha256": "afdccd7b632dcab31dde2d83e8f58fcc1092183d066167a8b9d2923b616653d2",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/tag_translations/tikporn/zh-Hans.json"
+    },
+    {
+      "source": "wnacg",
+      "locale": "zh-Hans",
+      "version": "1.1.2",
+      "sha256": "3bad6a18df5c29d4ab2484bc9d3a0dee91c17e3cc4ab29277f41392893cebf4f",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/tag_translations/wnacg/zh-Hans.json"
+    },
+    {
+      "source": "x",
+      "locale": "zh-Hans",
+      "version": "1.1.2",
+      "sha256": "fc4ecdf5751df27e4ced3a9d6681509807720bb2e275c6dd5b6e79b5e5e6f781",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/tag_translations/x/zh-Hans.json"
+    },
+    {
+      "source": "xiuren",
+      "locale": "zh-Hans",
+      "version": "1.1.2",
+      "sha256": "5b08cf3d2250ac026248146b1ac24446a91dab4c1e116d1fecfc281b45fc08bb",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/tag_translations/xiuren/zh-Hans.json"
+    },
+    {
+      "source": "xvideos",
+      "locale": "zh-Hans",
+      "version": "1.1.1",
+      "sha256": "fc5c9194a1b9c66e2f60fe6f6e02934d4c126a1749a0e986bec86eb5b6cd0091",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/222cfcab91452c188b62c83f8781e93509f4e096/assets/tag_translations/xvideos/zh-Hans.json"
+    }
+  ]
+}
