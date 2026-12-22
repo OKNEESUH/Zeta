@@ -6,7 +6,7 @@
 
 > **18+** Adults only, where permitted by local law. Content comes from third-party sites; Zeta does not host it.
 
-Reading, playback, comments, subscriptions and downloads vary by site. Check what the app offers for each site. Site updates may require an app upgrade.
+Reading, playback, comments, subscriptions and downloads vary by site. Check what the app offers for each site. Site updates may require an app upgrade. PimpBunny supports site search, playback and downloading videos when the original player provides a media URL. Downloads are unavailable when the site does not provide one.
 
 Update checks ask before removing withdrawn official plugins, their settings, login sessions and stored files. Downloaded content is retained, and personal plugins are unaffected.
 
@@ -27,7 +27,7 @@ In site settings, you can set the User-Agent and headers for HTTPS requests the 
 | Doujinshi / comics | E-Hentai · 禁漫天堂 · nhentai · 绅士漫画 · 哔咔漫画 |
 | Hentai anime | Hanime1 · Hanime.tv · Rule34Video · Iwara · HentaiHaven |
 | JAV | MissAV · JableTV · 123AV · SupJav |
-| Adult videos | Pornhub · XVideos · xHamster · 91porn · SpankBang · Eporner · Thumbzilla · iXXX · TubeSafari · 肉视频 |
+| Adult videos | Pornhub · XVideos · xHamster · PimpBunny · 91porn · SpankBang · Eporner · Thumbzilla · iXXX · TubeSafari · 肉视频 |
 | Short videos | Tik.porn · Fyptt · SOOP 短视频 · Pornhub Shorties · SWAG 短视频 · PopkonTV 短视频 · RedGifs |
 | AI dramas | 黄豆短剧 · 91短剧 · 黄果短剧 · 肉视频短剧 |
 | Recordings | KoreanBJ.club 录播 · SOOP 录播 · PopkonTV 录播 · CamwhoresBay 亚洲录播 |

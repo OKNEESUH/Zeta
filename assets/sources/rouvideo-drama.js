@@ -93,7 +93,7 @@ Park.register({
       "熟女": "ناضجات"
     }
   },
-  key: 'rouvideo-drama', name: '肉视频短剧', version: '0.0.3', minAppVersion: '0.9.2', type: 'video', category: 'aiDrama', color: '#B58CFF',
+  key: 'rouvideo-drama', name: '肉视频短剧', version: '0.0.4', minAppVersion: '0.9.2', type: 'video', category: 'aiDrama', color: '#B58CFF',
   description: 'AI短剧，支持推荐、搜索和分集播放', homepage: 'https://rou.video/series', domains: ['rou.video'], language: 'zh',
   linkPatterns: ['rou\\.video/s/([a-z0-9]+)(?:[/?#]|$)'], idPattern: '^[a-z0-9]{10,40}$',
   imageNetwork: {mode: 'browser', origin: 'https://rou.video', domains: ['v.rn252.xyz']}, imageHeaders: {Referer: 'https://rou.video/'},
@@ -113,6 +113,90 @@ Park.register({
     if (!r.ok) throw Park.error('HTTP', 'AI短剧请求失败', {status: r.status});
     Park.url.response(this, r, this.BASE + path);
     return Park.html.parse(r.body);
+  },
+  hydration(doc) {
+    const script = [...doc.querySelectorAll('script[data-tsr-stream-part]')]
+      .map(node => node.textContent || '').find(text => text.includes('$_TSR.router=($R=>'));
+    if (!script) return null;
+    const start = script.indexOf('$_TSR.router=($R=>') + '$_TSR.router=($R=>'.length;
+    if (script.length > 4000000) return null;
+    let pos = start, count = 0;
+    const refs = new Map();
+    const fail = () => { throw new Error('Invalid hydration data'); };
+    const space = () => { while (/\s/.test(script[pos] || '') && pos < script.length) pos++; };
+    const string = () => {
+      const begin = pos++;
+      while (pos < script.length) {
+        const c = script[pos++];
+        if (c === '\\') { pos++; continue; }
+        if (c === '"') return JSON.parse(script.slice(begin, pos));
+      }
+      return fail();
+    };
+    const value = depth => {
+      if (depth > 80 || ++count > 200000) return fail();
+      space();
+      const rest = script.slice(pos);
+      const ref = /^\$R\[(\d{1,7})\](=)?/.exec(rest);
+      if (ref) {
+        pos += ref[0].length;
+        if (!ref[2]) return refs.has(ref[1]) ? refs.get(ref[1]) : fail();
+        const result = value(depth + 1);
+        refs.set(ref[1], result);
+        return result;
+      }
+      const c = script[pos];
+      if (c === '"') return string();
+      if (c === '{' || c === '[') {
+        const object = c === '{', result = object ? Object.create(null) : [], end = object ? '}' : ']';
+        pos++; space();
+        while (script[pos] !== end) {
+          if (object) {
+            let key;
+            if (script[pos] === '"') key = string();
+            else {
+              const match = /^[A-Za-z_$][\w$]*/.exec(script.slice(pos));
+              if (!match) return fail();
+              key = match[0]; pos += key.length;
+            }
+            if (['__proto__', 'prototype', 'constructor'].includes(key)) return fail();
+            space(); if (script[pos++] !== ':') return fail();
+            result[key] = value(depth + 1);
+          } else result.push(value(depth + 1));
+          space();
+          if (script[pos] === end) break;
+          if (script[pos++] !== ',') return fail();
+          space();
+        }
+        pos++; return result;
+      }
+      const literal = /^(?:!0|!1|true|false|null|undefined|-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/.exec(rest);
+      if (!literal) return fail();
+      pos += literal[0].length;
+      const constants = {'!0':true, '!1':false, true:true, false:false, null:null, undefined:null};
+      return Object.prototype.hasOwnProperty.call(constants, literal[0]) ? constants[literal[0]] : Number(literal[0]);
+    };
+    try {
+      const data = value(0);
+      return Array.isArray(data?.matches) ? data.matches.at(-1)?.l || null : null;
+    } catch (_) { return null; }
+  },
+  hydratedSeries(rows) {
+    if (!Array.isArray(rows)) return [];
+    const seen = new Set(), items = [];
+    for (const row of rows) {
+      const id = String(row?.id || ''), title = String(row?.nameZh || row?.name || '').trim();
+      const cover = this.absolute(row?.coverImageUrl);
+      if (!/^[a-z0-9]{10,40}$/.test(id) || !title || !cover || seen.has(id) ||
+          !(Array.isArray(row?.tags) && row.tags.some(tag => /^AI短[劇剧]$/.test(String(tag))))) continue;
+      seen.add(id);
+      items.push({id, title, cover, coverAspect: 3 / 4, url: this.BASE + '/s/' + id});
+    }
+    return items;
+  },
+  hydratedPage(data, items, page) {
+    const totalPages = Math.max(page, Number(data?.totalPage) || page);
+    return {items, page, totalPages, hasNext: totalPages > page};
   },
   cards(doc) {
     const out = [], seen = new Set();
@@ -134,7 +218,15 @@ Park.register({
     if (!['recommend', 'latest', 'category'].includes(key)) throw Park.error('CONFIG', 'AI短剧列表选项无效');
     const params = {tag: 'AI短劇', page};
     if (key === 'category') { const tag = String(options.category || 'AI短劇'); if (!this.feeds[2].options[0].values.some(v => v.value === tag)) throw Park.error('CONFIG', 'AI短剧列表选项无效'); params.tag = tag; }
-    const doc = await this.doc(key === 'recommend' ? '/home' : '/series', key === 'recommend' ? undefined : params), main = doc.querySelector('main');
+    const doc = await this.doc(key === 'recommend' ? '/home' : '/series', key === 'recommend' ? undefined : params);
+    const data = this.hydration(doc);
+    const rows = key === 'recommend' && data ? [...(data.rankedSeries || []), ...(data.freshSeries || [])] : data?.list;
+    if (Array.isArray(rows)) {
+      const items = this.hydratedSeries(rows);
+      if (key === 'recommend') return {items, page, totalPages: 1, hasNext: false};
+      return this.hydratedPage(data, items, page);
+    }
+    const main = doc.querySelector('main');
     if (!main) throw Park.error('PARSE', 'AI短剧列表解析失败');
     const section = key === 'recommend' ? [...main.querySelectorAll('section')].find(s => Park.html.text(s.querySelector('h2')) === 'AI短劇') : main;
     if (!section) throw Park.error('PARSE', 'AI短剧列表解析失败');
@@ -145,12 +237,26 @@ Park.register({
   async search(req = {}) {
     const keyword = String(req.keyword || '').trim(), page = this.page(req.page);
     if (!keyword) return {items: [], page, totalPages: 0, hasNext: false};
-    const doc = await this.doc('/search', {q: keyword, tab: 'series', page}), main = doc.querySelector('main');
+    const doc = await this.doc('/search', {q: keyword, tab: 'series', page});
+    const data = this.hydration(doc);
+    if (Array.isArray(data?.seriesList)) return this.hydratedPage(data, this.hydratedSeries(data.seriesList), page);
+    const main = doc.querySelector('main');
     if (!main) throw Park.error('PARSE', 'AI短剧列表解析失败');
     return {...this.pageInfo(doc, page), items: this.cards(main)};
   },
   async detail(value) {
-    const id = this.id(value), doc = await this.doc('/s/' + id), title = Park.html.text(doc.querySelector('h1')), cover = this.absolute(doc.querySelector('meta[property="og:image"]')?.getAttribute('content'));
+    const id = this.id(value), doc = await this.doc('/s/' + id);
+    const data = this.hydration(doc);
+    if (data?.series && String(data.series.id) === id) {
+      const item = this.hydratedSeries([data.series])[0];
+      const chapters = (Array.isArray(data.episodes) ? data.episodes : [])
+        .filter(e => /^[a-z0-9]{10,40}$/.test(String(e?.id || '')) && Number.isSafeInteger(Number(e.episode)) && Number(e.episode) > 0)
+        .sort((a, b) => Number(a.episode) - Number(b.episode))
+        .map(e => ({id: String(e.id), title: '第 ' + Number(e.episode) + ' 集'}));
+      if (!item || !chapters.length || new Set(chapters.map(c => c.id)).size !== chapters.length) throw Park.error('PARSE', 'AI短剧详情解析失败');
+      return {...item, description: String(data.series.description || ''), chapters};
+    }
+    const title = Park.html.text(doc.querySelector('h1')), cover = this.absolute(doc.querySelector('meta[property="og:image"]')?.getAttribute('content'));
     if (!title || !cover) throw Park.error('PARSE', 'AI短剧详情解析失败');
     const grid = [...doc.querySelectorAll('main section')].find(s => Park.html.text(s.querySelector('h2')) === '選集');
     if (!grid) throw Park.error('PARSE', 'AI短剧详情解析失败');

@@ -6,7 +6,7 @@
 
 > **18+** 현지 법률이 허용하는 성인만 이용할 수 있습니다. 콘텐츠는 외부 사이트에서 제공하며 Zeta는 원본 콘텐츠를 호스팅하지 않습니다.
 
-읽기, 재생, 댓글, 구독과 다운로드 지원은 사이트마다 다릅니다. 앱 내 표시를 확인하세요. 사이트 업데이트에 앱 업그레이드가 필요할 수 있습니다.
+읽기, 재생, 댓글, 구독과 다운로드 지원은 사이트마다 다릅니다. 앱 내 표시를 확인하세요. 사이트 업데이트에 앱 업그레이드가 필요할 수 있습니다. PimpBunny는 사이트 내 검색, 재생 및 원본 플레이어가 제공하는 영상 다운로드를 지원합니다. 미디어 주소가 없으면 다운로드할 수 없습니다.
 
 배포가 중단된 공식 플러그인은 업데이트 확인 시 삭제 여부를 묻습니다. 설정, 로그인 상태 및 저장 파일은 삭제되지만 다운로드한 콘텐츠와 개인 플러그인은 유지됩니다.
 
@@ -27,7 +27,7 @@ E-Hentai, nhentai, JM, WNACG의 작품 상세에서 **태그 여러 개 선택**
 | 동인지 / 만화 | E-Hentai · 禁漫天堂 · nhentai · 绅士漫画 · 哔咔漫画 |
 | 성인 애니메이션 | Hanime1 · Hanime.tv · Rule34Video · Iwara · HentaiHaven |
 | JAV | MissAV · JableTV · 123AV · SupJav |
-| 성인 영상 | Pornhub · XVideos · xHamster · 91porn · SpankBang · Eporner · Thumbzilla · iXXX · TubeSafari · 肉视频 |
+| 성인 영상 | Pornhub · XVideos · xHamster · PimpBunny · 91porn · SpankBang · Eporner · Thumbzilla · iXXX · TubeSafari · 肉视频 |
 | 짧은 영상 | Tik.porn · Fyptt · SOOP 短视频 · Pornhub Shorties · SWAG 短视频 · PopkonTV 短视频 · RedGifs |
 | AI 단편 드라마 | 黄豆短剧 · 91短剧 · 黄果短剧 · 肉视频短剧 |
 | 녹화 | KoreanBJ.club 录播 · SOOP 录播 · PopkonTV 录播 · CamwhoresBay 亚洲录播 |

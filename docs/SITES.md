@@ -27,7 +27,7 @@
 | 本子 / 漫画 | E-Hentai · 禁漫天堂 · nhentai · 绅士漫画 · 哔咔漫画 |
 | 里番 | Hanime1 · Hanime.tv · Rule34Video · Iwara · HentaiHaven |
 | JAV | MissAV · JableTV · 123AV · SupJav |
-| 成人视频 | Pornhub · XVideos · xHamster · 91视频 · SpankBang · Eporner · Thumbzilla · iXXX · TubeSafari · 肉视频 |
+| 成人视频 | Pornhub · XVideos · xHamster · PimpBunny · 91视频 · SpankBang · Eporner · Thumbzilla · iXXX · TubeSafari · 肉视频 |
 | 短视频 | Tik.porn · Fyptt · SOOP 短视频 · Pornhub Shorties · SWAG 短视频 · PopkonTV 短视频 · RedGifs |
 | AI 短剧 | 黄豆短剧 · 91短剧 · 黄果短剧 · 肉视频短剧 |
 | 录播 | KoreanBJ.club 录播 · SOOP 录播 · PopkonTV 录播 · CamwhoresBay 亚洲录播 |
@@ -44,6 +44,8 @@ ASMRHoney 支持视频合集、嵌套合集及图片附件。
 移动端获取游戏资源后，会弹窗显示链接、提取码和解压密码（如有），支持分别复制或复制全部，方便转到电脑下载；直链资源也可另行选择在本机下载。
 
 音声支持整部作品、单个文件夹或文件下载，并保存相关字幕；短视频、订阅帖子和吃瓜文章可保存正文及来源允许访问的图片、音视频。下载内容从「下载」离线打开，文件缺失会提示，不会自动联网补取。只有公开预览的内容仍只保存预览。音画分离的 HLS 会完整保存两路媒体，导出时打包为 ZIP，需一并保留包内文件。 未完成的视频任务可在下载页重新选择线路，已完成分集会保留。
+
+PimpBunny 支持站内搜索、播放及下载原站播放器提供的可用视频。原站未提供媒体地址时无法下载。
 
 ## 排行榜
 

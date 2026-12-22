@@ -5,6 +5,7 @@ using Park.App.Services;
 using Park.App.Theme;
 using Park.Core.Configuration;
 using Park.Core.Localization;
+using Park.Core.Models;
 
 namespace Park.App.Views;
 
@@ -35,21 +36,20 @@ internal static class DiscoveryFeed
                     await concurrency.WaitAsync(request.Token);
                     try
                     {
-                        return await AppHost.Instance.Sources.FetchFeedAsync(source, feedKey, ct: request.Token);
+                        return (Page: (WorkPage?)await AppHost.Instance.Sources.FetchFeedAsync(source, feedKey, ct: request.Token), Error: (string?)null);
                     }
                     catch (OperationCanceledException) when (request.IsCancellationRequested) { throw; }
-                    catch (Exception) { return null; }
+                    catch (SourceError ex) { return (Page: (WorkPage?)null, Error: (string?)ex.Code); }
+                    catch (Exception) { return (Page: (WorkPage?)null, Error: (string?)"UNKNOWN"); }
                     finally { concurrency.Release(); }
                 }));
                 if (request.IsCancellationRequested) return;
                 var cards = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-                var items = pages.Where(page => page is not null)
-                    .Select(page => page!.Items.Concat(page.Sections.SelectMany(section => section.Items))
+                var items = pages.Where(result => result.Page is not null)
+                    .Select(result => result.Page!.Items.Concat(result.Page.Sections.SelectMany(section => section.Items))
                         .Where(work => !AppHost.Instance.CurrentBlockEngine.IsBlocked(work))
                         .DistinctBy(work => work.Id, StringComparer.Ordinal).ToArray())
                     .ToArray();
-                if (items.Length == 0)
-                    throw new InvalidOperationException("站点内容加载失败");
                 var seen = new HashSet<string>(StringComparer.Ordinal);
                 for (var index = 0; cards.Children.Count < 12; index++)
                 {
@@ -68,7 +68,23 @@ internal static class DiscoveryFeed
                 shelf.Children.Clear();
                 if (cards.Children.Count > 0) shelf.Children.Add(new ScrollViewer { Content = cards, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
                     HorizontalScrollMode = ScrollMode.Enabled, VerticalScrollMode = ScrollMode.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled });
-                else shelf.Children.Add(new TextBlock { Text = L.Tr("没有结果") });
+                else if (pages.All(result => result.Error is null)) shelf.Children.Add(new TextBlock { Text = L.Tr("没有结果") });
+                if (pages.Any(result => result.Error == "LOGIN_REQUIRED"))
+                {
+                    shelf.Children.Add(new TextBlock { Text = L.Tr("需要登录") });
+                    if (record.Manifest.RawManifest["account"] is System.Text.Json.Nodes.JsonObject)
+                        shelf.Children.Add(ParkKit.TonalButton(L.Tr("登录"), onClick: async () =>
+                        {
+                            if (shelf.XamlRoot is { } root) await SiteAccountDialog.ShowAsync(root, record);
+                            _ = Load();
+                        }));
+                }
+                if (pages.Any(result => result.Error is not null))
+                {
+                    if (pages.Any(result => result.Error is not null and not "LOGIN_REQUIRED"))
+                        shelf.Children.Add(new TextBlock { Text = L.Tr("加载失败") });
+                    shelf.Children.Add(ParkKit.TonalButton(L.Tr("重试"), onClick: () => _ = Load()));
+                }
             }
             catch (Exception) when (request.IsCancellationRequested) { }
             catch

@@ -1,6 +1,8 @@
 Park.register({
   i18n: {
     "zh-Hant": {
+      "公开直播": "公開直播",
+      "分类范围": "分類範圍",
       "直播请求失败": "直播請求失敗",
       "直播数据无效": "直播資料無效",
       "未知直播列表": "未知直播列表",
@@ -19,6 +21,8 @@ Park.register({
       "直播间需要 SOOP 登录、成人认证或订阅；请使用上方登录按钮": "直播間需要 SOOP 登入、成人認證或訂閱；請使用上方登入按鈕"
     },
     "ja": {
+      "公开直播": "公開ライブ",
+      "分类范围": "カテゴリ範囲",
       "直播请求失败": "ライブ配信の取得に失敗しました",
       "直播数据无效": "ライブデータが無効です",
       "未知直播列表": "不明なライブ一覧",
@@ -37,6 +41,8 @@ Park.register({
       "直播间需要 SOOP 登录、成人认证或订阅；请使用上方登录按钮": "この配信には SOOP のログイン、成人認証、または購読が必要です。上部のログインボタンを使用してください"
     },
     "ko": {
+      "公开直播": "공개 라이브",
+      "分类范围": "카테고리 범위",
       "直播请求失败": "라이브 요청에 실패했습니다",
       "直播数据无效": "라이브 데이터가 올바르지 않습니다",
       "未知直播列表": "알 수 없는 라이브 목록",
@@ -55,6 +61,8 @@ Park.register({
       "直播间需要 SOOP 登录、成人认证或订阅；请使用上方登录按钮": "방송을 보려면 SOOP 로그인, 성인 인증 또는 구독이 필요합니다. 위쪽의 로그인 버튼을 사용하세요"
     },
     "en": {
+      "公开直播": "Public live streams",
+      "分类范围": "Category range",
       "直播请求失败": "Live request failed",
       "直播数据无效": "Invalid live data",
       "未知直播列表": "Unknown live feed",
@@ -73,6 +81,8 @@ Park.register({
       "直播间需要 SOOP 登录、成人认证或订阅；请使用上方登录按钮": "This stream requires a SOOP sign-in, age verification or subscription. Use the login button at the top"
     },
     "es": {
+      "公开直播": "Directos públicos",
+      "分类范围": "Rango de categorías",
       "直播请求失败": "Error al solicitar el directo",
       "直播数据无效": "Datos de directo no válidos",
       "未知直播列表": "Lista de directos desconocida",
@@ -91,6 +101,8 @@ Park.register({
       "直播间需要 SOOP 登录、成人认证或订阅；请使用上方登录按钮": "Este directo requiere iniciar sesión en SOOP, verificación de edad o suscripción. Usa el botón de inicio de sesión de la parte superior"
     },
     "ru": {
+      "公开直播": "Публичные эфиры",
+      "分类范围": "Диапазон категорий",
       "直播请求失败": "Ошибка запроса эфира",
       "直播数据无效": "Некорректные данные эфира",
       "未知直播列表": "Неизвестный список эфиров",
@@ -109,6 +121,8 @@ Park.register({
       "直播间需要 SOOP 登录、成人认证或订阅；请使用上方登录按钮": "Для эфира нужен вход в SOOP, проверка возраста или подписка. Используйте кнопку входа вверху"
     },
     "ar": {
+      "公开直播": "البثوث العامة",
+      "分类范围": "نطاق الفئات",
       "直播请求失败": "فشل طلب البث",
       "直播数据无效": "بيانات البث غير صالحة",
       "未知直播列表": "قائمة بث غير معروفة",
@@ -127,7 +141,7 @@ Park.register({
       "直播间需要 SOOP 登录、成人认证或订阅；请使用上方登录按钮": "يتطلب هذا البث تسجيل الدخول إلى SOOP أو التحقق من العمر أو الاشتراك. استخدم زر تسجيل الدخول في الأعلى"
     }
   },
-  key: 'soop', name: 'SOOP', version: '0.0.14', minAppVersion: '0.9.2', type: 'video', category: 'live', language: 'ko',
+  key: 'soop', name: 'SOOP', version: '0.0.15', minAppVersion: '0.9.2', type: 'video', category: 'live', language: 'ko',
   color: '#0569FF', description: 'SOOP 直播分类与账号关注频道',
   homepage: 'https://www.sooplive.co.kr/', domains: ['sooplive.co.kr', 'sooplive.com'],
   network: {mode: 'auto', origin: 'https://play.sooplive.co.kr', vpnHint: true},
@@ -139,6 +153,10 @@ Park.register({
   defaultFeed: 'sexy',
   feeds: [
     {key: 'sexy', label: '性感直播'}, {key: 'sexyDance', label: '性感舞蹈'}, {key: 'following', label: '关注直播'},
+    {key: 'public', label: '公开直播', options: [
+      {key: 'group', label: '分类范围', type: 'select', default: '0', dynamic: true, values: []},
+      {key: 'category', label: '分类', type: 'select', default: '', dynamic: true, dependsOn: ['group'], values: []},
+    ]},
   ],
   BASE: 'https://live.sooplive.co.kr', PLAY: 'https://play.sooplive.co.kr/',
   HOME_URL: 'https://www.sooplive.com/',
@@ -235,22 +253,18 @@ Park.register({
       .map(x => ({name: x.trim(), keyword: x.trim()}));
     return tags.length ? [{namespace: 'tag', label: '标签', tags}] : [];
   },
-  matchesFocus(row) {
-    // 只在真人摄像头、音乐舞蹈类中接受明确标签；年龄级别、泛舞蹈或标题蹭词均不足以入选。
-    const category = Number(row?.broad_cate_no ?? row?.CATE);
-    if (![130000, 30001].includes(category)) return false;
+  matchesDance(row) {
+    // 泛舞蹈搜索只补充带明确相关标记的房间，保留原站精确搜索的结果。
     const values = row?.hash_tags ?? row?.HASH_TAGS;
     const tags = (Array.isArray(values) ? values : []).filter(x => typeof x === 'string').map(x => x.trim());
-    const has = pattern => tags.some(tag => pattern.test(tag));
-    return has(/^(?:섹시댄스|섹시여캠|섹시남캠)$/) ||
-      (has(/^(?:여캠|남캠|신입여캠|신입남캠)$/) && has(/^(?:비키니|란제리|섹시)$/));
+    const text = [String(row?.broad_title || ''), ...tags].join(' ');
+    return /(?:댄스|dance|춤)/i.test(text) && /(?:섹시|sexy|비키니|란제리)/i.test(text);
   },
-  item(row, applyFocus = true) {
+  item(row) {
     const id = String(row?.user_id || '') + '/' + String(row?.broad_no || '');
     const cover = this.cover(row?.broad_thumb || row?.broad_img);
     if (!/^[A-Za-z0-9_]{1,64}\/[1-9]\d{0,11}$/.test(id) || !row?.broad_title) return null;
     if (!this.listed(row)) return null;
-    if (applyFocus && !this.matchesFocus(row)) return null;
     return {id, title: String(row.broad_title), cover, coverAspect: 16 / 9,
       url: this.PLAY + id, authors: row.user_nick ? [String(row.user_nick)] : [],
       views: Number(row.total_view_cnt) || 0, tags: this.tags(row.hash_tags ?? row.HASH_TAGS), mediaKind: 'video', chapters: null};
@@ -267,25 +281,98 @@ Park.register({
       throw Park.error('PARSE', '直播数据无效');
     }
     const items = rows.map(row => this.item(row)).filter(Boolean);
-    if (rows.length && !items.length && rows.some(row => this.matchesFocus(row) && this.listed(row))) {
+    if (rows.length && !items.length && rows.some(row => this.listed(row))) {
       throw Park.error('PARSE', '直播数据无效');
     }
     return {items, page, hasNext};
   },
+  async publicCategories() {
+    if (this._categoryCache && Date.now() - this._categoryCache.at < 300000) return this._categoryCache.rows;
+    const rows = new Map();
+    const fetchPage = page => this.json('https://sch.sooplive.co.kr/api.php', {params: {
+      m: 'categoryList', v: '2.0', nPageNo: page,
+    }});
+    for (let page = 1; page <= 100; page += 4) {
+      const batch = await Promise.allSettled(Array.from({length: Math.min(4, 101 - page)}, (_, i) => fetchPage(page + i)));
+      for (const result of batch) {
+        if (result.status === 'rejected') throw result.reason;
+        const response = result.value;
+        if (Number(response?.result) !== 1 || !Array.isArray(response?.data?.list) || typeof response.data.is_more !== 'boolean') {
+          throw Park.error('PARSE', '直播数据无效');
+        }
+        for (const row of response.data.list) {
+          const id = String(row?.category_no || ''), label = String(row?.category_name || '').trim();
+          if (/^\d{8}$/.test(id) && label) rows.set(id, {value: id, label});
+        }
+        if (!response.data.is_more) {
+          const values = [...rows.values()];
+          if (!values.length) throw Park.error('PARSE', '直播数据无效');
+          this._categoryCache = {at: Date.now(), rows: values};
+          return values;
+        }
+        if (!response.data.list.length) throw Park.error('PARSE', '直播数据无效');
+      }
+    }
+    throw Park.error('PARSE', '直播数据无效');
+  },
+  async filterOptions(req) {
+    if (req.scope !== 'feed' || req.feed !== 'public') throw Park.error('CONFIG', '未知直播列表');
+    const rows = await this.publicCategories(), size = 200;
+    if (req.filter === 'group') return Array.from({length: Math.ceil(rows.length / size)}, (_, i) => ({
+      value: String(i), label: (i * size + 1) + '–' + Math.min((i + 1) * size, rows.length),
+    }));
+    if (req.filter !== 'category') throw Park.error('CONFIG', '未知直播列表');
+    const group = String(req.values?.group ?? '0');
+    if (!/^(?:0|[1-9]\d{0,2})$/.test(group) || Number(group) * size >= rows.length) throw Park.error('CONFIG', '未知直播列表');
+    return [{value: '', label: '全部'}, ...rows.slice(Number(group) * size, (Number(group) + 1) * size)];
+  },
+  async publicFeed(req = {}) {
+    const page = this.page(req.page), category = String(req.options?.category || '');
+    if (category && !/^\d{8}$/.test(category)) throw Park.error('CONFIG', '未知直播列表');
+    const data = await this.json('https://live.sooplive.com/api/main_broad_list_api.php', {params: {
+      selectType: category ? 'cate' : 'action', ...(category ? {selectValue: category} : {}),
+      orderType: 'view_cnt', pageNo: page, lang: 'ko_KR',
+    }});
+    if (!Array.isArray(data?.broad) || !Number.isFinite(Number(data.total_cnt))) throw Park.error('PARSE', '直播数据无效');
+    const items = data.broad.map(row => this.item(row)).filter(Boolean);
+    return {items, page, hasNext: page * 60 < Number(data.total_cnt)};
+  },
   async feed(key, req = {}) {
     if (key === 'following') return this.following(req);
-    const queries = {sexy: '섹시', sexyDance: '섹시댄스'};
+    if (key === 'public') return this.publicFeed(req);
+    const queries = {sexy: ['섹시', '비키니', '란제리'], sexyDance: ['섹시댄스', '댄스']};
     if (!Object.prototype.hasOwnProperty.call(queries, key)) throw Park.error('CONFIG', '未知直播列表');
-    return this.search({...req, keyword: queries[key]});
+    const page = this.page(req.page);
+    const results = await Promise.allSettled(queries[key].map(async keyword => ({
+      keyword, data: await this.searchRows(keyword, page),
+    })));
+    const failed = results.filter(result => result.status === 'rejected');
+    if (failed.some(result => result.reason?.code === 'CANCELLED') || failed.length === results.length) throw failed[0].reason;
+    const unique = new Map();
+    let hasNext = false;
+    for (const result of results) {
+      if (result.status !== 'fulfilled') continue;
+      const {keyword, data} = result.value;
+      hasNext ||= data.hasNext;
+      const rows = keyword === '댄스' ? data.rows.filter(row => this.matchesDance(row)) : data.rows;
+      for (const item of this.list(rows, page, data.hasNext).items) unique.set(item.id, item);
+    }
+    return {items: [...unique.values()], page, hasNext};
+  },
+  async searchRows(keyword, page) {
+    const data = await this.json('https://sch.sooplive.co.kr/api.php', {params: {
+      m: 'liveSearch', v: '2.0', szKeyword: keyword, szOrder: 'view_cnt', nPageNo: page, nListCnt: 20,
+    }});
+    if (String(data?.RESULT) !== '1' || typeof data.HAS_MORE_LIST !== 'boolean' || !Array.isArray(data.REAL_BROAD)) {
+      throw Park.error('PARSE', '直播数据无效');
+    }
+    return {rows: data.REAL_BROAD, hasNext: data.HAS_MORE_LIST};
   },
   async search(req = {}) {
     const page = this.page(req.page), keyword = String(req.keyword || '').trim();
     if (!keyword) return {items: [], page, hasNext: false};
-    const data = await this.json('https://sch.sooplive.co.kr/api.php', {params: {
-      m: 'liveSearch', v: '2.0', szKeyword: keyword, szOrder: 'view_cnt', nPageNo: page, nListCnt: 20,
-    }});
-    if (String(data?.RESULT) !== '1' || typeof data.HAS_MORE_LIST !== 'boolean') throw Park.error('PARSE', '直播数据无效');
-    return this.list(data.REAL_BROAD, page, data.HAS_MORE_LIST);
+    const data = await this.searchRows(keyword, page);
+    return this.list(data.rows, page, data.hasNext);
   },
   async following(req = {}) {
     const page = this.page(req.page), pageSize = 20;
@@ -300,10 +387,9 @@ Park.register({
       const live = favorite?.is_live;
       return live === true || live === 1 ||
         (typeof live === 'string' && ['1', 'Y', 'TRUE'].includes(live.trim().toUpperCase()));
-    }).map(favorite => {
-      const channel = Array.isArray(favorite.broad_info) ? favorite.broad_info[0] : null;
-      if (!channel || typeof channel !== 'object') return null;
-      return this.item({
+    }).flatMap(favorite => {
+      const channels = Array.isArray(favorite.broad_info) ? favorite.broad_info : [];
+      return channels.filter(channel => channel && typeof channel === 'object').map(channel => this.item({
         user_id: channel.user_id || favorite.user_id,
         broad_no: channel.broad_no,
         broad_title: channel.broad_title,
@@ -313,10 +399,11 @@ Park.register({
         broad_cate_no: channel.broad_cate_no,
         hash_tags: channel.hash_tags,
         is_password: channel.is_password ?? channel.BPWD,
-      }, false);
+      }, false));
     }).filter(Boolean);
+    const unique = [...new Map(items.map(item => [item.id, item])).values()];
     const start = (page - 1) * pageSize;
-    return {items: items.slice(start, start + pageSize), page, hasNext: start + pageSize < items.length};
+    return {items: unique.slice(start, start + pageSize), page, hasNext: start + pageSize < unique.length};
   },
   checkChannel(channel) {
     if (!channel || typeof channel !== 'object') throw Park.error('PARSE', '直播数据无效');

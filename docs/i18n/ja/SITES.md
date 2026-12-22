@@ -6,7 +6,7 @@
 
 > **18+** 現地の法律で認められる成人のみ利用できます。コンテンツは第三者サイトから取得し、Zeta は配信元のコンテンツをホストしません。
 
-閲覧、再生、コメント、購読、ダウンロードの対応はサイトごとに異なります。アプリ内の表示を確認してください。サイト更新にはアプリの更新が必要な場合があります。
+閲覧、再生、コメント、購読、ダウンロードの対応はサイトごとに異なります。アプリ内の表示を確認してください。サイト更新にはアプリの更新が必要な場合があります。PimpBunny はサイト内検索、再生、原サイトのプレーヤーが提供する動画のダウンロードに対応します。媒体の URL が提供されない場合はダウンロードできません。
 
 公式プラグインの公開が終了した場合、更新確認時に削除の確認が表示されます。設定、ログイン状態、保存ファイルは削除されますが、ダウンロード済みコンテンツと個人プラグインは保持されます。
 
@@ -27,7 +27,7 @@ E-Hentai、nhentai、JM、WNACG の作品詳細で「タグを複数選択」を
 | 同人誌 / 漫画 | E-Hentai · 禁漫天堂 · nhentai · 绅士漫画 · 哔咔漫画 |
 | 成人アニメ | Hanime1 · Hanime.tv · Rule34Video · Iwara · HentaiHaven |
 | JAV | MissAV · JableTV · 123AV · SupJav |
-| 成人動画 | Pornhub · XVideos · xHamster · 91porn · SpankBang · Eporner · Thumbzilla · iXXX · TubeSafari · 肉视频 |
+| 成人動画 | Pornhub · XVideos · xHamster · PimpBunny · 91porn · SpankBang · Eporner · Thumbzilla · iXXX · TubeSafari · 肉视频 |
 | ショート動画 | Tik.porn · Fyptt · SOOP 短视频 · Pornhub Shorties · SWAG 短视频 · PopkonTV 短视频 · RedGifs |
 | AI ショートドラマ | 黄豆短剧 · 91短剧 · 黄果短剧 · 肉视频短剧 |
 | 録画 | KoreanBJ.club 录播 · SOOP 录播 · PopkonTV 录播 · CamwhoresBay 亚洲录播 |

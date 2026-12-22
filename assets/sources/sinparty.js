@@ -71,7 +71,7 @@ Park.register({
     "未知直播列表": "قائمة بث غير معروفة"
   }
 },
-  key: 'sinparty', name: 'SinParty', version: '0.0.8', minAppVersion: '0.13.6', type: 'video', category: 'live', language: 'en',
+  key: 'sinparty', name: 'SinParty', version: '0.0.9', minAppVersion: '0.13.6', type: 'video', category: 'live', language: 'en',
   color: '#e83e8c', description: '自营公开直播间', homepage: 'https://sinparty.com/', domains: ['sinparty.com'],
   network: {mode: 'native', origin: 'https://sinparty.com', vpnHint: true},
   media: {mode: 'native', scope: 'session', origin: 'https://sinparty.com'},
@@ -86,15 +86,25 @@ Park.register({
     if (!Array.isArray(data?.items)) throw Park.error('PARSE', '直播数据无效');
     const candidates = data.items.map(x => this.item(x)).filter(Boolean), items = [];
     // 推荐索引可能滞后，展示前核对房间状态；限制并发并保留推荐顺序。
+    let checked = 0, failure;
     for (let offset = 0; offset < candidates.length; offset += 4) {
-      const batch = await Promise.all(candidates.slice(offset, offset + 4).map(async item => {
+      const batch = await Promise.allSettled(candidates.slice(offset, offset + 4).map(async item => {
         const room = await this.api('/' + encodeURIComponent(item.id));
         if (room?.user_hash !== item.id || room.isLive !== true || room.type !== 'public' ||
             !this.publicUrl(room.playback_url, 'https://sinparty.com')) return null;
         return item;
       }));
-      items.push(...batch.filter(Boolean));
+      for (const result of batch) {
+        if (result.status === 'rejected') {
+          if (result.reason?.code === 'CANCELLED') throw result.reason;
+          failure = result.reason;
+        } else {
+          checked++;
+          if (result.value) items.push(result.value);
+        }
+      }
     }
+    if (!checked && failure) throw failure;
     return {items, page, hasNext: false};
   },
   publicUrl(value, base = this.BASE) {

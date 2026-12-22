@@ -6,7 +6,7 @@
 
 > **18+** 僅限成年人在當地法律允許的範圍內使用。內容來自第三方網站；Zeta 不託管原站內容。
 
-各網站的閱讀、播放、留言、訂閱與下載能力不同，以應用程式內顯示為準。網站更新可能要求先升級應用程式。
+各網站的閱讀、播放、留言、訂閱與下載能力不同，以應用程式內顯示為準。網站更新可能要求先升級應用程式。PimpBunny 支援站內搜尋、播放及下載原站播放器提供的可用影片。原站未提供媒體位址時無法下載。
 
 官方撤回的外掛會在檢查更新時提示確認刪除，清理其設定、登入狀態和持久化檔案，保留已下載內容；個人外掛不受影響。
 
@@ -27,7 +27,7 @@
 | 本子 / 漫畫 | E-Hentai · 禁漫天堂 · nhentai · 绅士漫画 · 哔咔漫画 |
 | 裏番 | Hanime1 · Hanime.tv · Rule34Video · Iwara · HentaiHaven |
 | JAV | MissAV · JableTV · 123AV · SupJav |
-| 成人影片 | Pornhub · XVideos · xHamster · 91視頻 · SpankBang · Eporner · Thumbzilla · iXXX · TubeSafari · 肉视频 |
+| 成人影片 | Pornhub · XVideos · xHamster · PimpBunny · 91視頻 · SpankBang · Eporner · Thumbzilla · iXXX · TubeSafari · 肉视频 |
 | 短影片 | Tik.porn · Fyptt · SOOP 短视频 · Pornhub Shorties · SWAG 短视频 · PopkonTV 短视频 · RedGifs |
 | AI 短劇 | 黄豆短剧 · 91短剧 · 黄果短剧 · 肉视频短剧 |
 | 錄播 | KoreanBJ.club 录播 · SOOP 录播 · PopkonTV 录播 · CamwhoresBay 亚洲录播 |

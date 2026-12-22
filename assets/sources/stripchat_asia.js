@@ -8,7 +8,7 @@ Park.register({
     ru: {'Stripchat 亚洲直播': 'Stripchat Азиатские эфиры', '中国与亚洲公开直播间': 'Открытые эфиры из Китая и Азии', '未知直播列表': 'Неизвестная лента эфиров', '直播请求失败': 'Ошибка запроса эфира', '直播数据无效': 'Некорректные данные эфира', '直播间不存在': 'Эфир не найден', '直播间暂不可用': 'Эфир сейчас недоступен', '直播间编号无效': 'Неверный ID эфира'},
     ar: {'Stripchat 亚洲直播': 'Stripchat بث آسيوي', '中国与亚洲公开直播间': 'غرف بث عامة من الصين وآسيا', '未知直播列表': 'قائمة بث غير معروفة', '直播请求失败': 'فشل طلب البث', '直播数据无效': 'بيانات البث غير صالحة', '直播间不存在': 'غرفة البث غير موجودة', '直播间暂不可用': 'البث غير متاح حالياً', '直播间编号无效': 'معرّف البث غير صالح'}
   },
-  key: 'stripchat_asia', name: 'Stripchat 亚洲直播', version: '0.0.9', minAppVersion: '0.13.6', type: 'video', category: 'live',
+  key: 'stripchat_asia', name: 'Stripchat 亚洲直播', version: '0.0.10', minAppVersion: '0.13.6', type: 'video', category: 'live',
   color: '#ff4d7d', description: '中国与亚洲公开直播间', language: 'en', homepage: 'https://zh.stripchat.com/',
   domains: ['stripchat.com'], network: {mode: 'auto', origin: 'https://zh.stripchat.com', vpnHint: true},
   imageHeaders: {Referer: 'https://zh.stripchat.com/'},
@@ -53,12 +53,15 @@ Park.register({
     if(key!=='asia') throw Park.error('CONFIG','未知直播列表');
     const page=Math.max(1,Math.floor(Number(req.page)||1));
     const tags = ['tagLanguageChinese', 'tagLanguageJapanese', 'tagLanguageKorean'];
-    const responses = await Promise.all(tags.map(async tag => {
+    const results = await Promise.allSettled(tags.map(async tag => {
       const filter = encodeURIComponent(JSON.stringify([[tag]]));
       const data = await this.json('/api/front/models?limit=20&offset='+((page-1)*20)+'&primaryTag=girls&filterGroupTags='+filter);
       if (!Array.isArray(data?.models)) throw Park.error('PARSE','直播数据无效');
       return {tag, data};
     }));
+    const failed = results.filter(result => result.status === 'rejected');
+    if (failed.some(result => result.reason?.code === 'CANCELLED') || failed.length === results.length) throw failed[0].reason;
+    const responses = results.filter(result => result.status === 'fulfilled').map(result => result.value);
     const entries = responses.flatMap(({tag, data}) => data.models.map(row => ({row, context: tag})));
     if(!entries.length&&!responses.some(({data}) => Number.isFinite(Number(data?.totalCount)))) throw Park.error('PARSE','直播数据无效');
     const unique = new Map();

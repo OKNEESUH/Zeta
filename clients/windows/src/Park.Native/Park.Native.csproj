@@ -19,7 +19,7 @@
        must be added during the build, after PrepareParkBindings has run. -->
   <Target Name="IncludeParkBindings" BeforeTargets="CoreCompile" DependsOnTargets="PrepareParkBindings">
     <ItemGroup>
-      <Compile Include="$(NativeOutput)\**\*.cs" Link="Generated\Bindings\%(RecursiveDir)%(Filename)%(Extension)" />
+      <Compile Include="$(NativeOutput)\park_ffi.cs" Link="Generated\Bindings\park_ffi.cs" />
     </ItemGroup>
   </Target>
 </Project>

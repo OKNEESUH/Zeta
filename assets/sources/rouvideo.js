@@ -93,7 +93,7 @@ Park.register({
       "熟女": "ناضجات"
     }
   },
-  key: 'rouvideo', name: '肉视频', version: '0.0.3', minAppVersion: '0.9.2', type: 'video', category: 'adult', color: '#E85D75',
+  key: 'rouvideo', name: '肉视频', version: '0.0.4', minAppVersion: '0.9.2', type: 'video', category: 'adult', color: '#E85D75',
   description: '成人视频库，支持分类、搜索与原生 HLS 播放', homepage: 'https://rou.video', domains: ['rou.video'], language: 'zh',
   linkPatterns: ['rou\\.video/v/([a-z0-9]+)(?:[/?#]|$)'], idPattern: '^[a-z0-9]{10,40}$',
   imageNetwork: {mode: 'browser', origin: 'https://rou.video', domains: ['v.rn252.xyz']},
@@ -119,6 +119,92 @@ Park.register({
     Park.url.response(this, r, this.BASE + path);
     return Park.html.parse(r.body);
   },
+  hydration(doc) {
+    const script = [...doc.querySelectorAll('script[data-tsr-stream-part]')]
+      .map(node => node.textContent || '').find(text => text.includes('$_TSR.router=($R=>'));
+    if (!script) return null;
+    const start = script.indexOf('$_TSR.router=($R=>') + '$_TSR.router=($R=>'.length;
+    if (script.length > 4000000) return null;
+    let pos = start, count = 0;
+    const refs = new Map();
+    const fail = () => { throw new Error('Invalid hydration data'); };
+    const space = () => { while (/\s/.test(script[pos] || '') && pos < script.length) pos++; };
+    const string = () => {
+      const begin = pos++;
+      while (pos < script.length) {
+        const c = script[pos++];
+        if (c === '\\') { pos++; continue; }
+        if (c === '"') return JSON.parse(script.slice(begin, pos));
+      }
+      return fail();
+    };
+    const value = depth => {
+      if (depth > 80 || ++count > 200000) return fail();
+      space();
+      const rest = script.slice(pos);
+      const ref = /^\$R\[(\d{1,7})\](=)?/.exec(rest);
+      if (ref) {
+        pos += ref[0].length;
+        if (!ref[2]) return refs.has(ref[1]) ? refs.get(ref[1]) : fail();
+        const result = value(depth + 1);
+        refs.set(ref[1], result);
+        return result;
+      }
+      const c = script[pos];
+      if (c === '"') return string();
+      if (c === '{' || c === '[') {
+        const object = c === '{', result = object ? Object.create(null) : [], end = object ? '}' : ']';
+        pos++; space();
+        while (script[pos] !== end) {
+          if (object) {
+            let key;
+            if (script[pos] === '"') key = string();
+            else {
+              const match = /^[A-Za-z_$][\w$]*/.exec(script.slice(pos));
+              if (!match) return fail();
+              key = match[0]; pos += key.length;
+            }
+            if (['__proto__', 'prototype', 'constructor'].includes(key)) return fail();
+            space(); if (script[pos++] !== ':') return fail();
+            result[key] = value(depth + 1);
+          } else result.push(value(depth + 1));
+          space();
+          if (script[pos] === end) break;
+          if (script[pos++] !== ',') return fail();
+          space();
+        }
+        pos++; return result;
+      }
+      const literal = /^(?:!0|!1|true|false|null|undefined|-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/.exec(rest);
+      if (!literal) return fail();
+      pos += literal[0].length;
+      const constants = {'!0':true, '!1':false, true:true, false:false, null:null, undefined:null};
+      return Object.prototype.hasOwnProperty.call(constants, literal[0]) ? constants[literal[0]] : Number(literal[0]);
+    };
+    try {
+      const data = value(0);
+      return Array.isArray(data?.matches) ? data.matches.at(-1)?.l || null : null;
+    } catch (_) { return null; }
+  },
+  hydratedVideos(rows) {
+    if (!Array.isArray(rows)) return [];
+    const seen = new Set(), items = [];
+    for (const row of rows) {
+      const id = String(row?.id || ''), title = String(row?.nameZh || row?.name || '').trim();
+      const tags = [...(Array.isArray(row?.tags) ? row.tags : []), ...(Array.isArray(row?.tagsZh) ? row.tagsZh : [])];
+      const cover = this.absolute(row?.coverImageUrl);
+      if (!/^[a-z0-9]{10,40}$/.test(id) || !title || !cover || seen.has(id) || tags.some(tag => /^AI短[劇剧]$/.test(String(tag)))) continue;
+      seen.add(id);
+      const seconds = Math.max(0, Math.floor(Number(row.duration) || 0));
+      items.push({id, title, cover, coverAspect: 16 / 10, url: this.BASE + '/v/' + id,
+        ...(seconds ? {duration: Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')} : {})});
+    }
+    return items;
+  },
+  hydratedPage(data, items, page) {
+    const totalPages = Math.max(page, Number(data?.totalPage) || page);
+    return {items, page, totalPages, hasNext: totalPages > page};
+  },
   cards(doc, series = false) {
     const out = [], seen = new Set(), pattern = series ? /^\/s\/([a-z0-9]+)$/ : /^\/v\/([a-z0-9]+)$/;
     for (const a of doc.querySelectorAll('a[href]')) {
@@ -142,7 +228,12 @@ Park.register({
     else if (key === 'latest') path = '/v?order=createdAt&page=' + page;
     else if (key === 'category') { const tag = String(options.category || 'all'); if (!this.feeds[2].options[0].values.some(v => v.value === tag)) throw Park.error('CONFIG', '视频列表地址无效'); path = tag === 'all' ? '/v?page=' + page : '/t/' + encodeURIComponent(tag) + '?page=' + page; }
     else throw Park.error('CONFIG', '未知视频列表');
-    const doc = await this.doc(path), main = doc.querySelector('main');
+    const doc = await this.doc(path), data = this.hydration(doc);
+    if (data) {
+      const rows = key === 'recommend' ? data.latestVideos : data.videos;
+      if (Array.isArray(rows)) return this.hydratedPage(data, this.hydratedVideos(rows), page);
+    }
+    const main = doc.querySelector('main');
     if (!main) throw Park.error('PARSE', '成人视频详情解析失败');
     if (key === 'recommend') for (const section of main.querySelectorAll('section')) { if (Park.html.text(section.querySelector('h2')) === 'AI短劇') section.remove(); }
     const items = this.cards(main);
@@ -153,6 +244,8 @@ Park.register({
     const keyword = String(req.keyword || '').trim(), page = this.page(req.page);
     if (!keyword) return {items: [], page, totalPages: 0, hasNext: false};
     const doc = await this.doc('/search', {q: keyword, page});
+    const data = this.hydration(doc);
+    if (Array.isArray(data?.videos)) return this.hydratedPage(data, this.hydratedVideos(data.videos), page);
     const main = doc.querySelector('main');
     if (!main) throw Park.error('PARSE', '成人视频详情解析失败');
     return {...this.pageInfo(doc, page), items: this.cards(main)};
@@ -160,6 +253,15 @@ Park.register({
   jsonLd(doc) { for (const node of doc.querySelectorAll('script[type="application/ld+json"]')) { try { const v = JSON.parse(node.textContent || ''); if (v && (v['@type'] === 'VideoObject' || v.name)) return v; } catch (_) {} } return {}; },
   async detail(value) {
     const id = this.id(value), doc = await this.doc('/v/' + id), data = this.jsonLd(doc);
+    const video = this.hydration(doc)?.video;
+    if (video && String(video.id) === id) {
+      const item = this.hydratedVideos([video])[0];
+      if (!item) throw Park.error('PARSE', '成人视频详情解析失败');
+      const tags = [...new Set((video.tagsZh || video.tags || []).filter(t => typeof t === 'string' && t.trim()))]
+        .map(name => ({name, keyword: name}));
+      return {...item, description: String(video.description || ''), uploaded: String(video.createdAt || ''),
+        tags: tags.length ? [{namespace: 'tag', label: '标签', tags}] : []};
+    }
     const title = String(data.name || Park.html.text(doc.querySelector('h1')) || '').trim(), cover = this.absolute((Array.isArray(data.thumbnailUrl) ? data.thumbnailUrl[0] : data.thumbnailUrl) || doc.querySelector('meta[property="og:image"]')?.getAttribute('content'));
     if (!title || !cover) throw Park.error('PARSE', '成人视频详情解析失败');
     const tags = [...new Set((doc.querySelector('meta[name="keywords"]')?.getAttribute('content') || '').split(',').map(t => t.trim()).filter(Boolean))].map(name => ({name, keyword: name}));
