@@ -341,13 +341,19 @@ fn media(lines: &[&str], base: &Url, live: bool) -> Result<MediaList> {
         } else if [
             "#EXT-X-BYTERANGE:",
             "#EXT-X-GAP",
-            "#EXT-X-PART:",
-            "#EXT-X-PRELOAD-HINT:",
             "#EXT-X-I-FRAMES-ONLY",
         ]
         .iter()
         .any(|s| line.starts_with(s))
-            || (line.starts_with("#EXT") && line.to_ascii_uppercase().contains("URI="))
+            || (line.starts_with("#EXT")
+                && line.to_ascii_uppercase().contains("URI=")
+                && ![
+                    "#EXT-X-PART:",
+                    "#EXT-X-PRELOAD-HINT:",
+                    "#EXT-X-RENDITION-REPORT:",
+                ]
+                .iter()
+                .any(|s| line.starts_with(s)))
         {
             return Err(Error::Unavailable);
         }
@@ -362,4 +368,40 @@ fn media(lines: &[&str], base: &Url, live: bool) -> Result<MediaList> {
         return Err(Error::Unavailable);
     }
     Ok(list)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn live_playlist_ignores_low_latency_hints_and_keeps_complete_segments() {
+        let url = Url::parse("https://edge.example.test/live/llhls.m3u8?session=public").unwrap();
+        let body = br#"#EXTM3U
+#EXT-X-VERSION:6
+#EXT-X-TARGETDURATION:4
+#EXT-X-SERVER-CONTROL:CAN-BLOCK-RELOAD=YES,PART-HOLD-BACK=3.000
+#EXT-X-PART-INF:PART-TARGET=1.000
+#EXT-X-MEDIA-SEQUENCE:12
+#EXT-X-MAP:URI="init.mp4"
+#EXTINF:4.000,
+seg12.m4s
+#EXT-X-PART:DURATION=1.000,URI="seg13-part0.m4s"
+#EXT-X-PART:DURATION=1.000,URI="seg13-part1.m4s"
+#EXTINF:4.000,
+seg13.m4s
+#EXT-X-PART:DURATION=1.000,URI="seg14-part0.m4s"
+#EXT-X-PRELOAD-HINT:TYPE=PART,URI="seg14-part1.m4s"
+#EXT-X-RENDITION-REPORT:URI="audio.m3u8",LAST-MSN=13
+"#;
+
+        let Playlist::Media(list) = parse(body, &url, true).unwrap() else {
+            panic!("expected media playlist");
+        };
+        assert_eq!(list.segments.len(), 2);
+        assert_eq!(list.segments[0].sequence, 12);
+        assert_eq!(list.segments[1].sequence, 13);
+        assert!(!list.ended);
+        assert_eq!(list.initialization.unwrap().url.path(), "/live/init.mp4");
+    }
 }

@@ -51,7 +51,7 @@ Park.register({
       "综合成人视频，支持推荐、分页、搜索、播放与可用视频下载": "توصيات فيديوهات للبالغين والتنقل بين الصفحات والبحث والتشغيل وتنزيل الفيديوهات المتاحة",
     },
   },
-  key: 'pimpbunny', name: 'PimpBunny', version: '0.0.4', minAppVersion: '0.13.6', type: 'video', category: 'adult',
+  key: 'pimpbunny', name: 'PimpBunny', version: '0.0.5', minAppVersion: '0.13.6', type: 'video', category: 'adult',
   color: '#E77A9B', language: 'zh', homepage: 'https://pimpbunny.com/zh/',
   description: '综合成人视频，支持推荐、分页、搜索、播放与可用视频下载',
   domains: ['pimpbunny.com'],
@@ -87,7 +87,7 @@ Park.register({
       {key:'sort',label:'排序',default:'post_date',values:[
         {value:'post_date',label:'最新'}, {value:'video_viewed',label:'最多观看'}, {value:'rating',label:'评分最高'}]}]},
   ],
-  searchFilters: [{key:'match',label:'匹配方式',default:'all',values:[
+  searchFilters: [{key:'match',label:'匹配方式',default:'site',values:[
     {value:'all',label:'标题与作者匹配'}, {value:'site',label:'原站相关结果'}]}],
   searchHint: '搜索视频或创作者',
   BASE: 'https://pimpbunny.com',
@@ -379,7 +379,7 @@ Park.register({
     }
     if (!keyword) return {items: [], page: 1, hasNext: false};
     const page = Math.max(1, Math.floor(Number(req.page) || 1));
-    const match = String(req.filters?.match || 'all');
+    const match = String(req.filters?.match || 'site');
     if (!['all','site'].includes(match)) throw Park.error('CONFIG', '筛选参数无效');
     const slug = encodeURIComponent(keyword.toLowerCase());
     const pageUrl = this.BASE + '/zh/search/' + slug + '/' + (page > 1 ? '?videos_page=' + page : '');
@@ -442,9 +442,28 @@ Park.register({
     const id = this.validId(value);
     const {doc, url: referer} = await this.getPage(this.BASE + '/zh/videos/' + id + '/');
     const player = doc.querySelector('video#videoplayer');
-    const raw = player?.getAttribute('src') || player?.querySelector('source[src]')?.getAttribute('src');
-    const url = raw && this.siteUrl(raw, referer);
-    if (!url || url.hostname !== 'pimpbunny.com' || !/^\/get_video\/[^?#]+\.mp4\/?$/i.test(url.pathname)) {
+    const candidates = [player?.getAttribute('src'), player?.getAttribute('data-src')];
+    for (const source of player?.querySelectorAll('source[src], source[data-src]') || [])
+      candidates.push(source.getAttribute('src') || source.getAttribute('data-src'));
+    // PimpBunny renders its player through an Astro island. The server HTML
+    // carries its first playable address in the island's serialized props,
+    // before the browser creates the <video> element.
+    for (const island of doc.querySelectorAll('[props]')) {
+      const serialized = island.getAttribute('props');
+      if (!serialized || serialized.length > 256 * 1024 || !serialized.includes('initialSource')) continue;
+      try {
+        const props = JSON.parse(serialized), source = props?.initialSource;
+        if (typeof source === 'string') candidates.push(source);
+        else if (Array.isArray(source)) candidates.push(...source.filter(item => typeof item === 'string'));
+      } catch {}
+    }
+    const url = candidates.map(candidate => {
+      if (typeof candidate !== 'string' || !candidate.trim()) return null;
+      const parsed = this.siteUrl(candidate.trim(), referer);
+      return parsed && parsed.protocol === 'https:' && parsed.hostname === 'pimpbunny.com' &&
+        /^\/get_video\/[^?#]+\.mp4\/?$/i.test(parsed.pathname) ? parsed : null;
+    }).find(Boolean);
+    if (!url) {
       throw Park.error('UNSUPPORTED', '此视频暂无可用下载地址');
     }
     // 仅使用原站播放器当次公开提供的地址，保留站点签发的查询参数。

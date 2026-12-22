@@ -15,6 +15,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw '吃瓜图文源与模板不一致' }
     & $nodeTool.Source 'test/check-dynamic-feed-options.mjs'
     if ($LASTEXITCODE -ne 0) { throw '动态图文分类筛选回归检查失败' }
+    & $nodeTool.Source 'test/check-pimpbunny-search-download.mjs'
+    if ($LASTEXITCODE -ne 0) { throw 'PimpBunny 搜索与下载地址回归检查失败' }
 
     $checkOutput = Join-Path $checkRoot 'test/checks'
     New-Item -ItemType Directory -Path $checkOutput -Force | Out-Null
