@@ -442,33 +442,64 @@ Park.register({
     const id = this.validId(value);
     const {doc, url: referer} = await this.getPage(this.BASE + '/zh/videos/' + id + '/');
     const player = doc.querySelector('video#videoplayer');
-    const candidates = [player?.getAttribute('src'), player?.getAttribute('data-src')];
+    const candidates = [];
+    const addCandidate = (value, preferred = false, label = '') => {
+      if (typeof value !== 'string' || !value.trim()) return;
+      const parsed = this.siteUrl(value.trim(), referer);
+      if (!parsed || parsed.protocol !== 'https:' || parsed.hostname !== 'pimpbunny.com' ||
+          !/^\/get_video\/[^?#]+\.mp4\/?$/i.test(parsed.pathname)) return;
+      candidates.push({url: parsed, preferred, label});
+    };
+    const astroValue = value => {
+      // Astro serializes strings and arrays as [0, value] and [1, value].
+      if (Array.isArray(value) && value.length === 2 && (value[0] === 0 || value[0] === 1)) return value[1];
+      return value;
+    };
+    addCandidate(player?.getAttribute('src'));
+    addCandidate(player?.getAttribute('data-src'));
     for (const source of player?.querySelectorAll('source[src], source[data-src]') || [])
-      candidates.push(source.getAttribute('src') || source.getAttribute('data-src'));
+      addCandidate(source.getAttribute('src') || source.getAttribute('data-src'));
     // PimpBunny renders its player through an Astro island. The server HTML
-    // carries its first playable address in the island's serialized props,
-    // before the browser creates the <video> element.
+    // carries its playable addresses in the island's serialized props, before
+    // the browser creates the <video> element. Keep the default source marked
+    // as preferred and retain the other offered qualities as fallback lines.
     for (const island of doc.querySelectorAll('[props]')) {
       const serialized = island.getAttribute('props');
-      if (!serialized || serialized.length > 256 * 1024 || !serialized.includes('initialSource')) continue;
+      if (!serialized || serialized.length > 256 * 1024 || !/(?:initialSource|sources)/.test(serialized)) continue;
       try {
-        const props = JSON.parse(serialized), source = props?.initialSource;
-        if (typeof source === 'string') candidates.push(source);
-        else if (Array.isArray(source)) candidates.push(...source.filter(item => typeof item === 'string'));
+        const props = JSON.parse(serialized), initial = astroValue(props?.initialSource);
+        if (typeof initial === 'string') {
+          addCandidate(initial, true);
+        } else if (Array.isArray(initial)) {
+          for (const item of initial) if (typeof item === 'string') addCandidate(item, true);
+        }
+        const sources = astroValue(props?.sources);
+        if (Array.isArray(sources)) for (const encoded of sources) {
+          const entry = astroValue(encoded);
+          if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+          const src = astroValue(entry.src);
+          const label = astroValue(entry.name);
+          if (typeof src === 'string') addCandidate(src, false, typeof label === 'string' ? label : '');
+        }
       } catch {}
     }
-    const url = candidates.map(candidate => {
-      if (typeof candidate !== 'string' || !candidate.trim()) return null;
-      const parsed = this.siteUrl(candidate.trim(), referer);
-      return parsed && parsed.protocol === 'https:' && parsed.hostname === 'pimpbunny.com' &&
-        /^\/get_video\/[^?#]+\.mp4\/?$/i.test(parsed.pathname) ? parsed : null;
-    }).find(Boolean);
-    if (!url) {
+    const unique = new Map();
+    for (const candidate of candidates) {
+      const existing = unique.get(candidate.url.href);
+      if (existing) {
+        existing.preferred ||= candidate.preferred;
+        if (!existing.label && candidate.label) existing.label = candidate.label;
+      } else unique.set(candidate.url.href, {...candidate});
+    }
+    if (!unique.size) {
       throw Park.error('UNSUPPORTED', '此视频暂无可用下载地址');
     }
-    // 仅使用原站播放器当次公开提供的地址，保留站点签发的查询参数。
-    const quality = Number(/_(\d{3,4})p\.mp4/i.exec(url.pathname)?.[1]) || 0;
-    return [{url: url.href, format: 'mp4', quality, label: quality ? quality + 'P' : '原画',
-      preferred: true, headers: {Referer: referer}}];
+    // 只使用原站播放器当次公开提供的地址，保留站点签发的查询参数。
+    return [...unique.values()].map(({url, preferred, label}) => {
+      const quality = Number(/(?:_|\/)(\d{3,4})p(?:_|\.mp4)/i.exec(url.pathname)?.[1]) ||
+        Number(/\b(\d{3,4})p\b/i.exec(label)?.[1]) || 0;
+      return {url: url.href, format: 'mp4', quality, label: label || (quality ? quality + 'P' : '原站线路'),
+        preferred, headers: {Referer: referer}};
+    }).sort((a, b) => b.quality - a.quality);
   },
 });

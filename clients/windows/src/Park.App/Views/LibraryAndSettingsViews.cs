@@ -386,9 +386,12 @@ public static class LibraryAndSettingsViews
                         {
                             using var lines = await AppHost.Instance.Sources.DownloadLinesAsync(movie.Work, pendingChapter, pending.Token);
                             pending.Token.ThrowIfCancellationRequested();
-                            var options = new ComboBox { ItemsSource = lines.Options().Select(line => line.Label).ToArray(),
-                                HorizontalAlignment = HorizontalAlignment.Stretch, Header = pendingChapter.Title, SelectedIndex = 0 };
-                            var dialog = new ContentDialog { XamlRoot = stack.XamlRoot, Title = L.Tr("选择下载线路"),
+                            var videoOptions = lines.Options();
+                            if (videoOptions.Length == 0) throw new SourceError("NOT_FOUND", "此影片暂无可用播放地址");
+                            var options = VideoResolutionPicker.CreateCombo(videoOptions, double.NaN);
+                            options.HorizontalAlignment = HorizontalAlignment.Stretch;
+                            options.Header = pendingChapter.Title;
+                            var dialog = new ContentDialog { XamlRoot = stack.XamlRoot, Title = L.Tr("选择下载分辨率"),
                                 Content = options, PrimaryButtonText = L.Tr("应用"), CloseButtonText = L.Tr("取消"),
                                 DefaultButton = ContentDialogButton.Close };
                             if (await dialog.ShowAsync() == ContentDialogResult.Primary && !pending.IsCancellationRequested && options.SelectedIndex >= 0)

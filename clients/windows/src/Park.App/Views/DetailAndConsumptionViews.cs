@@ -259,19 +259,14 @@ public static class WorkDetailAndReadersViews
                                         CancellationToken.None);
                                     var options = lines.Options();
                                     if (options.Length == 0) throw new SourceError("NOT_FOUND", "此影片暂无可用播放地址");
-                                    var index = 0;
+                                    var index = VideoResolutionPicker.RecommendedIndex(options);
                                     if (options.Length > 1)
                                     {
-                                        var combo = new ComboBox
-                                        {
-                                            ItemsSource = options.Select(o => o.Label).ToArray(),
-                                            SelectedIndex = 0,
-                                            Width = 360,
-                                        };
+                                        var combo = VideoResolutionPicker.CreateCombo(options);
                                         var linePicker = new ContentDialog
                                         {
                                             XamlRoot = actionRow.XamlRoot,
-                                            Title = L.Tr("选择下载线路"),
+                                            Title = L.Tr("选择下载分辨率"),
                                             Content = combo,
                                             PrimaryButtonText = L.Tr("下载"),
                                             CloseButtonText = L.Tr("取消"),
@@ -2060,19 +2055,14 @@ public static class WorkDetailAndReadersViews
                 CancellationToken.None);
             var options = lines.Options();
             if (options.Length == 0) throw new SourceError("NOT_FOUND", "此影片暂无可用播放地址");
-            var index = 0;
+            var index = VideoResolutionPicker.RecommendedIndex(options);
             if (options.Length > 1)
             {
-                var combo = new ComboBox
-                {
-                    ItemsSource = options.Select(o => o.Label).ToArray(),
-                    SelectedIndex = 0,
-                    Width = 360,
-                };
+                var combo = VideoResolutionPicker.CreateCombo(options);
                 var linePicker = new ContentDialog
                 {
                     XamlRoot = xamlRoot,
-                    Title = L.Tr("选择下载线路"),
+                    Title = L.Tr("选择下载分辨率"),
                     Content = combo,
                     PrimaryButtonText = L.Tr("下载"),
                     CloseButtonText = L.Tr("取消"),

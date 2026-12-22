@@ -1507,14 +1507,31 @@ public sealed partial class SourceManager
     public async Task<Park.Native.Bindings.VideoLines> DownloadLinesAsync(WorkItem work, ChapterInfo episode, CancellationToken ct)
     {
         var result = await VideoEntriesAsync(work.Source, work.Id, episode.Id, ct).ConfigureAwait(false);
-        return await Task.Run(() =>
+        async Task<Park.Native.Bindings.VideoLines> OpenLinesAsync((string Manifest, string Entries) entries)
         {
-            using var request = new Park.Native.Bindings.Request();
-            using var registration = ct.Register(request.Cancel);
-            ct.ThrowIfCancellationRequested();
-            return Park.Native.Bindings.ParkFfiMethods.HostEpisodeLines(new(work.Source, work.Id, episode.Id),
-                result.Manifest, result.Entries, AppPaths.CacheDir, AppSettings.Instance.Proxy, Park.Native.WindowsTrust.Roots(), request);
-        }, ct).ConfigureAwait(false);
+            return await Task.Run(() =>
+            {
+                using var request = new Park.Native.Bindings.Request();
+                using var registration = ct.Register(request.Cancel);
+                ct.ThrowIfCancellationRequested();
+                return Park.Native.Bindings.ParkFfiMethods.HostEpisodeLines(new(work.Source, work.Id, episode.Id),
+                    entries.Manifest, entries.Entries, AppPaths.CacheDir, AppSettings.Instance.Proxy, Park.Native.WindowsTrust.Roots(), request);
+            }, ct).ConfigureAwait(false);
+        }
+
+        try
+        {
+            return await OpenLinesAsync(result).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && !ct.IsCancellationRequested)
+        {
+            // 插件线路在原生下载线路初始化时失效时，用实际浏览器请求中的线路再试一次。
+            var rec = RequireSource(work.Source);
+            var sniffed = await SniffVideoLinesAsync(rec, work.Id, ct).ConfigureAwait(false);
+            if (sniffed is null || sniffed.Count == 0) throw;
+            var retry = StoreVideoEntries(work.Source + "\u001f" + work.Id + "\u001f" + episode.Id, rec.Manifest, sniffed);
+            return await OpenLinesAsync(retry).ConfigureAwait(false);
+        }
     }
 
     public async Task<Park.Native.Bindings.ReverseCandidates> ReverseImageAsync(string key, byte[] png, CancellationToken ct)

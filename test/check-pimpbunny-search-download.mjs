@@ -40,7 +40,24 @@ assert.deepEqual(strictSearch.items.map(item => item.id), ['title-match'],
   'explicit title and author matching should remain available');
 
 const mediaUrl = 'https://pimpbunny.com/get_video/38/example/551000/551918/551918_720p.mp4/?token=demo';
-const props = JSON.stringify({videoId: [0, 551918], initialSource: [0, mediaUrl]});
+const mediaUrls = {
+  1440: 'https://pimpbunny.com/get_video/38/example/551000/551918/551918_1440p.mp4/?token=1440',
+  1080: 'https://pimpbunny.com/get_video/38/example/551000/551918/551918_1080p.mp4/?token=1080',
+  480: 'https://pimpbunny.com/get_video/38/example/551000/551918/551918.mp4/?token=480',
+  360: 'https://pimpbunny.com/get_video/38/example/551000/551918/551918_360p.mp4/?token=360',
+};
+const props = JSON.stringify({
+  videoId: [0, 551918],
+  initialSource: [0, mediaUrl],
+  sources: [1, [
+    [0, {name: [0, '1440p'], quality: [0, '2k'], src: [0, mediaUrls[1440]]}],
+    [0, {name: [0, '1080p'], quality: [0, 'hd'], src: [0, mediaUrls[1080]]}],
+    [0, {name: [0, '720p'], quality: [0, null], src: [0, mediaUrl]}],
+    [0, {name: [0, '480p'], quality: [0, null], src: [0, mediaUrls[480]]}],
+    [0, {name: [0, '360p'], quality: [0, null], src: [0, mediaUrls[360]]}],
+    [0, {name: [0, '1080p'], src: [0, 'https://cdn.invalid/video.mp4']}],
+  ]],
+});
 definition.getPage = async () => ({
   doc: {
     querySelector() {
@@ -57,10 +74,31 @@ definition.getPage = async () => ({
   url: 'https://pimpbunny.com/zh/videos/example/',
 });
 const videos = await definition.videos('example');
-assert.equal(videos.length, 1);
-assert.equal(videos[0].url, mediaUrl, 'the signed address from Astro props should be preserved');
-assert.equal(videos[0].format, 'mp4');
-assert.equal(videos[0].quality, 720);
+assert.equal(videos.length, 5, 'all valid Astro video qualities should be available');
+assert.deepEqual(Array.from(videos, line => line.quality), [1440, 1080, 720, 480, 360]);
+const defaultLine = videos.find(line => line.url === mediaUrl);
+assert.ok(defaultLine, 'the default signed address from Astro props should be preserved');
+assert.equal(defaultLine.format, 'mp4');
+assert.equal(defaultLine.quality, 720);
+assert.equal(defaultLine.preferred, true, 'the site-selected default should remain recommended');
+assert.ok(videos.some(line => line.url === mediaUrls[1440]), 'highest offered quality should be selectable');
+assert.ok(videos.some(line => line.url === mediaUrls[480]), 'quality labels should be parsed when the URL has no suffix');
+assert.ok(videos.every(line => !line.url.includes('cdn.invalid')), 'untrusted media hosts must be ignored');
+
+const alternateOnlyProps = JSON.stringify({
+  sources: [1, [[0, {name: [0, '720p'], src: [0, mediaUrl]}]]],
+});
+definition.getPage = async () => ({
+  doc: {
+    querySelector() { return null; },
+    querySelectorAll(selector) {
+      assert.equal(selector, '[props]');
+      return [{getAttribute(name) { return name === 'props' ? alternateOnlyProps : null; }}];
+    },
+  },
+  url: 'https://pimpbunny.com/zh/videos/example/',
+});
+assert.equal((await definition.videos('example')).length, 1, 'sources should work when initialSource is absent');
 
 definition.getPage = async () => ({
   doc: {querySelector() { return null; }, querySelectorAll() { return []; }},
