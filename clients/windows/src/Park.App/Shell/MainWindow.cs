@@ -580,7 +580,7 @@ public sealed class MainWindow : Window
                 if (detail.EffectiveChapters.Count == 0)
                 {
                     host.DispatcherQueue.TryEnqueue(() => NavigatePrimary(
-                        () => WorkDetailAndReadersViews.CreateWorkDetailView(work, this, CreateCallbacks()), recordHistory: true));
+                        () => WorkDetailAndReadersViews.CreateWorkDetailView(work, this, CreateCallbacks(), detail), recordHistory: true));
                     return;
                 }
                 var target = PlaybackResolver.Resolve(detail, null, new Dictionary<string, ChapterProgressSnapshot>());
