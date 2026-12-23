@@ -213,6 +213,7 @@ async function createInstaller(distDir, suffix, signing) {
   const baseName = setupName + suffix;
   const args = [
     `/DAppVersion=${appVersion}`,
+    `/DBuildNumber=${buildNumber}`,
     `/DSourceDir=${publishDir}`,
     `/DOutputDir=${distDir}`,
     `/DOutputBaseFilename=${baseName}`,

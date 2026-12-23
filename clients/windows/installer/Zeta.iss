@@ -4,6 +4,9 @@
 #ifndef AppVersion
 #define AppVersion "0.0.6"
 #endif
+#ifndef BuildNumber
+  #error "BuildNumber must be provided via /DBuildNumber=..."
+#endif
 #ifndef SourceDir
   #error "SourceDir must be provided via /DSourceDir=..."
 #endif
@@ -34,7 +37,7 @@ SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
 SetupIconFile={#SourceDir}\Branding\app.ico
-UninstallDisplayIcon={app}\Zeta.exe
+UninstallDisplayIcon={app}\Branding\app-{#AppVersion}-{#BuildNumber}.ico
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 
@@ -47,15 +50,18 @@ Name: "brave"; Description: "同时安装 Brave 浏览器（安装包已内置�
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SourceDir}\Branding\app.ico"; DestDir: "{app}\Branding"; DestName: "app-{#AppVersion}-{#BuildNumber}.ico"; Flags: ignoreversion
 #ifdef BraveInstaller
 Source: "{#BraveInstaller}"; DestDir: "{tmp}"; Flags: deleteafterinstall ignoreversion
 #endif
 
 [Icons]
-Name: "{group}\仓鼠站"; Filename: "{app}\Zeta.exe"
-Name: "{autodesktop}\仓鼠站"; Filename: "{app}\Zeta.exe"; Tasks: desktopicon
+Name: "{group}\仓鼠站"; Filename: "{app}\Zeta.exe"; IconFilename: "{app}\Branding\app-{#AppVersion}-{#BuildNumber}.ico"
+Name: "{autodesktop}\仓鼠站"; Filename: "{app}\Zeta.exe"; IconFilename: "{app}\Branding\app-{#AppVersion}-{#BuildNumber}.ico"; Tasks: desktopicon
 
 [InstallDelete]
+Type: files; Name: "{group}\仓鼠站.lnk"
+Type: files; Name: "{autodesktop}\仓鼠站.lnk"
 Type: files; Name: "{autoprograms}\Zeta\Zeta.lnk"
 Type: files; Name: "{autodesktop}\Zeta.lnk"
 
