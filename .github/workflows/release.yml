@@ -62,6 +62,19 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
           INSTALLER: ${{ steps.verify.outputs.installer }}
           RELEASE_TITLE: ${{ steps.meta.outputs.release_title }}
+          EXPECTED_SHA256: ${{ needs.windows.outputs.sha256 }}
         run: |
-          gh release create "$RELEASE_TAG" "$INSTALLER" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "$RELEASE_TITLE" --notes-file test/windows-release-notes.md
+          existing_release="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq .id 2>/dev/null || true)"
+          if [[ -n "$existing_release" ]]; then
+            gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > test/windows-release-notes.md
+            sed -i '/^[[:space:]]*- SHA-256[[:space:]]/d' test/windows-release-notes.md
+            printf '\n- SHA-256  %s  %s\n' "$EXPECTED_SHA256" "${INSTALLER##*/}" >> test/windows-release-notes.md
+            gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+              --title "$RELEASE_TITLE" --notes-file test/windows-release-notes.md
+            gh release upload "$RELEASE_TAG" "$INSTALLER" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            cp docs/RELEASE_NOTES.md test/windows-release-notes.md
+            printf '\n- SHA-256  %s  %s\n' "$EXPECTED_SHA256" "${INSTALLER##*/}" >> test/windows-release-notes.md
+            gh release create "$RELEASE_TAG" "$INSTALLER" --repo "$GITHUB_REPOSITORY" --verify-tag \
+              --title "$RELEASE_TITLE" --notes-file test/windows-release-notes.md
+          fi
