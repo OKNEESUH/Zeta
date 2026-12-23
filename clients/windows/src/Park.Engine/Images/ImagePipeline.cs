@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -19,6 +20,9 @@ public sealed class ImagePipeline
 
     private readonly ParkHttpService _http;
     private readonly SemaphoreSlim _disk = new(1, 1);
+    private readonly ConcurrentDictionary<CacheFlightKey, Lazy<Task<byte[]>>> _inflight = new();
+
+    private readonly record struct CacheFlightKey(string Hash, CancellationToken Cancellation, bool Refresh);
 
     public ImagePipeline(ParkHttpService http)
     {
@@ -263,6 +267,25 @@ public sealed class ImagePipeline
             try { File.Delete(cacheFile); } catch (IOException) { }
         }
 
+        // A page can render the same cover in several cards at once. Keep one network
+        // request per cache key and cancellation scope, then share the validated bytes.
+        // Including the token keeps one page's cancellation from affecting another page.
+        var flightKey = new CacheFlightKey(cacheHash, ct, refresh);
+        var flight = _inflight.GetOrAdd(flightKey, _ => new Lazy<Task<byte[]>>(
+            () => LoadAndCacheAsync(cacheFile, load, ct), LazyThreadSafetyMode.ExecutionAndPublication));
+        try
+        {
+            return await flight.Value.ConfigureAwait(false);
+        }
+        finally
+        {
+            ((ICollection<KeyValuePair<CacheFlightKey, Lazy<Task<byte[]>>>>)_inflight)
+                .Remove(new KeyValuePair<CacheFlightKey, Lazy<Task<byte[]>>>(flightKey, flight));
+        }
+    }
+
+    private async Task<byte[]> LoadAndCacheAsync(string cacheFile, Func<Task<byte[]>> load, CancellationToken ct)
+    {
         var decoded = await load().ConfigureAwait(false);
 
         await _disk.WaitAsync(ct).ConfigureAwait(false);

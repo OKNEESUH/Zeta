@@ -224,7 +224,21 @@ public static class LibraryAndSettingsViews
         string MovieLabel(DownloadCoordinator.StoredMovie movie)
         {
             var label = StateLabel(movie.Status);
-            return movie.TotalUnits > 0 ? $"{label} · {movie.CompletedUnits}/{movie.TotalUnits}" : label;
+            if (movie.TotalUnits > 0) label += $" · {movie.CompletedUnits}/{movie.TotalUnits}";
+            if (movie.Status == DownloadStatus.Running && movie.TransferBytesPerSecond is > 0)
+            {
+                var speed = L.FormatBytes(movie.TransferBytesPerSecond.Value) + "/s";
+                var eta = movie.TransferRemainingSeconds is long seconds
+                    ? TimeSpan.FromSeconds(Math.Max(0, seconds)) : (TimeSpan?)null;
+                var etaText = eta is { } duration
+                    ? duration.TotalHours >= 1
+                        ? $"{(int)duration.TotalHours:00}:{duration.Minutes:00}:{duration.Seconds:00}"
+                        : $"{duration.Minutes:00}:{duration.Seconds:00}"
+                    : "—";
+                label += " · " + L.Tr("当前文件速度 {speed} · 剩余 {eta}",
+                    new Dictionary<string, object?> { ["speed"] = speed, ["eta"] = etaText });
+            }
+            return label;
         }
 
         void RenderTasks()

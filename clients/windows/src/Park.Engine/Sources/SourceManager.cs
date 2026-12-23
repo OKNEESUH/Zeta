@@ -1539,7 +1539,7 @@ public sealed partial class SourceManager
     /// same MP4. Retry the selected quality through a same-origin browser media request.
     /// </summary>
     public async Task<long?> DownloadPimpBunnyVideoAsync(WorkItem work, ChapterInfo episode,
-        string label, int ordinal, string filePath, Action<double> onProgress, CancellationToken ct)
+        string label, int ordinal, string filePath, Action<double, long, long?> onProgress, CancellationToken ct)
     {
         if (!string.Equals(work.Source, "pimpbunny", StringComparison.OrdinalIgnoreCase)) return null;
 

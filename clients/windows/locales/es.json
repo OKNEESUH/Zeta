@@ -100,5 +100,7 @@
   "正在加载选项": "Opciones de carga",
   "请先选择上级条件或输入关键词": "Seleccione la condición de nivel superior o ingrese las palabras clave primero",
   "选项加载失败": "Falló la carga de opciones",
-  "不限制": "Sin límite"
+  "不限制": "Sin límite",
+  "部分内容加载失败（{count} 个分区）": "Algunas secciones no se pudieron cargar ({count})",
+  "当前文件速度 {speed} · 剩余 {eta}": "Velocidad del archivo actual {speed} · restante {eta}"
 }

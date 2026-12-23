@@ -100,5 +100,7 @@
   "正在加载选项": "Loading options",
   "请先选择上级条件或输入关键词": "Please select the upper level condition or enter keywords first",
   "选项加载失败": "Options loading failed",
-  "不限制": "No limit"
+  "不限制": "No limit",
+  "部分内容加载失败（{count} 个分区）": "Some feeds failed to load ({count})",
+  "当前文件速度 {speed} · 剩余 {eta}": "Current file {speed} · remaining {eta}"
 }

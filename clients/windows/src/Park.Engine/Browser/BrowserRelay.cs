@@ -453,7 +453,7 @@ public sealed class BrowserRelay : IAsyncDisposable
     /// allow this media request while rejecting equivalent native HTTP and attachment requests.
     /// </summary>
     public async Task<long?> DownloadMediaToFileAsync(Uri pageUri, Uri mediaUri, string filePath,
-        Action<double>? onProgress, CancellationToken ct)
+        Action<double, long, long?>? onProgress, CancellationToken ct)
     {
         if (Volatile.Read(ref _disposed) != 0 || pageUri.Scheme != Uri.UriSchemeHttps ||
             mediaUri.Scheme != Uri.UriSchemeHttps ||
@@ -502,8 +502,8 @@ public sealed class BrowserRelay : IAsyncDisposable
 
         void ReportProgress()
         {
-            if (expectedBytes <= 0) return;
-            try { onProgress?.Invoke(Math.Clamp((double)bytesWritten / expectedBytes, 0, 1)); }
+            var fraction = expectedBytes > 0 ? Math.Clamp((double)bytesWritten / expectedBytes, 0, 1) : 0;
+            try { onProgress?.Invoke(fraction, bytesWritten, expectedBytes > 0 ? expectedBytes : null); }
             catch { }
         }
 
@@ -716,7 +716,7 @@ public sealed class BrowserRelay : IAsyncDisposable
             }
 
             File.Move(partialPath, finalPath);
-            onProgress?.Invoke(1);
+            onProgress?.Invoke(1, bytesWritten, expectedBytes > 0 ? expectedBytes : null);
             return bytesWritten;
         }
         catch (TimeoutException ex)

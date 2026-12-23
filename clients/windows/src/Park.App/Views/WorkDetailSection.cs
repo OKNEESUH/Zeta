@@ -149,6 +149,14 @@ internal static class WorkDetailSection
             {
                 if (ReferenceEquals(pending, active)) interrupted = refresh;
             }
+            catch (SourceError error)
+            {
+                actions.Children.Clear();
+                var message = L.TranslatePlugin(source?.I18n, error.RawMessage, error.Params);
+                actions.Children.Add(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap });
+                actions.Children.Add(new TextBlock { Text = error.Code, FontSize = 12 });
+                actions.Children.Add(ParkKit.TonalButton(L.Tr("重试"), onClick: () => _ = Load(refresh)));
+            }
             catch
             {
                 actions.Children.Clear();

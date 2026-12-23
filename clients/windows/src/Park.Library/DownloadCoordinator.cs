@@ -16,6 +16,8 @@ public enum DownloadStatus
     Cancelling,
 }
 
+public delegate void VideoDownloadProgress(double fraction, long bytesReceived, long? totalBytes);
+
 public sealed class DownloadTaskItem
 {
     public required string Uid { get; init; }
@@ -55,18 +57,38 @@ public sealed partial class DownloadCoordinator
     private readonly Dictionary<string, string> _invalid = new(StringComparer.Ordinal);
     private IReadOnlyList<StoredMovie> _movies = [];
     public sealed record StoredMovie(WorkItem Work, DownloadStatus Status, IReadOnlyList<ChapterInfo> Available, ChapterInfo? Next,
-        int CompletedUnits = 0, int TotalUnits = 0, double Progress = 0.0, string? Error = null);
+        int CompletedUnits = 0, int TotalUnits = 0, double Progress = 0.0, string? Error = null,
+        long? TransferBytesPerSecond = null, long? TransferRemainingSeconds = null);
     private readonly Dictionary<string, double> _videoProgress = new(StringComparer.Ordinal);
     private readonly Dictionary<string, long> _videoProgressAt = new(StringComparer.Ordinal);
+    private sealed class VideoTransferSample
+    {
+        public long Bytes;
+        public long? Total;
+        public long SampleBytes;
+        public long SampleAt;
+        public long UpdatedAt;
+        public double BytesPerSecond;
+    }
+    private readonly Dictionary<string, VideoTransferSample> _videoTransfers = new(StringComparer.Ordinal);
     public IReadOnlyList<StoredMovie> StoredMovies
     {
         get
         {
             lock (_lock)
             {
-                if (_videoProgress.Count == 0) return _movies;
+                if (_videoProgress.Count == 0 && _videoTransfers.Count == 0) return _movies;
                 return _movies.Select(m => _videoProgress.TryGetValue(m.Work.Uid, out var progress)
-                    ? m with { Progress = progress } : m).ToArray();
+                    ? m with { Progress = progress } : m).Select(m =>
+                {
+                    if (!_videoTransfers.TryGetValue(m.Work.Uid, out var transfer) ||
+                        Environment.TickCount64 - transfer.UpdatedAt > 3000 || transfer.BytesPerSecond <= 0)
+                        return m;
+                    var remaining = transfer.Total is > 0 && transfer.Bytes < transfer.Total
+                        ? (long?)Math.Ceiling((transfer.Total.Value - transfer.Bytes) / transfer.BytesPerSecond)
+                        : null;
+                    return m with { TransferBytesPerSecond = (long)Math.Round(transfer.BytesPerSecond), TransferRemainingSeconds = remaining };
+                }).ToArray();
             }
         }
     }
@@ -84,7 +106,7 @@ public sealed partial class DownloadCoordinator
     public Func<DownloadTaskItem, int, CancellationToken, Task>? ExecuteAdapter { get; set; }
 
     /// <summary>视频任务执行器（Park.App 侧实现：经回环 HLS 下载并改写 download_tasks）。</summary>
-    public Func<StoredMovie, Action<double>, CancellationToken, Task>? ExecuteVideoAdapter { get; set; }
+    public Func<StoredMovie, VideoDownloadProgress, CancellationToken, Task>? ExecuteVideoAdapter { get; set; }
 
     public DownloadCoordinator(ParkDatabase db)
     {
@@ -205,6 +227,7 @@ public sealed partial class DownloadCoordinator
             {
                 _videoProgress.Remove(key);
                 _videoProgressAt.Remove(key);
+                _videoTransfers.Remove(key);
             }
         }
         foreach (var pending in loaded.Where(t => t.Status == DownloadStatus.Cancelling))
@@ -619,12 +642,13 @@ public sealed partial class DownloadCoordinator
             _movies = _movies.Select(m => m.Work.Uid == uid ? m with { Status = DownloadStatus.Running } : m).ToArray();
             _videoProgress[uid] = movie.Progress;
             _videoProgressAt.Remove(uid);
+            _videoTransfers.Remove(uid);
         }
         TasksChanged?.Invoke();
         try
         {
             if (ExecuteVideoAdapter is { } adapter)
-                await adapter(movie, progress => ReportVideoProgress(uid, progress), cts.Token).ConfigureAwait(false);
+                await adapter(movie, (progress, bytes, total) => ReportVideoProgress(uid, progress, bytes, total), cts.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) { }
         catch (Exception) { }
@@ -640,6 +664,7 @@ public sealed partial class DownloadCoordinator
                 _activeVideos.Remove(uid);
                 _videoProgress.Remove(uid);
                 _videoProgressAt.Remove(uid);
+                _videoTransfers.Remove(uid);
                 ReleaseSite(movie.Work.Source);
             }
             cts.Dispose();
@@ -728,6 +753,9 @@ public sealed partial class DownloadCoordinator
 
     /// <summary>视频下载器上报整部视频的下载进度（0..1，含当前章节的分片进度）；同一作品 150ms 内至多通知界面一次。</summary>
     public void ReportVideoProgress(string movieUid, double progress)
+        => ReportVideoProgress(movieUid, progress, 0, null);
+
+    public void ReportVideoProgress(string movieUid, double progress, long bytesReceived, long? totalBytes)
     {
         if (!double.IsFinite(progress)) return;
         progress = Math.Clamp(progress, 0.0, 1.0);
@@ -736,6 +764,34 @@ public sealed partial class DownloadCoordinator
         lock (_lock)
         {
             _videoProgress[movieUid] = progress;
+            if (bytesReceived <= 0)
+            {
+                _videoTransfers.Remove(movieUid);
+            }
+            else
+            {
+                if (!_videoTransfers.TryGetValue(movieUid, out var transfer) || bytesReceived < transfer.Bytes ||
+                    transfer.Total != totalBytes)
+                {
+                    transfer = new VideoTransferSample { Bytes = bytesReceived, Total = totalBytes,
+                        SampleBytes = bytesReceived, SampleAt = now, UpdatedAt = now };
+                    _videoTransfers[movieUid] = transfer;
+                }
+                else
+                {
+                    if (now - transfer.SampleAt >= 500 && bytesReceived >= transfer.SampleBytes)
+                    {
+                        var instantaneous = (bytesReceived - transfer.SampleBytes) * 1000.0 / Math.Max(1, now - transfer.SampleAt);
+                        transfer.BytesPerSecond = transfer.BytesPerSecond <= 0
+                            ? instantaneous : transfer.BytesPerSecond * 0.65 + instantaneous * 0.35;
+                        transfer.SampleBytes = bytesReceived;
+                        transfer.SampleAt = now;
+                    }
+                    transfer.Bytes = bytesReceived;
+                    transfer.Total = totalBytes;
+                    transfer.UpdatedAt = now;
+                }
+            }
             if (!_videoProgressAt.TryGetValue(movieUid, out var last) || now - last >= 150)
             {
                 _videoProgressAt[movieUid] = now;

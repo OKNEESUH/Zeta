@@ -650,6 +650,19 @@ public static class DiscoverAndSearchViews
             pageLoading = true;
             var generation = ++requestGeneration;
             var requestedPage = append ? currentPage + 1 : 1;
+            var timingStarted = Environment.TickCount64;
+            var timingAction = searching || link is not null ? "search_page" : "feed_page";
+            void RecordLoadTiming(string outcome, int items = 0, string? code = null)
+            {
+                var fields = new Dictionary<string, object?>
+                {
+                    ["event"] = "source", ["level"] = "debug", ["site"] = sourceKey, ["action"] = timingAction,
+                    ["outcome"] = outcome, ["elapsedMs"] = Math.Max(0, Environment.TickCount64 - timingStarted),
+                    ["items"] = Math.Max(0, items),
+                };
+                if (code is not null) fields["code"] = code;
+                Park.Core.Diagnostics.AppLog.Instance.Record(fields);
+            }
             nextPageError = null;
             if (!append)
             {
@@ -683,6 +696,7 @@ public static class DiscoverAndSearchViews
                     ? await AppHost.Instance.Sources.SearchSourceAsync(sourceKey, currentKeyword, requestedPage, currentCursor, preset["filters"] as JsonObject, request.Token, Review, category)
                     : await AppHost.Instance.Sources.FetchFeedAsync(sourceKey, currentFeed, requestedPage, currentCursor, preset["filters"] as JsonObject, request.Token, Review);
                 if (generation != requestGeneration || request.IsCancellationRequested) return;
+                RecordLoadTiming("success", page.Items.Count + page.Sections.Sum(section => section.Items.Count));
 
                 // 首次渲染和追加都会立即创建页脚，此时请求已完成。
                 pageLoading = false;
@@ -691,11 +705,13 @@ public static class DiscoverAndSearchViews
             catch (Exception) when (request.IsCancellationRequested) { }
             catch (SourceError se)
             {
+                RecordLoadTiming("failure", code: se.Code);
                 var translated = L.TranslatePlugin(rec.Manifest.I18n, se.RawMessage, se.Params);
                 ShowFailure(translated, rec.Manifest.VpnHint ? "VPN / Proxy" : se.Code);
             }
             catch (Exception ex)
             {
+                RecordLoadTiming("failure", code: "UNKNOWN");
                 ShowFailure(ex.Message, rec.Manifest.Name);
             }
             finally
