@@ -1566,7 +1566,7 @@ public sealed partial class SourceManager
                 return null;
         }
 
-        return await BrowserRelay.Shared.DownloadMediaToFileAsync(pageUri, mediaUri, filePath, onProgress, ct)
+        return await BrowserRelay.Shared.DownloadMediaToFileAsync(pageUri, mediaUri, label, filePath, onProgress, ct)
             .ConfigureAwait(false);
     }
 
@@ -1908,8 +1908,16 @@ public sealed partial class SourceManager
         var page = obj["page"] is JsonValue pv && pv.TryGetValue<int>(out var pi) ? pi : 1;
         int? totalPages = obj["totalPages"] is JsonValue tpv && tpv.TryGetValue<int>(out var tpi) ? tpi : null;
         int? total = obj["total"] is JsonValue tv && tv.TryGetValue<int>(out var ti) ? ti : null;
-        var hasNext = obj["hasNext"]?.GetValue<bool>() ?? false;
         var cursor = obj["cursor"]?.ToString();
+        // Some source APIs provide a next cursor or total page count but omit
+        // hasNext. Preserve an explicit boolean when present, and only infer
+        // continuation from the other pagination fields when it is absent.
+        bool hasNext;
+        if (obj["hasNext"] is JsonValue hasNextValue && hasNextValue.TryGetValue<bool>(out var declaredHasNext))
+            hasNext = declaredHasNext;
+        else
+            hasNext = (totalPages is int knownTotalPages && page < knownTotalPages) ||
+                      !string.IsNullOrWhiteSpace(cursor);
         return new WorkPage(items, sections, page, totalPages, total, hasNext, cursor);
     }
 

@@ -452,7 +452,7 @@ public sealed class BrowserRelay : IAsyncDisposable
     /// Download a same-origin MP4 through Chromium's real video-element request. Some hosts
     /// allow this media request while rejecting equivalent native HTTP and attachment requests.
     /// </summary>
-    public async Task<long?> DownloadMediaToFileAsync(Uri pageUri, Uri mediaUri, string filePath,
+    public async Task<long?> DownloadMediaToFileAsync(Uri pageUri, Uri mediaUri, string qualityLabel, string filePath,
         Action<double, long, long?>? onProgress, CancellationToken ct)
     {
         if (Volatile.Read(ref _disposed) != 0 || pageUri.Scheme != Uri.UriSchemeHttps ||
@@ -498,6 +498,7 @@ public sealed class BrowserRelay : IAsyncDisposable
         var observedVideoResponses = 0;
         var observedTargetRequests = 0;
         var stage = "page navigation";
+        var selectedMediaPath = mediaUri.AbsolutePath;
         FileStream? output = null;
 
         void ReportProgress()
@@ -549,7 +550,7 @@ public sealed class BrowserRelay : IAsyncDisposable
                 Uri.TryCreate(request["url"]?.GetValue<string>(), UriKind.Absolute, out var requestedMedia) &&
                 string.Equals(requestedMedia.Scheme, mediaUri.Scheme, StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(requestedMedia.Host, mediaUri.Host, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(requestedMedia.AbsolutePath, mediaUri.AbsolutePath, StringComparison.Ordinal))
+                string.Equals(requestedMedia.AbsolutePath, Volatile.Read(ref selectedMediaPath), StringComparison.Ordinal))
             {
                 Interlocked.Increment(ref observedTargetRequests);
                 Interlocked.CompareExchange(ref selectedRequestId, requestId, string.Empty);
@@ -672,18 +673,43 @@ public sealed class BrowserRelay : IAsyncDisposable
             {
                 await page.PrepareAsync(pageUri.AbsoluteUri, null, _options.NavigateTimeout, ct).ConfigureAwait(false);
                 var script = "(() => { const wanted=" + JsonSerializer.Serialize(mediaUri.AbsolutePath) + "; " +
+                    "const wantedQuality=" + JsonSerializer.Serialize(qualityLabel) + "; " +
                     "const un=v=>Array.isArray(v)&&v.length===2&&(v[0]===0||v[0]===1)?v[1]:v; const urls=[]; " +
-                    "const add=v=>{if(typeof v!=='string'||!v)return;try{const u=new URL(v,location.href);if(u.protocol==='https:'&&u.host===location.host&&u.pathname===wanted)urls.push(u.href);}catch{}}; " +
-                    "const p=document.querySelector('video#videoplayer')||document.querySelector('video'); if(p){add(p.getAttribute('src'));add(p.getAttribute('data-src'));for(const s of p.querySelectorAll('source[src],source[data-src]'))add(s.getAttribute('src')||s.getAttribute('data-src'));add(p.currentSrc);} " +
+                    "const qualityOf=(u,label='')=>{const match=/(?:^|[^0-9])(\\d{3,4})p(?=$|[^0-9])/i.exec(u.pathname+' '+label);return match?Number(match[1]):0;}; " +
+                    "const add=(v,label='',primary=false)=>{if(typeof v!=='string'||!v)return;try{const u=new URL(v,location.href);if(u.protocol==='https:'&&u.host===location.host&&/^\\/get_video\\/[^?#]+\\.mp4\\/?$/i.test(u.pathname))urls.push({url:u,quality:qualityOf(u,label),primary,exact:u.pathname===wanted});}catch{}}; " +
+                    "const p=document.querySelector('video#videoplayer'); if(p){add(p.getAttribute('src'),' ',true);add(p.getAttribute('data-src'),' ',true);for(const s of p.querySelectorAll('source[src],source[data-src]'))add(s.getAttribute('src')||s.getAttribute('data-src'),' ',true);add(p.currentSrc,' ',true);} " +
                     "for(const element of document.querySelectorAll('[data-preview-url]'))add(element.getAttribute('data-preview-url')); " +
-                    "for(const island of document.querySelectorAll('[props]')){const raw=island.getAttribute('props')||'';if(!/(?:initialSource|sources)/.test(raw))continue;try{const props=JSON.parse(raw);const initial=un(props.initialSource);if(typeof initial==='string')add(initial);else if(Array.isArray(initial))for(const value of initial)if(typeof value==='string')add(value);const sources=un(props.sources);if(Array.isArray(sources))for(const item of sources){const row=un(item);if(row&&typeof row==='object')add(un(row.src));}}catch{}} " +
-                    "const url=urls[0]||'';if(!url)return '';for(const other of document.querySelectorAll('video')){other.pause();other.removeAttribute('src');for(const s of other.querySelectorAll('source'))s.remove();other.load();other.remove();} " +
+                    "for(const island of document.querySelectorAll('[props]')){const raw=island.getAttribute('props')||'';if(!/(?:initialSource|sources)/.test(raw))continue;try{const props=JSON.parse(raw);const primary=Object.prototype.hasOwnProperty.call(props,'initialSource');const initial=un(props.initialSource);if(typeof initial==='string')add(initial,'',primary);else if(Array.isArray(initial))for(const value of initial)if(typeof value==='string')add(value,'',primary);const sources=un(props.sources);if(Array.isArray(sources))for(const item of sources){const row=un(item);if(row&&typeof row==='object')add(un(row.src),String(un(row.name)||''),primary);}}catch{}} " +
+                    "const unique=rows=>{const byPath=new Map();for(const row of rows)if(!byPath.has(row.url.pathname))byPath.set(row.url.pathname,row);return byPath.size===1?[...byPath.values()][0]:null;}; " +
+                    "const exact=urls.find(row=>row.exact); const quality=/(\\d{3,4})p/i.exec(wanted+' '+wantedQuality); const target=quality?Number(quality[1]):0; " +
+                    "const same=target?urls.filter(row=>row.quality===target):[]; const chosen=exact||unique(same.filter(row=>row.primary))||unique(same); const url=chosen?.url.href||''; " +
+                    "if(!url)return '';for(const other of document.querySelectorAll('video')){other.pause();other.removeAttribute('src');for(const s of other.querySelectorAll('source'))s.remove();other.load();other.remove();} " +
                     "return url; })()";
                 var freshMediaUrl = await page.EvaluateAsync(script, false, ct).ConfigureAwait(false);
                 if (!Uri.TryCreate(freshMediaUrl, UriKind.Absolute, out var freshMedia) ||
                     !string.Equals(freshMedia.Host, mediaUri.Host, StringComparison.OrdinalIgnoreCase) ||
-                    !string.Equals(freshMedia.AbsolutePath, mediaUri.AbsolutePath, StringComparison.Ordinal))
+                    !freshMedia.AbsolutePath.StartsWith("/get_video/", StringComparison.Ordinal) ||
+                    !freshMedia.AbsolutePath.EndsWith(".mp4/", StringComparison.OrdinalIgnoreCase))
                     throw new IOException("The browser page did not expose the selected MP4 quality.");
+
+                // Signed media paths can rotate between fetching the source list and opening the browser page.
+                // Allow and capture the fresh URL for the same selected quality instead of requiring its old path.
+                Volatile.Write(ref selectedMediaPath, freshMedia.AbsolutePath);
+                await connection.SendAsync(sessionId, "Network.setBlockedURLs",
+                    new JsonObject
+                    {
+                        ["urlPatterns"] = new JsonArray(
+                            new JsonObject
+                            {
+                                ["urlPattern"] = $"*://{mediaUri.Host}{freshMedia.AbsolutePath}*",
+                                ["block"] = false
+                            },
+                            new JsonObject
+                            {
+                                ["urlPattern"] = $"*://{mediaUri.Host}/get_video/*",
+                                ["block"] = true
+                            })
+                    }, ct).ConfigureAwait(false);
 
                 Interlocked.Exchange(ref captureMediaRequests, 1);
                 var startScript = "(() => {const v=document.createElement('video');v.id='park-download-video'; " +

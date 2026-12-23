@@ -631,8 +631,13 @@ public static class DiscoverAndSearchViews
             var incoming = page.Items.Concat(page.Sections.SelectMany(s => s.Items)).ToList();
             if (append)
             {
-                cachedItems.AddRange(incoming);
-                AppendItems(incoming);
+                var seenIds = new HashSet<string>(
+                    cachedItems.Where(item => !string.IsNullOrWhiteSpace(item.Id)).Select(item => item.Id),
+                    StringComparer.Ordinal);
+                var unique = incoming.Where(item =>
+                    string.IsNullOrWhiteSpace(item.Id) || seenIds.Add(item.Id)).ToList();
+                cachedItems.AddRange(unique);
+                AppendItems(unique);
             }
             else
             {
@@ -650,9 +655,10 @@ public static class DiscoverAndSearchViews
             pageLoading = true;
             var generation = ++requestGeneration;
             var requestedPage = append ? currentPage + 1 : 1;
+            var emptyPagesSkipped = 0;
             var timingStarted = Environment.TickCount64;
             var timingAction = searching || link is not null ? "search_page" : "feed_page";
-            void RecordLoadTiming(string outcome, int items = 0, string? code = null)
+            void RecordLoadTiming(string outcome, int items = 0, string? code = null, int pagesSkipped = 0)
             {
                 var fields = new Dictionary<string, object?>
                 {
@@ -661,7 +667,26 @@ public static class DiscoverAndSearchViews
                     ["items"] = Math.Max(0, items),
                 };
                 if (code is not null) fields["code"] = code;
+                if (pagesSkipped > 0) fields["pagesSkipped"] = pagesSkipped;
                 Park.Core.Diagnostics.AppLog.Instance.Record(fields);
+            }
+            async Task<WorkPage> FetchPageAsync(int number, string? cursorValue)
+            {
+                if (link is not null)
+                    return await AppHost.Instance.Sources.SearchLinkAsync(sourceKey, link, number, cursorValue, request.Token, Review);
+                if (searching)
+                    return await AppHost.Instance.Sources.SearchSourceAsync(sourceKey, currentKeyword, number, cursorValue,
+                        preset["filters"] as JsonObject, request.Token, Review, category);
+                return await AppHost.Instance.Sources.FetchFeedAsync(sourceKey, currentFeed, number, cursorValue,
+                    preset["filters"] as JsonObject, request.Token, Review);
+            }
+            bool HasVisibleNewItems(WorkPage page)
+            {
+                var seen = new HashSet<string>(
+                    cachedItems.Where(item => !string.IsNullOrWhiteSpace(item.Id)).Select(item => item.Id),
+                    StringComparer.Ordinal);
+                return page.Items.Concat(page.Sections.SelectMany(section => section.Items)).Any(item =>
+                    Passes(item) && (string.IsNullOrWhiteSpace(item.Id) || seen.Add(item.Id)));
             }
             nextPageError = null;
             if (!append)
@@ -692,15 +717,20 @@ public static class DiscoverAndSearchViews
                     completedFirstPage = true;
                     return;
                 }
-                var page = link is not null ? await AppHost.Instance.Sources.SearchLinkAsync(sourceKey, link, requestedPage, currentCursor, request.Token, Review) : searching
-                    ? await AppHost.Instance.Sources.SearchSourceAsync(sourceKey, currentKeyword, requestedPage, currentCursor, preset["filters"] as JsonObject, request.Token, Review, category)
-                    : await AppHost.Instance.Sources.FetchFeedAsync(sourceKey, currentFeed, requestedPage, currentCursor, preset["filters"] as JsonObject, request.Token, Review);
+                var pageNumber = requestedPage;
+                var page = await FetchPageAsync(pageNumber, currentCursor);
+                while (emptyPagesSkipped < 3 && page.HasNext && !HasVisibleNewItems(page))
+                {
+                    emptyPagesSkipped++;
+                    pageNumber = Math.Max(pageNumber + 1, page.Page + 1);
+                    page = await FetchPageAsync(pageNumber, page.Cursor);
+                }
                 if (generation != requestGeneration || request.IsCancellationRequested) return;
-                RecordLoadTiming("success", page.Items.Count + page.Sections.Sum(section => section.Items.Count));
+                RecordLoadTiming("success", page.Items.Count + page.Sections.Sum(section => section.Items.Count), pagesSkipped: emptyPagesSkipped);
 
                 // 首次渲染和追加都会立即创建页脚，此时请求已完成。
                 pageLoading = false;
-                ShowPage(page, requestedPage, append);
+                ShowPage(page, pageNumber, append);
             }
             catch (Exception) when (request.IsCancellationRequested) { }
             catch (SourceError se)
