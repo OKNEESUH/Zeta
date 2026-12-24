@@ -51,7 +51,7 @@ Park.register({
       "综合成人视频，支持推荐、分页、搜索、播放与可用视频下载": "توصيات فيديوهات للبالغين والتنقل بين الصفحات والبحث والتشغيل وتنزيل الفيديوهات المتاحة",
     },
   },
-  key: 'pimpbunny', name: 'PimpBunny', version: '0.0.5', minAppVersion: '0.13.6', type: 'video', category: 'adult',
+  key: 'pimpbunny', name: 'PimpBunny', version: '0.0.6', minAppVersion: '0.13.6', type: 'video', category: 'adult',
   color: '#E77A9B', language: 'zh', homepage: 'https://pimpbunny.com/zh/',
   description: '综合成人视频，支持推荐、分页、搜索、播放与可用视频下载',
   domains: ['pimpbunny.com'],
@@ -87,7 +87,7 @@ Park.register({
       {key:'sort',label:'排序',default:'post_date',values:[
         {value:'post_date',label:'最新'}, {value:'video_viewed',label:'最多观看'}, {value:'rating',label:'评分最高'}]}]},
   ],
-  searchFilters: [{key:'match',label:'匹配方式',default:'site',values:[
+  searchFilters: [{key:'match',label:'匹配方式',default:'all',values:[
     {value:'all',label:'标题与作者匹配'}, {value:'site',label:'原站相关结果'}]}],
   searchHint: '搜索视频或创作者',
   BASE: 'https://pimpbunny.com',
@@ -149,6 +149,14 @@ Park.register({
     if (before && after && before === after) return before;
     return before || after || raw;
   },
+  isPaginationAnchor(anchor) {
+    const rel = String(anchor.getAttribute('rel') || '').trim().toLowerCase();
+    if (rel === 'next' || rel === 'prev' || rel === 'previous') return true;
+    const labels = ['aria-label', 'title'].map(name => String(anchor.getAttribute(name) || '').trim());
+    labels.push(String(Park.html.text(anchor) || '').replace(/\s+/g, ' ').trim());
+    return labels.some(label => /^(?:go to page\s+\d+|(?:next|previous|prev|first|last) page|page\s+\d+)$/i.test(label) ||
+      /^(?:首页|末页|上一页|下一页|第\s*\d+\s*页)$/.test(label));
+  },
   cardImage(anchor) {
     const candidates = [];
     let current = anchor;
@@ -168,10 +176,10 @@ Park.register({
   cardAuthors(anchor, id) {
     let current = anchor;
     for (let depth = 0; current && depth < 6; depth++, current = current.parentElement) {
-      const links = [...current.querySelectorAll('a[href^="/zh/models/"]')];
+      const links = [...current.querySelectorAll('a[href*="/zh/models/"], a[href*="/zh/onlyfans-creators/"]')];
       const ids = new Set([...current.querySelectorAll('a[href*="/zh/videos/"]')].map(a => this.videoIdFromUrl(a.getAttribute('href'))).filter(Boolean));
       if (ids.size > 1 || (ids.size && !ids.has(id))) break;
-      const names = links.filter(a => /^\/zh\/models\/[A-Za-z0-9_-]+\/?$/.test(this.siteUrl(a.getAttribute('href'))?.pathname || ''))
+      const names = links.filter(a => /^\/zh\/(?:models|onlyfans-creators)\/[A-Za-z0-9_-]+\/?$/.test(this.siteUrl(a.getAttribute('href'))?.pathname || ''))
         .map(a => Park.html.text(a).trim()).filter(Boolean);
       if (names.length) return [...new Set(names)];
     }
@@ -180,6 +188,9 @@ Park.register({
   cards(root) {
     const rows = [], seen = new Set();
     for (const anchor of root.querySelectorAll('a[href*="/zh/videos/"]')) {
+      // Pagination links also use /zh/videos/<number>/ on some site pages;
+      // they are navigation controls, not video entries.
+      if (this.isPaginationAnchor(anchor)) continue;
       const href = anchor.getAttribute('href') || '', id = this.videoIdFromUrl(href, this.BASE + '/zh/');
       if (!id || seen.has(id)) continue;
       const title = this.cardTitle(anchor);
@@ -201,6 +212,15 @@ Park.register({
       if (rows.length >= 120) break;
     }
     return rows;
+  },
+  paginationPageNumber(anchor) {
+    const labels = ['aria-label', 'title'].map(name => String(anchor.getAttribute(name) || '').trim());
+    labels.push(String(Park.html.text(anchor) || '').replace(/\s+/g, ' ').trim());
+    for (const label of labels) {
+      const match = /^(?:go to page|page)\s*(\d+)$/i.exec(label) || /^第\s*(\d+)\s*页$/.exec(label);
+      if (match) return Number(match[1]);
+    }
+    return null;
   },
   sectionCards(doc, kind) {
     const matches = [...doc.querySelectorAll('h1, h2, h3')].filter(heading => {
@@ -314,16 +334,22 @@ Park.register({
       try { absolute = new URL(href, finalUrl).href; } catch { continue; }
       const next = this.siteUrl(absolute, finalUrl);
       if (!next) continue;
+      const labeledPage = this.paginationPageNumber(anchor);
       if (kind === 'search') {
         const nextPage = Number(next.searchParams.get('videos_page'));
-        if (nextPage === expectedPage && next.pathname.startsWith('/zh/search/')) {cursor = next.href; break;}
+        const searchPath = new URL(url).pathname;
+        if ((nextPage === expectedPage || labeledPage === expectedPage) && next.pathname === searchPath) {cursor = next.href; break;}
       } else if (kind === 'collection') {
-        if (next.pathname.replace(/\/+$/, '') === collectionBase + '/' + expectedPage) {cursor = next.href; break;}
+        if (next.pathname.replace(/\/+$/, '') === collectionBase + '/' + expectedPage ||
+            (labeledPage === expectedPage && next.pathname.startsWith(collectionBase + '/'))) {cursor = next.href; break;}
       } else {
         const expectedPath = kind === 'featured'
           ? (expectedPage === 1 ? '/zh/' : '/zh/' + expectedPage + '/')
           : '/zh/videos/' + (expectedPage === 1 ? '' : expectedPage + '/');
-        if (next.pathname === expectedPath) {cursor = next.href; break;}
+        const sameFeedPath = kind === 'featured'
+          ? next.pathname === expectedPath
+          : next.pathname.startsWith('/zh/videos/');
+        if (next.pathname === expectedPath || (labeledPage === expectedPage && sameFeedPath)) {cursor = next.href; break;}
       }
     }
     if (cursor) {
@@ -379,7 +405,7 @@ Park.register({
     }
     if (!keyword) return {items: [], page: 1, hasNext: false};
     const page = Math.max(1, Math.floor(Number(req.page) || 1));
-    const match = String(req.filters?.match || 'site');
+    const match = String(req.filters?.match || 'all');
     if (!['all','site'].includes(match)) throw Park.error('CONFIG', '筛选参数无效');
     const slug = encodeURIComponent(keyword.toLowerCase());
     const pageUrl = this.BASE + '/zh/search/' + slug + '/' + (page > 1 ? '?videos_page=' + page : '');
@@ -390,19 +416,24 @@ Park.register({
   async detail(value, preview) {
     const id = this.validId(value), url = this.BASE + '/zh/videos/' + id + '/';
     const {doc, url: finalUrl} = await this.getPage(url);
-    const heading = doc.querySelector('#video-title, h1');
+    const heading = doc.querySelector('#video-title, h1, [class*="heading-h1"]');
     const title = Park.html.text(heading) ||
       doc.querySelector('meta[property="og:title"]')?.getAttribute('content')?.replace(/\s*[|·-]\s*PimpBunny\s*$/i, '').trim();
     if (!title) throw Park.error('PARSE', 'PimpBunny 页面解析失败');
     // The detail panel contains the video's own credits and tags. Navigation and
     // recommendations elsewhere on the page contain unrelated links.
-    let panel = heading, detailPanel = null;
+    let panel = heading, detailPanel = null, fallbackPanel = null;
     for (let depth = 0; panel && depth < 6; depth++, panel = panel.parentElement) {
-      if (panel.querySelector('a[href*="/zh/tags/"], a[href*="/zh/members/"], a[href*="/zh/categories/"]')) {
+      const hasCreator = !!panel.querySelector('a[href*="/zh/models/"], a[href*="/zh/onlyfans-creators/"]');
+      const hasUploader = !!panel.querySelector('[class*="_uploader_"] a[href], .uploader a[href]');
+      const hasTaxonomy = !!panel.querySelector('a[href*="/zh/tags/"], a[href*="/zh/categories/"]');
+      if (hasCreator || hasUploader || hasTaxonomy) fallbackPanel = panel;
+      if (hasTaxonomy && (hasCreator || hasUploader)) {
         detailPanel = panel;
         break;
       }
     }
+    detailPanel ||= fallbackPanel;
     const root = detailPanel || doc.querySelector('main, .video-info') || heading?.parentElement || doc;
     const coverValue = doc.querySelector('meta[property="og:image"]')?.getAttribute('content') || '';
     const cover = this.siteUrl(coverValue, finalUrl)?.href || '';
@@ -428,9 +459,26 @@ Park.register({
         groups.get(key).push({name, keyword: '', filters: {category: path}});
     }
     const tags = [...groups].map(([namespace, values]) => ({namespace, label: namespace === 'category' ? '分类' : '标签', tags: values}));
-    const authors = preview?.id === id && Array.isArray(preview.authors)
-      ? preview.authors.filter(x => typeof x === 'string' && x.trim())
-      : (this._knownAuthors?.get(id) || []);
+    // Direct links, restored history and search results may open details without
+    // carrying the list-card preview. Recover model/creator links from the
+    // detail panel so the credit row does not depend on an earlier list visit.
+    const detailAuthors = [...(detailPanel || root).querySelectorAll('a[href]')]
+      .filter(anchor => /^\/zh\/(?:models|onlyfans-creators)\/[A-Za-z0-9_-]+\/?$/.test(
+        this.siteUrl(anchor.getAttribute('href'), finalUrl)?.pathname || ''))
+      .map(anchor => Park.html.text(anchor).trim())
+      .filter(Boolean);
+    const previewAuthors = preview?.id === id && Array.isArray(preview.authors)
+      ? preview.authors.filter(x => typeof x === 'string' && x.trim()) : [];
+    const authors = [...new Set([
+      ...previewAuthors,
+      ...(this._knownAuthors?.get(id) || []),
+      ...detailAuthors,
+    ])];
+    if (authors.length) {
+      const known = this._knownAuthors || (this._knownAuthors = new Map());
+      known.delete(id); known.set(id, authors);
+      while (known.size > 400) known.delete(known.keys().next().value);
+    }
     return {id, title, url: finalUrl, cover, coverAspect: 16 / 9, authors,
       ...(uploader ? {uploader} : {}), ...(uploaded ? {uploaded} : {}), ...(duration ? {duration} : {}),
       ...(views ? {views} : {}), description: Park.html.text(doc.querySelector('meta[name="description"]')?.getAttribute('content')), tags};

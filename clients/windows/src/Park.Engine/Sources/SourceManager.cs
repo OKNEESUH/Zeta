@@ -318,10 +318,11 @@ public sealed partial class SourceManager
 
         JsonNode? res = null;
         Exception? failure = null;
-        _js.ClearSourceRequests(rec.Key);
+        IReadOnlyList<string> capturedUrls = [];
         try
         {
-            res = await InvokeRawAsync(rec, "feed", [effectiveFeed, req], ct, review: review);
+            res = await InvokeRawAsync(rec, "feed", [effectiveFeed, req], ct, review: review,
+                requestsCaptured: urls => capturedUrls = urls);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex) { failure = ex; }
@@ -330,17 +331,15 @@ public sealed partial class SourceManager
         var emptyFirstPage = pageObj is { Items.Count: 0 } &&
             !pageObj.Sections.Any(section => section.Items.Count > 0) && !pageObj.HasNext &&
             page == 1 && string.IsNullOrEmpty(cursor);
-        // The crawler cannot reproduce feed keys, filters or pagination. Do not
-        // substitute an unrelated page for a specific selection.
-        var defaultFeed = rec.Manifest.DefaultFeed ?? rec.Manifest.Feeds.FirstOrDefault()?.Key ?? "latest";
-        var canCrawl = effectiveFeed == defaultFeed && page == 1 && string.IsNullOrEmpty(cursor) &&
-            (options is null || options.Count == 0);
+        // Request URLs are attributed to this invocation, so filtered and sorted first pages
+        // can use the same browser fallback without racing another feed or detail request.
+        var canCrawl = page == 1 && string.IsNullOrEmpty(cursor);
         if (canCrawl && (emptyFirstPage || (failure is not null && ShouldCrawlAfterFeedFailure(failure))))
         {
             // 插件接口失败或首屏为空时，用真实浏览器爬取同一页面兜底（列表/子分区通用）。
             try
             {
-                var crawled = await CrawlFeedAsync(rec, page, ct).ConfigureAwait(false);
+                var crawled = await CrawlFeedAsync(rec, page, ct, capturedUrls).ConfigureAwait(false);
                 if (crawled is not null)
                 {
                     pageObj = crawled;
@@ -383,9 +382,8 @@ public sealed partial class SourceManager
     /// feed 列表的浏览器爬虫兜底：插件接口失败或返回空时，用真实浏览器打开插件本次调用请求过的页面，
     /// 从页面发出的 JSON 响应、页面内嵌 JSON 或渲染后的卡片结构里提取作品条目。
     /// </summary>
-    private async Task<WorkPage?> CrawlFeedAsync(InstalledSourceRecord rec, int page, CancellationToken ct)
+    private async Task<WorkPage?> CrawlFeedAsync(InstalledSourceRecord rec, int page, CancellationToken ct, IReadOnlyList<string> urls)
     {
-        var urls = _js.SourceRequests(rec.Key);
         var candidates = new List<Uri>();
         for (var i = urls.Count - 1; i >= 0 && candidates.Count < 3; i--)
         {
@@ -1841,7 +1839,7 @@ public sealed partial class SourceManager
         catch (SourceError error) { return JsonSerializer.Serialize(new {ok = false, error = new { code = error.Code }}); }
     }
 
-    private async Task<JsonNode?> InvokeRawAsync(InstalledSourceRecord rec, string method, object?[] args, CancellationToken ct, Action<SourceManifest>? loaded = null, ReviewSitePage? review = null, string? expectedScript = null)
+    private async Task<JsonNode?> InvokeRawAsync(InstalledSourceRecord rec, string method, object?[] args, CancellationToken ct, Action<SourceManifest>? loaded = null, ReviewSitePage? review = null, string? expectedScript = null, Action<IReadOnlyList<string>>? requestsCaptured = null)
     {
         if (HostWindowHandle == 0)
             throw new SourceError("CONFIG", "浏览器宿主窗口尚未就绪");
@@ -1870,7 +1868,7 @@ public sealed partial class SourceManager
             {
                 rec.Manifest = manifest;
                 loaded?.Invoke(manifest);
-            }, review, expectedScript is not null);
+            }, review, expectedScript is not null, requestsCaptured);
         }
         catch (Exception ex)
         {

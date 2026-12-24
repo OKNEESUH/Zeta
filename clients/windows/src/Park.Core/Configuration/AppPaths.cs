@@ -52,7 +52,9 @@ public static class AppPaths
 
             // Walk upward during local development runs to locate clients/windows/assets
             var cursor = new DirectoryInfo(AppContext.BaseDirectory);
-            for (var i = 0; i < 6 && cursor is not null; i++, cursor = cursor.Parent)
+            // Local build output is nested below clients/windows/src/Park.App/bin/.../win-x64;
+            // include the clients/windows level so its synchronized assets folder is reachable.
+            for (var i = 0; i < 7 && cursor is not null; i++, cursor = cursor.Parent)
             {
                 var probe = Path.Combine(cursor.FullName, "assets");
                 if (File.Exists(Path.Combine(probe, "runtime", "park_runtime.js")))

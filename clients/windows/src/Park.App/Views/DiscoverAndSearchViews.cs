@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Park.App.Controls;
 using Park.App.Services;
 using Park.App.Shell;
@@ -37,21 +38,38 @@ public static class DiscoverAndSearchViews
         var rootScroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         var contentStack = new StackPanel { Spacing = 20, Padding = new Thickness(24, 18, 24, 36) };
 
-        // 1. Page Header + Quick Tools (Rankings & Reverse Image Search)
-        var headerGrid = new Grid();
-        headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
+        // 1. Discovery masthead: visible brand, clear page title and a horizontally
+        // scrollable command row that remains usable in narrow snapped windows.
+        var heroStack = new StackPanel { Spacing = 14 };
+        var titleRow = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 12,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        titleRow.Children.Add(new Border
+        {
+            Width = 42,
+            Height = 42,
+            CornerRadius = new CornerRadius(12),
+            Background = c.Primary,
+            Child = new Image
+            {
+                Source = new BitmapImage(new Uri(Path.Combine(AppContext.BaseDirectory, "Branding", "app_icon.png"), UriKind.Absolute)),
+                Stretch = Stretch.UniformToFill,
+            },
+        });
         var titleText = activeDomain is null ? L.Tr("发现") : L.DomainDisplayName(activeDomain);
-        headerGrid.Children.Add(new TextBlock
+        titleRow.Children.Add(new TextBlock
         {
             Text = titleText,
             FontFamily = ParkTheme.SansFont,
-            FontSize = 30,
+            FontSize = 28,
             FontWeight = FontWeights.Bold,
             Foreground = c.OnSurface,
             VerticalAlignment = VerticalAlignment.Center,
         });
+        heroStack.Children.Add(titleRow);
 
         var toolsRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         var reloadShelves = new List<Func<Task>>();
@@ -84,12 +102,27 @@ public static class DiscoverAndSearchViews
         toolsRow.Children.Add(titles.Controls);
         toolsRow.Children.Add(ParkKit.TonalButton(L.Tr("排行榜"), "\uE8CB", onClick: onOpenRankings));
         toolsRow.Children.Add(ParkKit.TonalButton(L.Tr("图片反搜"), "\uE722", onClick: onOpenReverseSearch));
-        Grid.SetColumn(toolsRow, 1);
-        headerGrid.Children.Add(toolsRow);
-        contentStack.Children.Add(headerGrid);
+        var toolsScroll = new ScrollViewer
+        {
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            HorizontalScrollMode = ScrollMode.Enabled,
+            VerticalScrollMode = ScrollMode.Disabled,
+            Content = toolsRow,
+        };
+        heroStack.Children.Add(toolsScroll);
+        contentStack.Children.Add(new Border
+        {
+            Background = c.Card,
+            BorderBrush = c.OutlineVariant,
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(16),
+            Padding = new Thickness(18, 16, 18, 14),
+            Child = heroStack,
+        });
 
         // 2. Dual Dimension & Media Filters (content scope + media type)
-        var filterBar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 20 };
+        var filterBar = new Grid { ColumnSpacing = 20, RowSpacing = 8 };
 
         var dimItems = new (string Key, string Label)[]
         {
@@ -155,19 +188,76 @@ public static class DiscoverAndSearchViews
             return group;
         }
 
-        filterBar.Children.Add(BuildFilterGroup(L.Tr("内容范围"), dimItems, AppSettings.Instance.HomeDimension, key =>
+        var dimensionFilter = BuildFilterGroup(L.Tr("内容范围"), dimItems, AppSettings.Instance.HomeDimension, key =>
         {
             if (key == AppSettings.Instance.HomeDimension) return;
             AppSettings.Instance.HomeDimension = key;
             onSelectDomain(null);
-        }));
-        filterBar.Children.Add(BuildFilterGroup(L.Tr("媒体类型"), mediaItems, AppSettings.Instance.HomeMedia, key =>
+        });
+        var mediaFilter = BuildFilterGroup(L.Tr("媒体类型"), mediaItems, AppSettings.Instance.HomeMedia, key =>
         {
             if (key == AppSettings.Instance.HomeMedia) return;
             AppSettings.Instance.HomeMedia = key;
             onSelectDomain(null);
-        }));
-        contentStack.Children.Add(filterBar);
+        });
+        filterBar.Children.Add(dimensionFilter);
+        filterBar.Children.Add(mediaFilter);
+        bool filterLayoutInitialized = false;
+        bool filtersUseWideLayout = false;
+        void ArrangeFilterGroups(double width)
+        {
+            var wideLayout = width >= 900;
+            if (filterLayoutInitialized && wideLayout == filtersUseWideLayout) return;
+            filterLayoutInitialized = true;
+            filtersUseWideLayout = wideLayout;
+            filterBar.ColumnDefinitions.Clear();
+            filterBar.RowDefinitions.Clear();
+            if (wideLayout)
+            {
+                filterBar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                filterBar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                Grid.SetColumn(dimensionFilter, 0);
+                Grid.SetRow(dimensionFilter, 0);
+                Grid.SetColumn(mediaFilter, 1);
+                Grid.SetRow(mediaFilter, 0);
+            }
+            else
+            {
+                filterBar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                filterBar.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                filterBar.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                Grid.SetColumn(dimensionFilter, 0);
+                Grid.SetRow(dimensionFilter, 0);
+                Grid.SetColumn(mediaFilter, 0);
+                Grid.SetRow(mediaFilter, 1);
+            }
+        }
+        ArrangeFilterGroups(0);
+        filterBar.SizeChanged += (_, args) => ArrangeFilterGroups(args.NewSize.Width);
+        contentStack.Children.Add(new Border
+        {
+            Background = c.Card,
+            BorderBrush = c.OutlineVariant,
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(14),
+            Padding = new Thickness(14, 12, 14, 12),
+            Child = new StackPanel
+            {
+                Spacing = 8,
+                Children =
+                {
+                    new TextBlock
+                    {
+                        Text = L.Tr("筛选"),
+                        FontFamily = ParkTheme.SansFont,
+                        FontSize = 12,
+                        FontWeight = FontWeights.SemiBold,
+                        Foreground = c.OnSurfaceVariant,
+                    },
+                    filterBar,
+                },
+            },
+        });
 
         // 3. Horizontal Domain Capsule Strip
         var domainStripScroll = new ScrollViewer
@@ -786,6 +876,12 @@ public static class DiscoverAndSearchViews
                     if (!extra.Dynamic && (extra.DependsOn?.Count ?? 0) == 0 && definitions.All(known => known.Key != extra.Key))
                         definitions.Add(extra);
             }
+            // Make declared defaults part of the filter state before loading dependent
+            // dynamic choices. Otherwise a visible default such as PimpBunny's tag index
+            // "A" appears selected while child selectors see a missing parent and stay disabled.
+            foreach (var definition in definitions)
+                if (filters[definition.Key] is null && !string.IsNullOrEmpty(definition.DefaultValue))
+                    filters[definition.Key] = definition.DefaultValue;
             var dynamicStates = new List<(FilterOptionDef Option, ComboBox Combo, TextBlock Status, Button Retry)>();
             var synchronizing = false;
             int dynamicVersion = 0;
@@ -910,7 +1006,10 @@ public static class DiscoverAndSearchViews
                         if (value.Length == 0) filters.Remove(optionKey);
                         else filters[optionKey] = value;
                         ClearDependents(optionKey);
-                        _ = LoadDynamicAsync();
+                        // A leaf choice has no dependent options to refresh. Reloading the
+                        // same ComboBox here clears and rebuilds its items while WinUI is
+                        // still committing the selection, which can terminate the process.
+                        if (HasDependents(optionKey)) _ = LoadDynamicAsync();
                     };
                 }
                 else if (option.Type == "select" && option.Values.Count > 0)

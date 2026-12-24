@@ -1364,14 +1364,12 @@ public sealed class BrowserRelay : IAsyncDisposable
     }
 
     /// <summary>
-    /// 默认落在 %LOCALAPPDATA%，避开 OneDrive 同步目录与非 ASCII 路径：Chrome 的 LevelDB
-    /// 在这两类位置上会启动失败（DevToolsActivePort 永不出现）。
+    /// 随应用数据目录独立存放，避免便携版与安装版争用同一个 Chrome profile；应用数据目录
+    /// 默认落在 %LOCALAPPDATA%，避开 OneDrive 同步目录与非 ASCII 路径。
     /// </summary>
     private static string DefaultProfileDirectory()
     {
-        var root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        if (string.IsNullOrWhiteSpace(root)) root = Path.GetTempPath();
-        return Path.Combine(root, "Zeta", "relay-profile");
+        return Path.Combine(AppPaths.DataRoot, "relay-profile");
     }
 
     private async Task<string> WaitForEndpointAsync(int port, CancellationToken ct)

@@ -14,13 +14,15 @@ const park = {
       } catch { return null; }
     },
   },
+  html: {text(node) { return String(node?.textContent || ''); }},
 };
 const code = fs.readFileSync(new URL('../assets/sources/pimpbunny.js', import.meta.url), 'utf8');
 vm.runInNewContext(code, {Park: park, URL}, {filename: 'pimpbunny.js'});
 assert.ok(definition, 'PimpBunny should register a source');
-assert.equal(definition.version, '0.0.5');
-assert.equal(definition.searchFilters[0].default, 'site');
+assert.equal(definition.version, '0.0.6');
+assert.equal(definition.searchFilters[0].default, 'all');
 
+const originalListing = definition.listing;
 let requestedUrl = '';
 const items = [
   {id: 'tag-match', title: 'A result whose tags match the query'},
@@ -31,13 +33,57 @@ definition.listing = async (url, _request, kind) => {
   assert.equal(kind, 'search');
   return {items: [...items], page: 1, hasNext: false};
 };
-const siteSearch = await definition.search({keyword: 'heels'});
+const preciseSearch = await definition.search({keyword: 'heels'});
 assert.match(requestedUrl, /\/zh\/search\/heels\//);
+assert.deepEqual(preciseSearch.items.map(item => item.id), ['title-match'],
+  'the default search should keep title and author matches');
+const siteSearch = await definition.search({keyword: 'heels', filters: {match: 'site'}});
 assert.deepEqual(siteSearch.items.map(item => item.id), ['tag-match', 'title-match'],
-  'the global search should keep relevant results returned by the site');
-const strictSearch = await definition.search({keyword: 'heels', filters: {match: 'all'}});
-assert.deepEqual(strictSearch.items.map(item => item.id), ['title-match'],
-  'explicit title and author matching should remain available');
+  'site related results should remain available as an option');
+
+const makeLink = (href, title, attrs = {}) => ({
+  textContent: title,
+  parentElement: null,
+  getAttribute(name) { return name === 'href' ? href : name === 'title' ? title : attrs[name] ?? null; },
+  querySelectorAll() { return []; },
+  querySelector() { return null; },
+});
+const pageLinks = [
+  makeLink('/zh/videos/2/', 'Go to page 2', {'aria-label': 'Go to page 2'}),
+  makeLink('/zh/videos/example-video/', 'Example video'),
+];
+assert.deepEqual(Array.from(definition.cards({querySelectorAll() { return pageLinks; }}), item => item.id), ['example-video'],
+  'pagination controls must not be rendered as video cards');
+
+const firstVideoLink = makeLink('/zh/videos/example-video/', 'Example video');
+const nextPageLink = makeLink('/zh/videos/?page=2', 'Go to page 2', {'aria-label': 'Go to page 2'});
+const secondVideoLink = makeLink('/zh/videos/second-video/', 'Second page video');
+definition.listing = originalListing;
+const makePageDoc = links => ({
+  querySelectorAll(selector) {
+    if (selector === 'h1, h2, h3') return [];
+    if (selector === 'a[href*="/zh/videos/"]') return links;
+    if (selector === 'a[aria-label="Next page"], a[aria-label^="Go to page"], a[rel="next"]')
+      return links.filter(link => String(link.getAttribute('aria-label') || '').startsWith('Go to page'));
+    if (selector === 'a[href]') return links;
+    return [];
+  },
+});
+definition.getPage = async value => ({
+  doc: new URL(value).searchParams.get('page') === '2'
+    ? makePageDoc([secondVideoLink])
+    : makePageDoc([firstVideoLink, nextPageLink]),
+  url: value,
+});
+const videoPage1 = await definition.listing('https://pimpbunny.com/zh/videos/?sort_by=post_date', {page: 1}, 'latest');
+assert.equal(videoPage1.hasNext, true, 'an explicitly labeled second page should enable pagination');
+assert.match(videoPage1.cursor, /page=2/);
+const videoPage2 = await definition.listing('https://pimpbunny.com/zh/videos/?sort_by=post_date', {
+  page: 2,
+  cursor: videoPage1.cursor,
+}, 'latest');
+assert.deepEqual(Array.from(videoPage2.items, item => item.id), ['second-video'],
+  'the second page should load different video items');
 
 const mediaUrl = 'https://pimpbunny.com/get_video/38/example/551000/551918/551918_720p.mp4/?token=demo';
 const mediaUrls = {

@@ -31,6 +31,8 @@ public sealed class WebViewJsEngine : IAsyncDisposable
 {
     private const int MaxPoolSize = 6;
     private static readonly TimeSpan IdleTimeout = TimeSpan.FromMinutes(5);
+    private readonly SemaphoreSlim _invokeSlots = new(MaxPoolSize, MaxPoolSize);
+    private readonly ConcurrentDictionary<string, SemaphoreSlim> _runtimeInitLocks = new(StringComparer.Ordinal);
 
     private readonly ParkHttpService _http;
     private readonly SourceCookieStore _cookies;
@@ -156,35 +158,67 @@ public sealed class WebViewJsEngine : IAsyncDisposable
         object?[] args,
         nint hostWindowHandle,
         CancellationToken ct = default,
-        Action<SourceManifest>? loaded = null, ReviewSitePage? review = null, bool requireCurrentScript = false)
+        Action<SourceManifest>? loaded = null, ReviewSitePage? review = null, bool requireCurrentScript = false,
+        Action<IReadOnlyList<string>>? requestsCaptured = null)
     {
-        if (NeedsDispatch) return await _ui!.StartNew(() => InvokeAsync(sourceKey, scriptCode, initialState, method, args, hostWindowHandle, ct, loaded, review, requireCurrentScript), ct).Unwrap();
-        if (_disposed || _suspended) throw new SourceError("CANCELLED", "应用正在关闭");
-        await EvictIdleOrOverflowAsync();
-
-        var env = await EnsureEnvironmentAsync();
-        var runtimeJs = await GetRuntimeCodeAsync(ct);
-
-        if (!_pool.TryGetValue(sourceKey, out var runtime))
+        if (NeedsDispatch) return await _ui!.StartNew(() => InvokeAsync(sourceKey, scriptCode, initialState, method, args, hostWindowHandle, ct, loaded, review, requireCurrentScript, requestsCaptured), ct).Unwrap();
+        await _invokeSlots.WaitAsync(ct);
+        IsolatedSourceRuntime? runtime = null;
+        var active = false;
+        try
         {
-            runtime = new IsolatedSourceRuntime(sourceKey, sandboxed: false, env, runtimeJs, _http, _cookies, _onPersist);
+            if (_disposed || _suspended) throw new SourceError("CANCELLED", "应用正在关闭");
+
+            // Source pages can start several feed calls at once. Share one initialized runtime
+            // per source while keeping unrelated sources concurrent.
+            var initLock = _runtimeInitLocks.GetOrAdd(sourceKey, static _ => new SemaphoreSlim(1, 1));
+            await initLock.WaitAsync(ct);
             try
             {
-                await runtime.LoadAndSetupAsync(scriptCode, initialState, _parent == 0 ? hostWindowHandle : _parent, ct);
-                if (_parent != 0) runtime.ChangeParent(_parent);
+                if (!_pool.TryGetValue(sourceKey, out runtime) || !runtime.TryMarkActive())
+                {
+                    if (runtime is not null && TryRemoveRuntime(sourceKey, runtime))
+                        await runtime.DisposeAsync();
+                    runtime = null;
+                    await EvictIdleOrOverflowAsync(reserveSlot: true);
+                    var env = await EnsureEnvironmentAsync();
+                    var runtimeJs = await GetRuntimeCodeAsync(ct);
+                    runtime = new IsolatedSourceRuntime(sourceKey, sandboxed: false, env, runtimeJs, _http, _cookies, _onPersist);
+                    if (!runtime.TryMarkActive()) throw new InvalidOperationException("New source runtime could not be activated.");
+                    active = true;
+                    try
+                    {
+                        await runtime.LoadAndSetupAsync(scriptCode, initialState, _parent == 0 ? hostWindowHandle : _parent, ct);
+                        if (_parent != 0) runtime.ChangeParent(_parent);
+                        _pool[sourceKey] = runtime;
+                    }
+                    catch
+                    {
+                        await runtime.DisposeAsync();
+                        throw;
+                    }
+                }
+                else
+                {
+                    active = true;
+                }
             }
-            catch { await runtime.DisposeAsync(); throw; }
-            _pool[sourceKey] = runtime;
-        }
-        else if (initialState["settings"] is JsonObject settings)
-        {
-            await runtime.ApplySettingsAsync(settings, ct);
-        }
+            finally { initLock.Release(); }
 
-        if (requireCurrentScript && !runtime.MatchesScript(scriptCode))
-            throw new SourceError("CONFIG", "站点脚本已更改，请重新打开资源");
-        loaded?.Invoke(runtime.Manifest);
-        return await runtime.InvokeMethodAsync(method, args, ct, review);
+            if (initialState["settings"] is JsonObject settings)
+                await runtime.ApplySettingsAsync(settings, ct);
+
+            if (requireCurrentScript && !runtime.MatchesScript(scriptCode))
+                throw new SourceError("CONFIG", "站点脚本已更改，请重新打开资源");
+            loaded?.Invoke(runtime.Manifest);
+            return await runtime.InvokeMethodAsync(method, args, ct, review, requestsCaptured);
+        }
+        finally
+        {
+            if (active) runtime!.ReleaseActive();
+            _invokeSlots.Release();
+            await EvictIdleOrOverflowAsync();
+        }
     }
 
     public async Task SuspendAsync()
@@ -200,39 +234,47 @@ public sealed class WebViewJsEngine : IAsyncDisposable
     public async Task DisposeRuntimeAsync(string sourceKey)
     {
         if (NeedsDispatch) { await _ui!.StartNew(() => DisposeRuntimeAsync(sourceKey)).Unwrap(); return; }
-        if (_pool.TryRemove(sourceKey, out var rt))
-            await rt.DisposeAsync();
+        var initLock = _runtimeInitLocks.GetOrAdd(sourceKey, static _ => new SemaphoreSlim(1, 1));
+        await initLock.WaitAsync();
+        try
+        {
+            if (_pool.TryGetValue(sourceKey, out var runtime))
+            {
+                await runtime.RetireAndWaitAsync();
+                if (TryRemoveRuntime(sourceKey, runtime)) await runtime.DisposeAsync();
+            }
+        }
+        finally { initLock.Release(); }
     }
 
-    /// <summary>清空该源最近一次调用期间的请求地址记录（供 feed 爬虫兜底使用）。</summary>
-    public void ClearSourceRequests(string sourceKey)
-    {
-        if (_pool.TryGetValue(sourceKey, out var runtime)) runtime.ClearRecentRequests();
-    }
-
-    /// <summary>该源最近一次调用期间发出的请求地址（按时间顺序，最多 24 条）。</summary>
-    public IReadOnlyList<string> SourceRequests(string sourceKey)
-        => _pool.TryGetValue(sourceKey, out var runtime) ? runtime.SnapshotRecentRequests() : [];
-
-    private async Task EvictIdleOrOverflowAsync()
+    private async Task EvictIdleOrOverflowAsync(bool reserveSlot = false)
     {
         var now = DateTimeOffset.UtcNow;
         foreach (var (k, rt) in _pool)
         {
-            if (now - rt.LastUsedUtc > IdleTimeout && _pool.TryRemove(k, out var stale))
+            if (now - rt.LastUsedUtc > IdleTimeout && rt.TryRetire() && TryRemoveRuntime(k, rt))
             {
-                await stale.DisposeAsync();
+                await rt.DisposeAsync();
             }
         }
 
-        while (_pool.Count >= MaxPoolSize)
+        var maxCount = reserveSlot ? MaxPoolSize - 1 : MaxPoolSize;
+        while (_pool.Count > maxCount)
         {
-            var oldest = _pool.OrderBy(kv => kv.Value.LastUsedUtc).FirstOrDefault();
+            // A slow source must never be disposed just because another visible page needs
+            // a runtime. If every pooled runtime is active, allow a temporary overflow and
+            // shrink back to the cap after an invocation finishes.
+            var oldest = _pool.Where(kv => kv.Value.ActiveInvocations == 0)
+                .OrderBy(kv => kv.Value.LastUsedUtc).FirstOrDefault();
             if (oldest.Key is null) break;
-            if (_pool.TryRemove(oldest.Key, out var victim))
-                await victim.DisposeAsync();
+            if (oldest.Value.TryRetire() && TryRemoveRuntime(oldest.Key, oldest.Value))
+                await oldest.Value.DisposeAsync();
         }
     }
+
+    private bool TryRemoveRuntime(string sourceKey, IsolatedSourceRuntime runtime)
+        => ((ICollection<KeyValuePair<string, IsolatedSourceRuntime>>)_pool)
+            .Remove(new KeyValuePair<string, IsolatedSourceRuntime>(sourceKey, runtime));
 
     public async ValueTask DisposeAsync()
     {
@@ -295,6 +337,12 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
     private sealed class Invocation(CancellationToken token)
     {
         public CancellationToken Token { get; } = token;
+        public ConcurrentQueue<string> RequestUrls { get; } = new();
+        private int _capturedRequestCount;
+        public void CaptureRequest(string url)
+        {
+            if (Interlocked.Increment(ref _capturedRequestCount) <= 24) RequestUrls.Enqueue(url);
+        }
         public Uri? ReadAddress { get; set; }
         public string? ReadMethod { get; set; }
         public Uri? FirstAddress { get; set; }
@@ -306,14 +354,54 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
 
     private readonly Dictionary<string, Invocation> _invocations = new(StringComparer.Ordinal);
     private readonly CancellationTokenSource _lifetime = new();
-    private readonly ConcurrentQueue<string> _recentRequests = new();
-
     private CoreWebView2Controller? _controller;
     internal void ChangeParent(nint window)
     {
         if (_controller is not null) _controller.ParentWindow = window;
     }
     private CoreWebView2? _webView;
+    private readonly object _activityGate = new();
+    private int _activeInvocations;
+    private bool _retired;
+    private TaskCompletionSource? _becameIdle;
+    internal int ActiveInvocations { get { lock (_activityGate) return _activeInvocations; } }
+    internal bool TryMarkActive()
+    {
+        lock (_activityGate)
+        {
+            if (_retired) return false;
+            _activeInvocations++;
+            return true;
+        }
+    }
+    internal void ReleaseActive()
+    {
+        lock (_activityGate)
+        {
+            if (_activeInvocations <= 0) throw new InvalidOperationException("Source runtime activity count is unbalanced.");
+            _activeInvocations--;
+            if (_retired && _activeInvocations == 0) _becameIdle?.TrySetResult();
+        }
+    }
+    internal bool TryRetire()
+    {
+        lock (_activityGate)
+        {
+            if (_retired || _activeInvocations != 0) return false;
+            _retired = true;
+            return true;
+        }
+    }
+    internal Task RetireAndWaitAsync()
+    {
+        lock (_activityGate)
+        {
+            _retired = true;
+            if (_activeInvocations == 0) return Task.CompletedTask;
+            _becameIdle ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            return _becameIdle.Task;
+        }
+    }
     private BrowserFetcher? _browserFetcher;
     private nint _hostWindowHandle;
     private SourceManifest? _manifest;
@@ -321,11 +409,6 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
     private byte[]? _scriptDigest;
     internal bool MatchesScript(string code) => _scriptDigest is not null &&
         _scriptDigest.AsSpan().SequenceEqual(SHA256.HashData(Encoding.UTF8.GetBytes(code)));
-    internal void ClearRecentRequests()
-    {
-        while (_recentRequests.TryDequeue(out _)) { }
-    }
-    internal string[] SnapshotRecentRequests() => _recentRequests.ToArray();
     private bool _disposed;
 
     public DateTimeOffset LastUsedUtc { get; private set; } = DateTimeOffset.UtcNow;
@@ -473,7 +556,8 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
         _appliedSettings = json;
     }
 
-    public async Task<JsonNode?> InvokeMethodAsync(string method, object?[] args, CancellationToken ct, ReviewSitePage? review)
+    public async Task<JsonNode?> InvokeMethodAsync(string method, object?[] args, CancellationToken ct, ReviewSitePage? review,
+        Action<IReadOnlyList<string>>? requestsCaptured = null)
     {
         LastUsedUtc = DateTimeOffset.UtcNow;
         using var operation = CancellationTokenSource.CreateLinkedTokenSource(ct, _lifetime.Token, _cookies.Session(_sourceKey));
@@ -514,6 +598,7 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
         }
         finally
         {
+            requestsCaptured?.Invoke(scope.RequestUrls.Distinct(StringComparer.Ordinal).ToArray());
             _invocations.Remove(invocation);
             operation.Cancel();
         }
@@ -683,13 +768,6 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
 
     private async Task<object?> HandleHttpAsync(JsonElement payload)
     {
-        if (payload.TryGetProperty("url", out var requestedUrl) && requestedUrl.ValueKind == JsonValueKind.String &&
-            Uri.TryCreate(requestedUrl.GetString(), UriKind.Absolute, out var requestedUri) &&
-            requestedUri.Scheme is "http" or "https")
-        {
-            while (_recentRequests.Count >= 24 && _recentRequests.TryDequeue(out _)) { }
-            _recentRequests.Enqueue(requestedUri.AbsoluteUri);
-        }
         var domains = _manifest?.Domains ?? [];
         var mode = _manifest?.NetworkMode ?? "auto";
         // runtime.js re-sends a request with mode:"browser" when the native attempt was
@@ -707,6 +785,10 @@ internal sealed class IsolatedSourceRuntime : IAsyncDisposable
         if (payload.TryGetProperty("invocation", out var id) &&
             (id.ValueKind != JsonValueKind.String || !_invocations.TryGetValue(id.GetString()!, out scope)))
             throw new SourceError("CANCELLED", "请求已取消");
+        if (scope is not null && !scope.Replaying && payload.TryGetProperty("url", out var capturedUrl) &&
+            capturedUrl.ValueKind == JsonValueKind.String && Uri.TryCreate(capturedUrl.GetString(), UriKind.Absolute, out var capturedUri) &&
+            capturedUri.Scheme is "http" or "https")
+            scope.CaptureRequest(capturedUri.AbsoluteUri);
         if (scope == null && _invocations.Values.Any(active => active.Replaying))
             throw new SourceError("BLOCKED", "访问受限");
         var cancellation = scope?.Token ?? _lifetime.Token;
