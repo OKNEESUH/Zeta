@@ -386,10 +386,9 @@ public sealed partial class SourceManager
         var emptyFirstPage = pageObj is { Items.Count: 0 } &&
             !pageObj.Sections.Any(section => section.Items.Count > 0) && !pageObj.HasNext &&
             page == 1 && string.IsNullOrEmpty(cursor);
-        // Request URLs are attributed to this invocation, so filtered and sorted first pages
-        // can use the same browser fallback without racing another feed or detail request.
-        var canCrawl = page == 1 && string.IsNullOrEmpty(cursor);
-        if (canCrawl && (emptyFirstPage || (failure is not null && ShouldCrawlAfterFeedFailure(failure))))
+        // Request URLs are attributed to this invocation, so each failed page can use the
+        // matching browser fallback without racing another feed or detail request.
+        if (emptyFirstPage || (failure is not null && ShouldCrawlAfterFeedFailure(failure)))
         {
             // 插件接口失败或首屏为空时，用真实浏览器爬取同一页面兜底（列表/子分区通用）。
             try
@@ -444,6 +443,9 @@ public sealed partial class SourceManager
         {
             if (!Uri.TryCreate(urls[i], UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps) continue;
             if (IsStaticAssetPath(uri.AbsolutePath)) continue;
+            // A fallback GET cannot replay a source's POST body. For later pages, only
+            // crawl a captured URL that itself encodes the requested page number.
+            if (page > 1 && !UrlExpressesPage(uri, page)) continue;
             if (candidates.Any(existing => existing.AbsoluteUri == uri.AbsoluteUri)) continue;
             candidates.Add(uri);
         }
@@ -460,7 +462,7 @@ public sealed partial class SourceManager
                     var responses = await BrowserRelay.Shared.CrawlAsync(candidate, TimeSpan.FromSeconds(4), ct).ConfigureAwait(false);
                     var items = ExtractCrawledItems(rec.Key, rec.Manifest.Type, candidate, responses);
                     if (items.Count > 0)
-                        return new WorkPage(items, [], page, null, null, false, null);
+                        return new WorkPage(items, [], page, null, null, HasCrawledNextPage(responses, page), null);
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
                 catch (Exception)
@@ -491,13 +493,139 @@ public sealed partial class SourceManager
                     };
                     var items = ExtractCrawledItems(rec.Key, rec.Manifest.Type, candidate, responses);
                     if (items.Count > 0)
-                        return new WorkPage(items, [], page, null, null, false, null);
+                        return new WorkPage(items, [], page, null, null, HasCrawledNextPage(responses, page), null);
                 }
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception) { }
         }
         return null;
+    }
+
+    private static bool UrlExpressesPage(Uri uri, int requestedPage)
+    {
+        foreach (var key in new[] { "page", "paged", "page_no", "pageNo", "pageNum", "page_number", "pg" })
+        {
+            var value = System.Web.HttpUtility.ParseQueryString(uri.Query)[key];
+            if (int.TryParse(value, out var page) && page == requestedPage) return true;
+        }
+
+        foreach (Match match in Regex.Matches(uri.AbsolutePath, @"/(?:page|paged|page_no|pageno|pagenum|page_number)/(\d+)(?:/|$)",
+                     RegexOptions.IgnoreCase))
+            if (int.TryParse(match.Groups[1].Value, out var page) && page == requestedPage) return true;
+        return false;
+    }
+
+    private static bool HasCrawledNextPage(IReadOnlyList<CrawledResponse> responses, int page)
+    {
+        foreach (var response in responses)
+        {
+            var body = response.Body;
+            if (string.IsNullOrWhiteSpace(body)) continue;
+            if (TryJsonDeclaresNextPage(body, page)) return true;
+            if (!body.Contains("<a", StringComparison.OrdinalIgnoreCase) &&
+                !body.Contains("<button", StringComparison.OrdinalIgnoreCase) &&
+                !body.Contains("<nav", StringComparison.OrdinalIgnoreCase)) continue;
+
+            foreach (Match match in Regex.Matches(body,
+                         @"<(?<tag>a|button)\b(?<attrs>[^>]*?)(?:>(?<inner>[\s\S]*?)</\k<tag>\s*>|\s*/?>)",
+                         RegexOptions.Singleline | RegexOptions.IgnoreCase))
+            {
+                var attrs = match.Groups["attrs"].Value;
+                string Attribute(string name)
+                {
+                    var attribute = Regex.Match(attrs,
+                        $@"(?:^|\s){Regex.Escape(name)}\s*=\s*(?:""(?<value>[^""]*)""|'(?<value>[^']*)'|(?<value>[^\s>]+))",
+                        RegexOptions.IgnoreCase);
+                    return attribute.Success ? WebUtility.HtmlDecode(attribute.Groups["value"].Value).Trim() : string.Empty;
+                }
+
+                var classes = Attribute("class");
+                var disabled = Regex.IsMatch(attrs, @"(?:^|\s)disabled(?:\s|=|/?>)", RegexOptions.IgnoreCase) ||
+                    Attribute("aria-disabled").Equals("true", StringComparison.OrdinalIgnoreCase) ||
+                    Regex.IsMatch(classes, @"(?:^|\s)(?:disabled|is-disabled|off|inactive)(?:\s|$)", RegexOptions.IgnoreCase);
+                if (disabled) continue;
+
+                var rel = Attribute("rel");
+                var label = WebUtility.HtmlDecode(Regex.Replace(match.Groups["inner"].Value, @"<[^>]*>", " "));
+                label = Regex.Replace(label, @"\s+", " ").Trim();
+                var accessibleLabel = Attribute("aria-label");
+                if (accessibleLabel.Length == 0) accessibleLabel = Attribute("title");
+                if (Regex.IsMatch(rel, @"(?:^|\s)next(?:\s|$)", RegexOptions.IgnoreCase) ||
+                    Regex.IsMatch(classes, @"(?:^|[-_])next(?:$|[-_]|[-_]?(?:page|btn|button))|(?:^|[-_])page[-_]?next(?:$|[-_])",
+                        RegexOptions.IgnoreCase) || IsNextPageLabel(accessibleLabel) || IsNextPageLabel(label)) return true;
+
+                var linkedPage = 0;
+                if (int.TryParse(Attribute("data-page"), out var dataPage)) linkedPage = dataPage;
+                var href = Attribute("href");
+                if (Uri.TryCreate(response.Url, UriKind.Absolute, out var responseUri) &&
+                    Uri.TryCreate(responseUri, href, out var link) && link.Scheme == Uri.UriSchemeHttps)
+                {
+                    foreach (var key in new[] { "page", "paged", "page_no", "pageNo", "pageNum", "page_number", "pg" })
+                    {
+                        if (int.TryParse(System.Web.HttpUtility.ParseQueryString(link.Query)[key], out var queryPage))
+                        {
+                            linkedPage = Math.Max(linkedPage, queryPage);
+                            break;
+                        }
+                    }
+                    var pathPage = Regex.Match(link.AbsolutePath,
+                        @"/(?:page|paged|page_no|pageno|pagenum|page_number)/(\d+)(?:/|$)", RegexOptions.IgnoreCase);
+                    if (pathPage.Success && int.TryParse(pathPage.Groups[1].Value, out var parsedPage))
+                        linkedPage = Math.Max(linkedPage, parsedPage);
+                }
+                if (linkedPage > page) return true;
+            }
+        }
+        return false;
+    }
+
+    private static bool IsNextPageLabel(string value) =>
+        Regex.IsMatch(value.Trim(), @"^[›»→>]*\s*(?:next(?:\s+page)?|go\s+to\s+next(?:\s+page)?|下一页|下页|下一頁|下頁)\s*[›»→>]*$",
+            RegexOptions.IgnoreCase);
+
+    private static bool TryJsonDeclaresNextPage(string body, int page)
+    {
+        if (body.Length > 2_097_152 || body.AsSpan().TrimStart().Length == 0 ||
+            body.AsSpan().TrimStart()[0] is not ('{' or '[')) return false;
+        JsonNode? root;
+        try { root = JsonNode.Parse(body); } catch { return false; }
+        return JsonDeclaresNextPage(root, page, 0);
+    }
+
+    private static bool JsonDeclaresNextPage(JsonNode? node, int page, int depth)
+    {
+        if (depth > 6 || node is not JsonObject obj) return false;
+        foreach (var pair in obj)
+        {
+            var key = pair.Key.Replace("_", string.Empty, StringComparison.Ordinal)
+                .Replace("-", string.Empty, StringComparison.Ordinal).ToLowerInvariant();
+            var value = pair.Value;
+            if (key is "hasnext" or "hasnextpage" or "hasmore" or "hasmorepages" or "hasnextcursor" or "hasnextpageflag")
+            {
+                if (value is JsonValue flag && flag.TryGetValue<bool>(out var more) && more) return true;
+            }
+            else if (key is "totalpages" or "pagecount" or "totalpage" or "lastpage")
+            {
+                if (value is JsonValue countValue && countValue.TryGetValue<int>(out var count) && count > page) return true;
+            }
+            else if (key is "nextpage" or "nextpagenumber")
+            {
+                if (value is JsonValue nextValue && nextValue.TryGetValue<int>(out var next) && next > page) return true;
+            }
+            else if (key is "next" or "nextcursor")
+            {
+                if (value is JsonValue nextFlag && nextFlag.TryGetValue<bool>(out var hasNext) && hasNext) return true;
+                if (value is JsonValue nextPageValue && nextPageValue.TryGetValue<int>(out var nextPage) && nextPage > page) return true;
+                if (value is JsonValue nextValue && nextValue.TryGetValue<string>(out var cursor) && !string.IsNullOrWhiteSpace(cursor)) return true;
+                if (value is JsonObject) return true;
+            }
+            else if (key is "pagination" or "paging" or "pageinfo" or "meta" or "page")
+            {
+                if (JsonDeclaresNextPage(value, page, depth + 1)) return true;
+            }
+        }
+        return false;
     }
 
     private static bool IsStaticAssetPath(string path)

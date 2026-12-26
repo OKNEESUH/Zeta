@@ -75,7 +75,7 @@
                     {
                         "key":  "feedheiliao",
                         "name":  "黑料网",
-                        "version":  "0.0.21",
+                        "version":  "0.0.22",
                         "type":  "article",
                         "category":  "feed",
                         "file":  "feedheiliao.js",
@@ -85,7 +85,7 @@
                     {
                         "key":  "feedmrds",
                         "name":  "每日大赛",
-                        "version":  "0.0.21",
+                        "version":  "0.0.22",
                         "type":  "article",
                         "category":  "feed",
                         "file":  "feedmrds.js",
@@ -95,7 +95,7 @@
                     {
                         "key":  "feed51cg",
                         "name":  "51吃瓜网",
-                        "version":  "0.0.19",
+                        "version":  "0.0.20",
                         "type":  "article",
                         "category":  "feed",
                         "file":  "feed51cg.js",
@@ -215,7 +215,7 @@
                     {
                         "key":  "wnacg",
                         "name":  "绅士漫画",
-                        "version":  "0.0.12",
+                        "version":  "0.0.13",
                         "type":  "comic",
                         "category":  "doujin",
                         "file":  "wnacg.js",
@@ -375,7 +375,7 @@
                     {
                         "key":  "eporner",
                         "name":  "Eporner",
-                        "version":  "0.0.13",
+                        "version":  "0.0.14",
                         "type":  "video",
                         "category":  "adult",
                         "file":  "eporner.js",

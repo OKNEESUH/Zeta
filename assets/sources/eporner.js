@@ -9,7 +9,7 @@ Park.register({
     ru: {"成人视频目录、搜索与多清晰度 MP4": "Каталог видео для взрослых, поиск и MP4 разных качеств"},
     ar: {"成人视频目录、搜索与多清晰度 MP4": "دليل فيديو للبالغين مع البحث وملفات MP4 متعددة الجودة"},
   },
-  key: 'eporner', name: 'Eporner', version: '0.0.13', minAppVersion: '0.13.6', type: 'video', category: 'adult', language: 'en',
+  key: 'eporner', name: 'Eporner', version: '0.0.14', minAppVersion: '0.13.6', type: 'video', category: 'adult', language: 'en',
   color: '#e84b39', homepage: 'https://www.eporner.com/', description: '成人视频目录、搜索与多清晰度 MP4',
   domains: ['eporner.com'], network: {mode: 'native', vpnHint: true},
   media: {mode: 'native', scope: 'session', origin: 'https://www.eporner.com'},
@@ -71,7 +71,17 @@ Park.register({
       seen.add(m[1]); items.push({id: m[1], title, cover: c?.href || '', coverAspect: 16/9, url: u.href});
     }
     const next = doc.querySelector('a.nmnext[href]');
-    return {items, page, hasNext: !!next && new URL(next.getAttribute('href'), 'https://www.eporner.com').pathname === '/cat/' + slug + '/' + (page + 1) + '/'};
+    let hasNext = false;
+    if (next && next.getAttribute('aria-disabled') !== 'true' &&
+        !/(?:^|\s)(?:disabled|is-disabled)(?:\s|$)/i.test(next.getAttribute('class') || '') &&
+        !['', '#'].includes(String(next.getAttribute('href') || '').trim())) {
+      try {
+        const url = new URL(next.getAttribute('href'), 'https://www.eporner.com');
+        const nextPage = url.origin === 'https://www.eporner.com' && /^\/cat\/[a-z0-9-]+\/(\d+)\/$/.exec(url.pathname);
+        hasNext = !!nextPage && Number(nextPage[1]) > page;
+      } catch (_) { /* Ignore malformed pagination links. */ }
+    }
+    return {items, page, hasNext};
   },
   async feed(key, req) { if (key === 'categories') return this.categoryFeed(req); if (key !== 'recommended') throw Park.error('CONFIG', '未知推荐列表'); return this.listing(req); },
   async searchSuggestions(keyword) {

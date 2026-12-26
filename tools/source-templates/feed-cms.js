@@ -67,6 +67,37 @@
     if (!Number.isSafeInteger(page) || page < 1 || page > 100000) throw Park.error('CONFIG', '访问受限');
     return page;
   }
+  function hasNextPage(doc, page) {
+    const usable = node => {
+      const href = String(node.getAttribute('href') || '').trim();
+      return href && href !== '#' && !/^javascript:/i.test(href) &&
+        node.getAttribute('aria-disabled') !== 'true' &&
+        !/(?:^|\s)(?:disabled|is-disabled)(?:\s|$)/i.test(node.getAttribute('class') || '');
+    };
+    for (const node of doc.querySelectorAll('link[rel][href], a[href]')) {
+      if (!usable(node)) continue;
+      const rel = String(node.getAttribute('rel') || '').toLowerCase().split(/\s+/);
+      const classes = String(node.getAttribute('class') || '').toLowerCase().split(/\s+/);
+      const aria = String(node.getAttribute('aria-label') || node.getAttribute('title') || '').trim();
+      const label = text(node);
+      const hasNextClass = classes.some(value => /(^|[-_])next($|[-_])/.test(value));
+      const hasNextLabel = /^(?:next(?:\s+page)?|下一页|下页|下一頁|下頁)$/i.test(aria || label);
+      const symbolicNext = /^(?:›|»|→|>)$/.test(label) && !!node.closest('.pagination, .pager, .paginator, .page-nav, .page-navigator, .page-navigation, [class*="pagination"]');
+      if (rel.includes('next') || hasNextClass || hasNextLabel || symbolicNext) return true;
+    }
+    const pagers = doc.querySelectorAll('.pagination, .pager, .paginator, .page-nav, .page-navigator, .page-navigation, .page-list, [class*="pagination"]');
+    for (const pager of pagers) {
+      for (const link of pager.querySelectorAll('a[href]')) {
+        if (!usable(link)) continue;
+        const label = text(link), dataPage = Number(link.getAttribute('data-page'));
+        const pathPage = /(?:\/page\/|[?&](?:page|paged|p)=)(\d+)/i.exec(link.getAttribute('href') || '');
+        const linkedPage = /^\d+$/.test(label) ? Number(label) :
+          Number.isSafeInteger(dataPage) && dataPage > 0 ? dataPage : pathPage ? Number(pathPage[1]) : 0;
+        if (linkedPage > page) return true;
+      }
+    }
+    return false;
+  }
   function itemId(href, base) {
     try {
       const url = new URL(href, base);
@@ -251,7 +282,7 @@
           items.push({id, title, cover: image(card.querySelector('img'), base), mediaKind: 'article'});
         }
         if (!items.length && !doc.querySelector('.pagination, .tag-main-list, .video-list')) throw Park.error('PARSE', '加载失败');
-        return {items, page, hasNext: !!doc.querySelector('link[rel="next"], .pagination a.next')};
+        return {items, page, hasNext: hasNextPage(doc, page)};
       }
       for (const card of doc.querySelectorAll('article .post-card')) {
         const article = card.closest('article');
@@ -268,8 +299,7 @@
           uploaded: card.querySelector('[itemprop="datePublished"]')?.getAttribute('content') || ''});
       }
       if (!items.length && !doc.querySelector('#archive, .page-nav')) throw Park.error('PARSE', '加载失败');
-      const next = doc.querySelector('link[rel="next"], .page-navigator .next a');
-      return {items, page, hasNext: !!next};
+      return {items, page, hasNext: hasNextPage(doc, page)};
     },
     async feed(key, {page = 1, cursor, options = {}} = {}) {
       page = pageValue(page);
