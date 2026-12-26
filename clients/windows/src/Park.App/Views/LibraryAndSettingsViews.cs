@@ -734,6 +734,7 @@ public static class LibraryAndSettingsViews
 
         var filterBox = new TextBox { PlaceholderText = L.Tr("搜索") };
         var listContainer = new StackPanel { Spacing = 12 };
+        var healthByKey = new Dictionary<string, SiteHealthResult>(StringComparer.Ordinal);
 
         void RebuildList()
         {
@@ -755,6 +756,7 @@ public static class LibraryAndSettingsViews
 
                 var meta = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
                 var latencyTag = s.LastLatencyMs is { } ms and < 9000 ? $" · {ms} ms" : string.Empty;
+                var hasHealth = healthByKey.TryGetValue(s.Key, out var health);
                 meta.Children.Add(new TextBlock
                 {
                     Text = $"{s.Manifest.Name} ({L.DomainDisplayName(s.Manifest.Category)})",
@@ -763,10 +765,13 @@ public static class LibraryAndSettingsViews
                 });
                 meta.Children.Add(new TextBlock
                 {
-                    Text = $"{s.Key} · v{s.Manifest.Version}{latencyTag}",
+                    Text = hasHealth
+                        ? $"{s.Key} · v{s.Manifest.Version}{latencyTag} · {L.Tr(health!.Status)}{(health.ItemCount > 0 ? $" · {health.ItemCount} 项" : string.Empty)}{(health.ElapsedMs > 0 ? $" · {health.ElapsedMs} ms" : string.Empty)}"
+                        : $"{s.Key} · v{s.Manifest.Version}{latencyTag}",
                     FontFamily = ParkTheme.MonoFont,
                     FontSize = 11.5,
-                    Foreground = c.OnSurfaceVariant,
+                    Foreground = hasHealth && health!.Status is not "正常" && !health.Status.StartsWith("正常（", StringComparison.Ordinal)
+                        ? c.Error : c.OnSurfaceVariant,
                 });
                 g.Children.Add(meta);
 
@@ -834,6 +839,51 @@ public static class LibraryAndSettingsViews
         Grid.SetColumn(resetOrderBtn, 2);
         header.Children.Add(resetOrderBtn);
 
+        var maintenanceTools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        maintenanceTools.Children.Add(ParkKit.TonalButton(L.Tr("检查全部站点"), onClick: async () =>
+        {
+            if (probe is not null) { probe.Cancel(); return; }
+            using var active = new CancellationTokenSource();
+            probe = active;
+            cancelProbe.Visibility = Visibility.Visible;
+            statusBanner.Text = L.Tr("正在检查站点列表…");
+            statusBanner.Visibility = Visibility.Visible;
+            try
+            {
+                var results = await AppHost.Instance.Sources.CheckAllSitesAsync(active.Token);
+                healthByKey.Clear();
+                foreach (var result in results) healthByKey[result.Key] = result;
+                var skipped = results.Count(result => result.Status is "停用" or "不适用");
+                var ok = results.Count(result => result.Status == "正常" || result.Status.StartsWith("正常（", StringComparison.Ordinal));
+                var issues = results.Count - skipped - ok;
+                statusBanner.Text = $"站点检查完成：{ok} 正常、{issues} 项需处理、{skipped} 项已跳过。检查范围是默认列表页。";
+                RebuildList();
+            }
+            catch (OperationCanceledException) { statusBanner.Text = L.Tr("已取消"); }
+            catch (Exception ex) { statusBanner.Text = $"站点检查失败：{ex.Message}"; }
+            finally { probe = null; cancelProbe.Visibility = Visibility.Collapsed; }
+        }));
+        maintenanceTools.Children.Add(ParkKit.PrimaryButton(L.Tr("检查并更新官方源"), "\uE72C", async () =>
+        {
+            if (probe is not null) { probe.Cancel(); return; }
+            using var active = new CancellationTokenSource();
+            probe = active;
+            cancelProbe.Visibility = Visibility.Visible;
+            statusBanner.Text = L.Tr("正在检查官方源并验证更新…");
+            statusBanner.Visibility = Visibility.Visible;
+            try
+            {
+                var result = await AppHost.Instance.Sources.CheckAndUpdateOfficialSourcesAsync(active.Token);
+                statusBanner.Text = result.Updated == 0
+                    ? $"官方源检查完成：核对 {result.Checked} 条官方索引，当前没有可更新站点。"
+                    : $"官方源更新完成：核对 {result.Checked} 条官方索引，已更新 {result.Updated} 个站点。";
+                RebuildList();
+            }
+            catch (OperationCanceledException) { statusBanner.Text = L.Tr("已取消"); }
+            catch (Exception ex) { statusBanner.Text = $"官方源更新失败，现有源未切换：{ex.Message}"; }
+            finally { probe = null; cancelProbe.Visibility = Visibility.Collapsed; }
+        }));
+
         filterBox.TextChanged += (_, _) => RebuildList();
         stack.Unloaded += (_, _) => probe?.Cancel();
 
@@ -898,6 +948,7 @@ public static class LibraryAndSettingsViews
 
         stack.Children.Add(header);
         stack.Children.Add(orderTools);
+        stack.Children.Add(maintenanceTools);
         stack.Children.Add(domainTools);
         stack.Children.Add(statusBanner);
         stack.Children.Add(filterBox);

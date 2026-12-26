@@ -8,6 +8,8 @@
 
 不同站点提供的阅读、播放、评论、订阅和下载能力各不相同，以应用内实际显示为准。站点更新可能要求先升级应用。
 
+站点设置提供「检查全部站点」，它检查每个启用站点的默认列表第一页，并标记登录/验证、访问限制、空列表和错误；它不会验证每个子分区或媒体文件。另可手动运行「检查并更新官方源」，应用只会启用通过固定提交地址、SHA-256 与沙箱清单校验的较新官方插件。
+
 官方撤回的插件会在检查更新时提示确认删除，清理其设置、登录状态和持久化文件，保留已下载内容；个人插件不受影响。
 
 站内搜索和目录筛选可以分别记住。打开「记住筛选项」并应用后，再次进入同一站点搜索或栏目会恢复这些条件。日期范围包含首尾两天，仅显示有可识别日期的作品。鲲 Galgame 支持按资源平台、语言筛选搜索结果。E-Hentai 支持按最低评分筛选（0–5 星）。
@@ -27,7 +29,7 @@
 | 本子 / 漫画 | E-Hentai · 禁漫天堂 · nhentai · 绅士漫画 · 哔咔漫画 |
 | 里番 | Hanime1 · Hanime.tv · Rule34Video · Iwara · HentaiHaven |
 | JAV | MissAV · JableTV · 123AV · SupJav |
-| 成人视频 | Pornhub · XVideos · xHamster · PimpBunny · 91视频 · SpankBang · Eporner · Thumbzilla · iXXX · TubeSafari · 肉视频 |
+| 成人视频 | Pornhub · XVideos · xHamster · PimpBunny · SpankBang · Eporner · Thumbzilla · iXXX · TubeSafari · 肉视频 |
 | 短视频 | Tik.porn · Fyptt · SOOP 短视频 · Pornhub Shorties · SWAG 短视频 · PopkonTV 短视频 · RedGifs |
 | AI 短剧 | 黄豆短剧 · 91短剧 · 黄果短剧 · 肉视频短剧 |
 | 录播 | KoreanBJ.club 录播 · SOOP 录播 · PopkonTV 录播 · CamwhoresBay 亚洲录播 |

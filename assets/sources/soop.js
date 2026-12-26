@@ -141,7 +141,7 @@ Park.register({
       "直播间需要 SOOP 登录、成人认证或订阅；请使用上方登录按钮": "يتطلب هذا البث تسجيل الدخول إلى SOOP أو التحقق من العمر أو الاشتراك. استخدم زر تسجيل الدخول في الأعلى"
     }
   },
-  key: 'soop', name: 'SOOP', version: '0.0.15', minAppVersion: '0.9.2', type: 'video', category: 'live', language: 'ko',
+  key: 'soop', name: 'SOOP', version: '0.0.16', minAppVersion: '0.9.2', type: 'video', category: 'live', language: 'ko',
   color: '#0569FF', description: 'SOOP 直播分类与账号关注频道',
   homepage: 'https://www.sooplive.co.kr/', domains: ['sooplive.co.kr', 'sooplive.com'],
   network: {mode: 'auto', origin: 'https://play.sooplive.co.kr', vpnHint: true},
@@ -343,6 +343,58 @@ Park.register({
     const queries = {sexy: ['섹시', '비키니', '란제리'], sexyDance: ['섹시댄스', '댄스']};
     if (!Object.prototype.hasOwnProperty.call(queries, key)) throw Park.error('CONFIG', '未知直播列表');
     const page = this.page(req.page);
+    if (key === 'sexyDance') {
+      let rawPage = page;
+      if (req.cursor !== undefined && req.cursor !== null) {
+        if (!/^[1-9]\d{0,5}$/.test(String(req.cursor))) throw Park.error('CONFIG', '直播数据无效');
+        rawPage = Number(req.cursor);
+      }
+      // The broad "dance" query contains many unrelated rooms. Its source-level
+      // page can be non-empty while every row is removed by matchesDance(). Page
+      // forward to the next filtered result and expose hasNext only when another
+      // matching page exists, so the UI never offers a known-empty continuation.
+      const filteredPage = async raw => {
+        const results = await Promise.allSettled(queries[key].map(async keyword => ({
+          keyword, data: await this.searchRows(keyword, raw),
+        })));
+        const failed = results.filter(result => result.status === 'rejected');
+        if (failed.some(result => result.reason?.code === 'CANCELLED') || failed.length === results.length) {
+          throw failed[0].reason;
+        }
+        const unique = new Map();
+        let hasNext = false;
+        for (const result of results) {
+          if (result.status !== 'fulfilled') continue;
+          const {keyword, data} = result.value;
+          hasNext ||= data.hasNext;
+          const rows = keyword === '댄스' ? data.rows.filter(row => this.matchesDance(row)) : data.rows;
+          for (const item of this.list(rows, raw, data.hasNext).items) unique.set(item.id, item);
+        }
+        return {items: [...unique.values()], hasNext};
+      };
+      let current = null;
+      for (let skipped = 0; skipped < 12; skipped++, rawPage++) {
+        current = await filteredPage(rawPage);
+        if (current.items.length || !current.hasNext) break;
+      }
+      if (!current?.items.length) {
+        const hasNext = current?.hasNext === true;
+        return {items: [], page, hasNext, ...(hasNext ? {cursor: String(rawPage)} : {})};
+      }
+      if (!current.hasNext) return {items: current.items, page, hasNext: false};
+      let nextCursor = null, lookahead = rawPage + 1, canContinue = true;
+      for (let checked = 0; checked < 12 && canContinue; checked++, lookahead++) {
+        const next = await filteredPage(lookahead);
+        if (next.items.length) {
+          nextCursor = String(lookahead);
+          break;
+        }
+        canContinue = next.hasNext;
+      }
+      if (!nextCursor && canContinue) nextCursor = String(lookahead);
+      return {items: current.items, page, hasNext: !!nextCursor,
+        ...(nextCursor ? {cursor: nextCursor} : {})};
+    }
     const results = await Promise.allSettled(queries[key].map(async keyword => ({
       keyword, data: await this.searchRows(keyword, page),
     })));

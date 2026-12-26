@@ -365,6 +365,13 @@
         throw new ParkError(ErrorCode.CONFIG, '访问受限');
       }
       let target = new URL(path, base);
+      if (config.browserFallback && ['GET', 'HEAD'].includes(String(options.method || 'GET').toUpperCase())) {
+        const response = await source.http.request({...options, url: target.href, mode: 'auto', origin: base, followRedirects: true});
+        if (new URL(response.url || target.href).origin !== base) {
+          throw new ParkError(ErrorCode.BLOCKED, '访问受限', {diagnostics: {reason: 'FIREWALL_BLOCKED'}});
+        }
+        return response;
+      }
       for (let hop = 0; hop < 5; hop++) {
         if (target.origin !== base || target.username || target.password) throw new ParkError(ErrorCode.BLOCKED, '访问受限', {diagnostics: {reason: 'FIREWALL_BLOCKED'}});
         const response = await source.http.request({...options, url: target.href, followRedirects: false, mode: 'native'});

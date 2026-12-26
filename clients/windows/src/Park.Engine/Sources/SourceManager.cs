@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Park.Core;
 using Park.Core.Configuration;
 using Park.Core.Diagnostics;
 using Park.Core.Lifecycle;
@@ -100,6 +101,7 @@ public sealed partial class SourceManager
         if (!File.Exists(indexPath)) return;
 
         var cachePath = Path.Combine(AppPaths.DataRoot, "source_manifests.json");
+        var officialOverrides = await ReadOfficialSourceOverridesAsync(ct).ConfigureAwait(false);
         JsonObject cachedManifests = [];
         var cacheDirty = false;
         if (File.Exists(cachePath))
@@ -143,8 +145,27 @@ public sealed partial class SourceManager
             if (!File.Exists(scriptPath)) continue;
             _bundledOrder.Add(key);
 
+            var effectiveScriptPath = scriptPath;
             var scriptBytes = await File.ReadAllBytesAsync(scriptPath, ct).ConfigureAwait(false);
             var sha = Convert.ToHexStringLower(SHA256.HashData(scriptBytes));
+            if (officialOverrides.TryGetValue(key, out var officialOverride) &&
+                IsVersionNewer(officialOverride.Version, entry.TryGetProperty("version", out var bundledVersion) ? bundledVersion.GetString() : null))
+            {
+                var overridePath = Path.Combine(AppPaths.InstalledSourcesDir, key + ".js");
+                try
+                {
+                    var overrideBytes = await File.ReadAllBytesAsync(overridePath, ct).ConfigureAwait(false);
+                    var overrideHash = Convert.ToHexStringLower(SHA256.HashData(overrideBytes));
+                    if (overrideHash == officialOverride.Sha256 && IsOfficialSourceAssetUrl(officialOverride.Url, key))
+                    {
+                        effectiveScriptPath = overridePath;
+                        scriptBytes = overrideBytes;
+                        sha = overrideHash;
+                    }
+                }
+                catch (FileNotFoundException) { }
+                catch (DirectoryNotFoundException) { }
+            }
             var cacheKey = $"{key}:{sha}:{runtimeHash}";
             var code = Encoding.UTF8.GetString(scriptBytes);
 
@@ -155,16 +176,50 @@ public sealed partial class SourceManager
             }
             else
             {
-                var synthesized = SynthesizeStaticManifestFromIndexAndScript(entry, code);
-                manifest = SourceManifest.FromJson(synthesized);
-                cachedManifests[cacheKey] = synthesized;
-                cacheDirty = true;
+                if (effectiveScriptPath != scriptPath)
+                {
+                    var probe = await _js.ProbeScriptAsync(code, HostWindowHandle, ct).ConfigureAwait(false);
+                    if (probe.Key != key || probe.Manifest.Key != key || probe.Manifest.Version != officialOverride!.Version ||
+                        probe.Manifest.RawManifest["apiVersion"]?.GetValue<int>() != PublicContract.ApiVersion)
+                    {
+                        effectiveScriptPath = scriptPath;
+                        scriptBytes = await File.ReadAllBytesAsync(scriptPath, ct).ConfigureAwait(false);
+                        sha = Convert.ToHexStringLower(SHA256.HashData(scriptBytes));
+                        code = Encoding.UTF8.GetString(scriptBytes);
+                        var bundledCacheKey = $"{key}:{sha}:{runtimeHash}";
+                        if (cachedManifests[bundledCacheKey] is JsonObject bundledHit)
+                        {
+                            manifest = SourceManifest.FromJson(bundledHit);
+                            cacheKey = bundledCacheKey;
+                        }
+                        else
+                        {
+                            var synthesized = SynthesizeStaticManifestFromIndexAndScript(entry, code);
+                            manifest = SourceManifest.FromJson(synthesized);
+                            cachedManifests[bundledCacheKey] = synthesized;
+                            cacheDirty = true;
+                        }
+                    }
+                    else
+                    {
+                        manifest = probe.Manifest;
+                        cachedManifests[cacheKey] = manifest.RawManifest.DeepClone();
+                        cacheDirty = true;
+                    }
+                }
+                else
+                {
+                    var synthesized = SynthesizeStaticManifestFromIndexAndScript(entry, code);
+                    manifest = SourceManifest.FromJson(synthesized);
+                    cachedManifests[cacheKey] = synthesized;
+                    cacheDirty = true;
+                }
             }
 
             _records[key] = new InstalledSourceRecord
             {
                 Key = key,
-                ScriptPath = scriptPath,
+                ScriptPath = effectiveScriptPath,
                 ScriptSha256 = sha,
                 Manifest = manifest,
                 ReverseSearchCategory = entry.TryGetProperty("reverseSearchCategory", out var group) ? group.GetString() ?? "general" : "general",

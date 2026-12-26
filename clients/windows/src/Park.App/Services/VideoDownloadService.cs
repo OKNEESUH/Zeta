@@ -144,7 +144,7 @@ internal static class VideoDownloadService
     /// <summary>
     /// 下载一条线路的媒体：HLS 清单（#EXTM3U）分片拼成单个文件（带独立音轨的 master 仍用本地 playlist 布局）；
     /// 直链（mp4/mp3/m4a…）按响应类型与文件头选择扩展名，流式写入。文件名取作品/章节标题主干。
-    /// 返回落盘文件名与字节数；数据无效或请求失败返回 null。
+    /// 返回落盘文件名与字节数；无效媒体返回 null，HTTP/网络错误保留明确错误，用户取消继续向上传播。
     /// </summary>
     private static async Task<(string Name, long Size)?> DownloadMediaAsync(Uri start, string baseName, int ordinal,
         string directory, ISet<string> used, Action<double, long, long?> onProgress, CancellationToken ct)
@@ -153,7 +153,7 @@ internal static class VideoDownloadService
         {
             using var response = await Loopback.GetAsync(start, HttpCompletionOption.ResponseHeadersRead, ct)
                 .ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode) return null;
+            if (!response.IsSuccessStatusCode) throw HttpFailure(response);
             using var stream = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
             var head = new byte[16];
             var read = 0;
@@ -264,8 +264,10 @@ internal static class VideoDownloadService
             }
             finally { rangeResponse?.Dispose(); }
         }
-        catch (HttpRequestException) { return null; }
-        catch (IOException) { return null; }
+        catch (HttpRequestException)
+        {
+            throw new SourceError("NETWORK", "媒体请求失败");
+        }
     }
 
     private static bool HasMatchingPrefix(string partialPath, ReadOnlySpan<byte> currentHead)
@@ -522,25 +524,39 @@ internal static class VideoDownloadService
         try
         {
             using var response = await Loopback.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode) return null;
+            if (!response.IsSuccessStatusCode) throw HttpFailure(response);
             return await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
         }
-        catch (Exception error) when (error is HttpRequestException or TaskCanceledException or IOException)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            return null;
+            throw;
         }
+        catch (OperationCanceledException) { throw new SourceError("TIMEOUT", "媒体请求超时"); }
+        catch (HttpRequestException) { throw new SourceError("NETWORK", "媒体请求失败"); }
+        catch (IOException) { throw new SourceError("NETWORK", "媒体数据传输中断"); }
     }
 
     private static async Task<byte[]?> FetchBytesAsync(Uri uri, CancellationToken ct)
     {
         try
         {
-            return await Loopback.GetByteArrayAsync(uri, ct).ConfigureAwait(false);
+            using var response = await Loopback.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode) throw HttpFailure(response);
+            return await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
         }
-        catch (Exception error) when (error is HttpRequestException or TaskCanceledException or IOException)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            return null;
+            throw;
         }
+        catch (OperationCanceledException) { throw new SourceError("TIMEOUT", "媒体请求超时"); }
+        catch (HttpRequestException) { throw new SourceError("NETWORK", "媒体请求失败"); }
+        catch (IOException) { throw new SourceError("NETWORK", "媒体数据传输中断"); }
+    }
+
+    private static SourceError HttpFailure(HttpResponseMessage response)
+    {
+        var status = (int)response.StatusCode;
+        return new SourceError("HTTP", $"媒体请求失败（HTTP {status}）", status: status);
     }
 
     private static async Task<(string? Directory, JsonObject? State)> ReadTaskAsync(string uid, CancellationToken ct)

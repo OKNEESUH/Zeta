@@ -2165,5 +2165,18 @@
   "切换启动方式后会自动保存设置并重启 Zeta，重启后生效；请先保存好当前工作。": "Switching the launch mode saves the setting and restarts Cangshu Station automatically. The change takes effect after restart; save your current work first.",
   "无法自动重启 Zeta，已恢复原来的启动方式。请保存好当前工作后重试。": "Could not restart Cangshu Station automatically. The previous launch mode has been restored. Save your current work and try again.",
   "天空蓝": "Sky blue",
-  "仓鼠站": "Cangshu Station"
+  "仓鼠站": "Cangshu Station",
+  "检查全部站点": "Check all sites",
+  "检查并更新官方源": "Check and update official sources",
+  "正在检查站点列表…": "Checking site lists…",
+  "正在检查官方源并验证更新…": "Checking official sources and validating updates…",
+  "停用": "Disabled",
+  "正常": "Healthy",
+  "正常（本页为空，仍有后续）": "Healthy (this page is empty; more pages exist)",
+  "空列表": "Empty list",
+  "需要登录/验证": "Login or verification required",
+  "请求受限": "Request blocked",
+  "站点或资源不存在": "Site or item not found",
+  "错误": "Error",
+  "不适用": "Not applicable"
 }

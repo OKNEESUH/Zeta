@@ -8,7 +8,7 @@ Park.register({
     ru: {"频道": "Канал"},
     ar: {"频道": "القناة"},
   },
-  key: 'catalog-mgs', name: 'MGStage', version: '0.0.9', minAppVersion: '0.11.0',
+  key: 'catalog-mgs', name: 'MGStage', version: '0.0.10', minAppVersion: '0.11.0',
   type: 'video', category: 'jav', metadataOnly: true,
   description: '排行榜与作品资料', homepage: 'https://www.mgstage.com/',
   domains: ['mgstage.com'],
@@ -31,6 +31,8 @@ Park.register({
   async apiJson(url) {
     try { return await this.http.json(url); }
     catch (error) {
+      if ([403, 451].includes(Number(error?.status)))
+        throw Park.error('BLOCKED', 'MGStage 当前网络或地区被原站拒绝，请确认可访问的日本地区线路后重试', {status: Number(error.status)});
       if (/响应不是 JSON|Unexpected token|<html/i.test(String(error?.message || '')))
         throw Park.error('BLOCKED', 'MGStage 原站拒绝当前网络访问，请使用日本地区 VPN 或代理后重试');
       throw error;

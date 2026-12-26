@@ -1,7 +1,7 @@
 /* 由 tools/build_feed_sources.mjs 生成；请修改模板与站点配置。 */
 (function () {
   'use strict';
-  const SITE = {"key":"feed51cg","name":"51吃瓜网","version":"0.0.17","names":{"zh-Hant":"51吃瓜網","en":"51CG","ja":"51吃瓜網","ko":"51CG","es":"51CG","ru":"51CG","ar":"51CG"},"home":"https://51cg1.com","domain":"51cg1.com","hostPattern":"^(?:www\\.)?51cg[0-9]+\\.com$","linkPattern":"(?:www\\.)?51cg[0-9]+\\.com"};
+  const SITE = {"key":"feed51cg","name":"51吃瓜网","version":"0.0.19","names":{"zh-Hant":"51吃瓜網","en":"51CG","ja":"51吃瓜網","ko":"51CG","es":"51CG","ru":"51CG","ar":"51CG"},"home":"https://51cg1.com","domain":"51cg1.com","hostPattern":"^(?:www\\.)?51cg[0-9]+\\.com$","linkPattern":"(?:www\\.)?51cg[0-9]+\\.com"};
   const catalogCache = new Map();
   // Dynamic filters are shown as a ComboBox in the desktop UI, so each request
   // carries one selected value. Keep accepting arrays for older saved settings.
@@ -11,9 +11,15 @@
     initialOrigin: SITE.home,
     accept: origin => new RegExp(SITE.hostPattern).test(new URL(origin).hostname),
     async discover(http) {
-      const response = await http.get(SITE.release, {mode: 'native', followRedirects: false, timeout: 15000});
+      const response = await http.get(SITE.release, {
+        mode: SITE.browserFallback ? 'auto' : 'native', followRedirects: !!SITE.browserFallback, timeout: 15000,
+      });
       http.ensureOk(response);
-      if (response.url !== SITE.release || typeof response.body !== 'string' || response.body.length > 2097152) {
+      let releasePage;
+      try { releasePage = new URL(response.url || SITE.release); } catch (_) { throw Park.error('PARSE', '加载失败'); }
+      if (releasePage.protocol !== 'https:' || releasePage.username || releasePage.password || releasePage.port ||
+          !Park.url.parse(releasePage.href, SITE.release, SITE.domains || [SITE.domain]) ||
+          typeof response.body !== 'string' || response.body.length > 2097152) {
         throw Park.error('PARSE', '加载失败');
       }
       let html = response.body;
@@ -27,7 +33,7 @@
       const doc = Park.html.parse(html), result = [];
       for (const node of doc.querySelectorAll(SITE.releaseSelector)) {
         try {
-          const candidate = new URL(node.getAttribute('href'), SITE.release);
+          const candidate = new URL(node.getAttribute('href'), releasePage.href);
           if (candidate.protocol === 'https:' && !candidate.username && !candidate.password && !candidate.port &&
               candidate.pathname === '/' && !candidate.search && !candidate.hash &&
               new RegExp(SITE.hostPattern).test(candidate.hostname)) result.push(candidate.origin);
@@ -356,7 +362,7 @@
     },
     async searchLink(value, {page = 1} = {}) {
       page = pageValue(page);
-      const parsed = Park.url.parse(value, SITE.home, [SITE.domain]);
+      const parsed = Park.url.parse(value, SITE.home, SITE.domains || [SITE.domain]);
       if (!parsed || parsed.search || !/^\/tag\/[^/]+\/$/.test(parsed.pathname)) throw Park.error('CONFIG', '访问受限');
       const path = parsed.pathname + (page === 1 ? '' : (SITE.archive ? 'page/' : '') + page + '/');
       return this.cards(await this.document(path), page);

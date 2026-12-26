@@ -1,9 +1,18 @@
 Park.register({
-  key: 'catalog-dlsite', name: 'DLsite', version: '0.0.9', minAppVersion: '0.11.0',
+  key: 'catalog-dlsite', name: 'DLsite', version: '0.0.10', minAppVersion: '0.11.0',
   type: 'comic', category: 'doujin', metadataOnly: true,
   description: '排行榜与作品资料', homepage: 'https://www.dlsite.com/',
   domains: ['dlsite.com', 'dlsite.jp'], network: { vpnHint: true },
   imageHeaders: { Referer: 'https://www.dlsite.com/' },
+  ensureAvailable(response) {
+    this.http.ensureOk(response);
+    let path = '';
+    try { path = new URL(response.url || this.homepage).pathname; } catch (_) { /* The request wrapper validates URLs. */ }
+    if (/^\/home\/restricted-access-notice\/?$/i.test(path)) {
+      throw Park.error('BLOCKED', 'DLsite 当前区域限制访问');
+    }
+    return response;
+  },
   defaultFeed: 'maniax',
   feeds: [['maniax', '同人漫画'], ['books', '成年漫画']].map(([key,label]) => ({key, label, options: [
     {key: 'sort', label: '排序', dynamic: true, default: 'trend'},
@@ -19,7 +28,8 @@ Park.register({
   async filterOptions(req) {
     const floor=req.feed || req.values?.floor || 'maniax';
     if (!['maniax','books'].includes(floor)) throw Park.error('CONFIG','未知列表');
-    const body = await this.http.text(`${this.homepage}${floor}/fsr/=/work_category/${floor==='books'?'books':'doujin'}/order/release_d/per_page/30/`);
+    const response = this.ensureAvailable(await this.http.get(`${this.homepage}${floor}/fsr/=/work_category/${floor==='books'?'books':'doujin'}/order/release_d/per_page/30/`));
+    const body = response.body;
     const key = req.filter === 'sort' ? 'order' : req.filter;
     if (!['order', 'work_type_category', 'genre'].includes(key)) throw Park.error('CONFIG', '筛选参数无效');
     const match = body.match(new RegExp('"' + key + '":(\\[[\\s\\S]*?\\])'));
@@ -39,7 +49,7 @@ Park.register({
     let path = `${floor}/fsr/=/work_category/${floor==='books'?'books':'doujin'}/order/${encodeURIComponent(filters.sort || 'trend')}/per_page/30/page/${page}/`;
     if (keyword) path += `keyword/${encodeURIComponent(keyword)}/`;
     for (const key of ['work_type_category', 'genre']) if (filters[key]) path += `${key}/${encodeURIComponent(filters[key])}/`;
-    const response = this.http.ensureOk(await this.http.get(this.homepage + path));
+    const response = this.ensureAvailable(await this.http.get(this.homepage + path));
     const doc = Park.html.parse(response.body), seen = new Set();
     if (/一致する作品は見つかりませんでした|条件に一致する作品はありません/.test(Park.html.text(doc.querySelector('.work_not_found .lead')))) return {items:[],page,hasNext:false};
     const items = [...doc.querySelectorAll('.work_name a[href]')].map(a => {
@@ -103,8 +113,7 @@ Park.register({
           supplied.pathname !== expected.pathname) throw Park.error('CONFIG', '作品编号无效');
       url = supplied.href;
     }
-    const response = await this.http.get(url, {});
-    this.http.ensureOk(response);
+    const response = this.ensureAvailable(await this.http.get(url, {}));
     const doc = Park.html.parse(response.body);
     const meta = key => doc.querySelector(`meta[property="${key}"]`)?.getAttribute('content') || '';
     const text = selector => selector ? Park.html.text(doc.querySelector(selector)) : '';

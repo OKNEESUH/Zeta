@@ -1,7 +1,7 @@
 /* 由 tools/build_feed_sources.mjs 生成；请修改模板与站点配置。 */
 (function () {
   'use strict';
-  const SITE = {"key":"feedheiliao","name":"黑料网","version":"0.0.16","names":{"zh-Hant":"黑料網","en":"Heiliao","ja":"黒料網","ko":"헤이랴오","es":"Heiliao","ru":"Heiliao","ar":"Heiliao"},"homepage":"https://155.fun","home":"https://38xh6.kymtgldb.cc","domain":"heiliao.com","domains":["heiliao.com","lalkwynb.cc","drtluttz.cc","gyvrpzjq.cc","bwpbxrtft.cc","kymtgldb.cc","vlndzqyr.cc","xzhtkqrz.cc","d16nzzf8yas5n5.cloudfront.net"],"archive":true,"release":"https://www.heiliao88.com/","releaseSelector":"a.tz-line[href]","hostPattern":"^(?:www\\.)?heiliao[0-9]*\\.com$|^[a-z0-9]{4,}\\.(?:lalkwynb|drtluttz|gyvrpzjq|bwpbxrtft|kymtgldb|vlndzqyr|xzhtkqrz)\\.cc$|^d16nzzf8yas5n5\\.cloudfront\\.net$","linkPattern":"(?:www\\.)?heiliao[0-9]*\\.com|(?:lalkwynb|drtluttz|gyvrpzjq|bwpbxrtft|kymtgldb|vlndzqyr|xzhtkqrz)\\.cc"};
+  const SITE = {"key":"feedheiliao","name":"黑料网","version":"0.0.21","names":{"zh-Hant":"黑料網","en":"Heiliao","ja":"黒料網","ko":"헤이랴오","es":"Heiliao","ru":"Heiliao","ar":"Heiliao"},"homepage":"https://155.fun","home":"https://9ckde.vrcqovbg.cc","domain":"heiliao.com","domains":["heiliao.com","155.fun","heiliao88.com","lalkwynb.cc","drtluttz.cc","gyvrpzjq.cc","bwpbxrtft.cc","kymtgldb.cc","vlndzqyr.cc","xzhtkqrz.cc","awibchuz.cc","xxvmjszl.cc","vrcqovbg.cc","uyntpfgo.cc","d16nzzf8yas5n5.cloudfront.net","d2lll1ir9be2c8.cloudfront.net"],"archive":true,"browserFallback":true,"release":"https://www.heiliao88.com/","releaseSelector":"a.tz-line-link[href], a.tz-line[href]","hostPattern":"^(?:www\\.)?heiliao[0-9]*\\.com$|^[a-z0-9-]{4,}\\.(?:lalkwynb|drtluttz|gyvrpzjq|bwpbxrtft|kymtgldb|vlndzqyr|xzhtkqrz|awibchuz|xxvmjszl|vrcqovbg|uyntpfgo)\\.cc$|^(?:d16nzzf8yas5n5|d2lll1ir9be2c8)\\.cloudfront\\.net$","linkPattern":"(?:www\\.)?heiliao[0-9]*\\.com|(?:lalkwynb|drtluttz|gyvrpzjq|bwpbxrtft|kymtgldb|vlndzqyr|xzhtkqrz|awibchuz|xxvmjszl|vrcqovbg|uyntpfgo)\\.cc"};
   const catalogCache = new Map();
   // Dynamic filters are shown as a ComboBox in the desktop UI, so each request
   // carries one selected value. Keep accepting arrays for older saved settings.
@@ -10,10 +10,17 @@
   const resolver = SITE.release ? Park.createDomainResolver({
     initialOrigin: SITE.home,
     accept: origin => new RegExp(SITE.hostPattern).test(new URL(origin).hostname),
+    browserFallback: true,
     async discover(http) {
-      const response = await http.get(SITE.release, {mode: 'native', followRedirects: false, timeout: 15000});
+      const response = await http.get(SITE.release, {
+        mode: SITE.browserFallback ? 'auto' : 'native', followRedirects: !!SITE.browserFallback, timeout: 15000,
+      });
       http.ensureOk(response);
-      if (response.url !== SITE.release || typeof response.body !== 'string' || response.body.length > 2097152) {
+      let releasePage;
+      try { releasePage = new URL(response.url || SITE.release); } catch (_) { throw Park.error('PARSE', '加载失败'); }
+      if (releasePage.protocol !== 'https:' || releasePage.username || releasePage.password || releasePage.port ||
+          !Park.url.parse(releasePage.href, SITE.release, SITE.domains || [SITE.domain]) ||
+          typeof response.body !== 'string' || response.body.length > 2097152) {
         throw Park.error('PARSE', '加载失败');
       }
       let html = response.body;
@@ -27,7 +34,7 @@
       const doc = Park.html.parse(html), result = [];
       for (const node of doc.querySelectorAll(SITE.releaseSelector)) {
         try {
-          const candidate = new URL(node.getAttribute('href'), SITE.release);
+          const candidate = new URL(node.getAttribute('href'), releasePage.href);
           if (candidate.protocol === 'https:' && !candidate.username && !candidate.password && !candidate.port &&
               candidate.pathname === '/' && !candidate.search && !candidate.hash &&
               new RegExp(SITE.hostPattern).test(candidate.hostname)) result.push(candidate.origin);
@@ -356,7 +363,7 @@
     },
     async searchLink(value, {page = 1} = {}) {
       page = pageValue(page);
-      const parsed = Park.url.parse(value, SITE.home, [SITE.domain]);
+      const parsed = Park.url.parse(value, SITE.home, SITE.domains || [SITE.domain]);
       if (!parsed || parsed.search || !/^\/tag\/[^/]+\/$/.test(parsed.pathname)) throw Park.error('CONFIG', '访问受限');
       const path = parsed.pathname + (page === 1 ? '' : (SITE.archive ? 'page/' : '') + page + '/');
       return this.cards(await this.document(path), page);

@@ -11,6 +11,16 @@ for (const key of keys) {
     error(code, message) { return Object.assign(new Error(message), {code}); },
   };
   const code = fs.readFileSync(new URL(`../assets/sources/${key}.js`, import.meta.url), 'utf8');
+  const site = JSON.parse(code.match(/const SITE = (.*);/)[1]);
+  park.url = {
+    parse(value, base, domains) {
+      try {
+        const parsed = new URL(value, base);
+        const allowed = !domains || domains.some(domain => parsed.hostname === domain || parsed.hostname.endsWith('.' + domain));
+        return parsed.protocol === 'https:' && allowed ? parsed : null;
+      } catch { return null; }
+    },
+  };
   vm.runInNewContext(code, {Park: park}, {filename: `${key}.js`});
   assert.ok(definition, `${key} should register a source`);
   for (const filter of ['category', 'tag']) {
@@ -31,6 +41,13 @@ for (const key of keys) {
       page: 1, options: {tagPage: 1, [filter]: [choice]},
     }), error => error === reachedListing, `${key}/${filter} should retain compatibility with saved arrays`);
   }
+
+  let requestedPath = '';
+  definition.document = async path => { requestedPath = path; return {}; };
+  definition.cards = (_doc, page) => ({items: [{id: 'example'}], page, hasNext: false});
+  const tagPage = await definition.searchLink.call(definition, new URL('/tag/example/', site.home).href, {page: 1});
+  assert.equal(requestedPath, '/tag/example/', `${key} should accept tag links on its declared mirror domains`);
+  assert.equal(tagPage.items[0].id, 'example');
 }
 
 let tubeSafari;

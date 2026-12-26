@@ -10,10 +10,16 @@
   const resolver = SITE.release ? Park.createDomainResolver({
     initialOrigin: SITE.home,
     accept: origin => new RegExp(SITE.hostPattern).test(new URL(origin).hostname),
-    async discover(http) {
-      const response = await http.get(SITE.release, {mode: 'native', followRedirects: false, timeout: 15000});
+    __RESOLVER_BROWSER_OPTION__async discover(http) {
+      const response = await http.get(SITE.release, {
+        mode: SITE.browserFallback ? 'auto' : 'native', followRedirects: !!SITE.browserFallback, timeout: 15000,
+      });
       http.ensureOk(response);
-      if (response.url !== SITE.release || typeof response.body !== 'string' || response.body.length > 2097152) {
+      let releasePage;
+      try { releasePage = new URL(response.url || SITE.release); } catch (_) { throw Park.error('PARSE', '加载失败'); }
+      if (releasePage.protocol !== 'https:' || releasePage.username || releasePage.password || releasePage.port ||
+          !Park.url.parse(releasePage.href, SITE.release, SITE.domains || [SITE.domain]) ||
+          typeof response.body !== 'string' || response.body.length > 2097152) {
         throw Park.error('PARSE', '加载失败');
       }
       let html = response.body;
@@ -27,7 +33,7 @@
       const doc = Park.html.parse(html), result = [];
       for (const node of doc.querySelectorAll(SITE.releaseSelector)) {
         try {
-          const candidate = new URL(node.getAttribute('href'), SITE.release);
+          const candidate = new URL(node.getAttribute('href'), releasePage.href);
           if (candidate.protocol === 'https:' && !candidate.username && !candidate.password && !candidate.port &&
               candidate.pathname === '/' && !candidate.search && !candidate.hash &&
               new RegExp(SITE.hostPattern).test(candidate.hostname)) result.push(candidate.origin);
@@ -356,7 +362,7 @@
     },
     async searchLink(value, {page = 1} = {}) {
       page = pageValue(page);
-      const parsed = Park.url.parse(value, SITE.home, [SITE.domain]);
+      const parsed = Park.url.parse(value, SITE.home, SITE.domains || [SITE.domain]);
       if (!parsed || parsed.search || !/^\/tag\/[^/]+\/$/.test(parsed.pathname)) throw Park.error('CONFIG', '访问受限');
       const path = parsed.pathname + (page === 1 ? '' : (SITE.archive ? 'page/' : '') + page + '/');
       return this.cards(await this.document(path), page);

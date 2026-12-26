@@ -75,7 +75,7 @@
                     {
                         "key":  "feedheiliao",
                         "name":  "黑料网",
-                        "version":  "0.0.16",
+                        "version":  "0.0.21",
                         "type":  "article",
                         "category":  "feed",
                         "file":  "feedheiliao.js",
@@ -85,7 +85,7 @@
                     {
                         "key":  "feedmrds",
                         "name":  "每日大赛",
-                        "version":  "0.0.17",
+                        "version":  "0.0.21",
                         "type":  "article",
                         "category":  "feed",
                         "file":  "feedmrds.js",
@@ -95,7 +95,7 @@
                     {
                         "key":  "feed51cg",
                         "name":  "51吃瓜网",
-                        "version":  "0.0.17",
+                        "version":  "0.0.19",
                         "type":  "article",
                         "category":  "feed",
                         "file":  "feed51cg.js",
@@ -363,19 +363,9 @@
                         "minAppVersion":  "0.13.6"
                     },
                     {
-                        "key":  "porn91",
-                        "name":  "91视频",
-                        "version":  "0.0.15",
-                        "type":  "video",
-                        "category":  "adult",
-                        "file":  "porn91.js",
-                        "description":  "成人视频社区，支持推荐、搜索和原画播放",
-                        "minAppVersion":  "0.13.6"
-                    },
-                    {
                         "key":  "spankbang",
                         "name":  "SpankBang",
-                        "version":  "0.0.12",
+                        "version":  "0.0.13",
                         "type":  "video",
                         "category":  "adult",
                         "file":  "spankbang.js",
@@ -575,7 +565,7 @@
                     {
                         "key":  "camwhoresbay_recording",
                         "name":  "CamwhoresBay 亚洲录播",
-                        "version":  "0.0.7",
+                        "version":  "0.0.8",
                         "type":  "video",
                         "category":  "recording",
                         "file":  "camwhoresbay_recording.js",
@@ -615,7 +605,7 @@
                     {
                         "key":  "soop",
                         "name":  "SOOP",
-                        "version":  "0.0.15",
+                        "version":  "0.0.16",
                         "type":  "video",
                         "category":  "live",
                         "file":  "soop.js",
@@ -635,7 +625,7 @@
                     {
                         "key":  "sinparty",
                         "name":  "SinParty",
-                        "version":  "0.0.9",
+                        "version":  "0.0.10",
                         "type":  "video",
                         "category":  "live",
                         "file":  "sinparty.js",
@@ -883,7 +873,7 @@
                     {
                         "key":  "catalog-dlsite",
                         "name":  "DLsite",
-                        "version":  "0.0.9",
+                        "version":  "0.0.10",
                         "type":  "comic",
                         "category":  "doujin",
                         "file":  "catalog-dlsite.js",
@@ -905,7 +895,7 @@
                     {
                         "key":  "catalog-mgs",
                         "name":  "MGStage",
-                        "version":  "0.0.9",
+                        "version":  "0.0.10",
                         "type":  "video",
                         "category":  "jav",
                         "file":  "catalog-mgs.js",

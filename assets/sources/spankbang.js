@@ -9,12 +9,12 @@ Park.register({
     "ru": {"站点年龄确认未自动完成，请重试": "Автоматическое подтверждение возраста не завершено. Повторите попытку.", "综合成人视频，支持推荐、搜索与多清晰度MP4；站点验证在后台处理": "Видео для взрослых: рекомендации, поиск и MP4 разного качества; проверка сайта в фоне"},
     "ar": {"站点年龄确认未自动完成，请重试": "لم يكتمل تأكيد العمر تلقائيًا. يرجى إعادة المحاولة.", "综合成人视频，支持推荐、搜索与多清晰度MP4；站点验证在后台处理": "فيديو للبالغين مع التوصيات والبحث وجودات MP4 متعددة؛ التحقق من الموقع في الخلفية"},
   },
-  key: 'spankbang', name: 'SpankBang', version: '0.0.12', minAppVersion: '0.13.6', type: 'video', category: 'adult',
+  key: 'spankbang', name: 'SpankBang', version: '0.0.13', minAppVersion: '0.13.6', type: 'video', category: 'adult',
   language: 'en', color: '#F99B1C', homepage: 'https://spankbang.com',
   description: '综合成人视频，支持推荐、搜索与多清晰度MP4；站点验证在后台处理',
   domains: ['spankbang.com'], network: {mode: 'browser', origin: 'https://spankbang.com', vpnHint: true, confirmation: {
-    selector: '#av-wrapper', readySelector: '[data-testid="video-item"] a[href*="/video/"], #new-video-page',
-    requiredCookies: ['av'], auto: {clickSelector: '#age-check-yes'}, message: '站点年龄确认未自动完成，请重试',
+    selector: '#age-check, #av-wrapper', readySelector: 'body',
+    auto: {clickSelector: '#age-check-yes'}, message: '站点年龄确认未自动完成，请重试',
   }},
   media: {mode: 'native', scope: 'session', origin: 'https://spankbang.com'},
   imageHeaders: {Referer: 'https://spankbang.com/'},
@@ -93,17 +93,14 @@ Park.register({
     const r = this.http.ensureOk(await this.http.get(url));
     const finalUrl = Park.url.response(this, r, url);
     const doc = Park.html.parse(r.body);
-    if (/\bid=["']av-wrapper["']/.test(r.body)) {
-      const cookies = await this.cookies.get(this.BASE + '/');
-      const [type, required] = String(cookies.av || '').split(':');
-      const accepted = type === 'simple' && cookies.age_pass === '1' || type === 'advanced' && required === 'False';
-      if (!accepted) throw Park.error('CONFIRM_REQUIRED', '站点年龄确认未自动完成，请重试', {url: r.url || url});
+    if (doc.querySelector('#age-check, #av-wrapper')) {
+      throw Park.error('CONFIRM_REQUIRED', '站点年龄确认未自动完成，请重试', {url: r.url || url});
     }
     return {html: r.body, doc, url: finalUrl.href};
   },
   cards(doc) {
     const items = [], seen = new Set();
-    for (const a of doc.querySelectorAll('[data-testid="video-item"] a[href*="/video/"]')) {
+    for (const a of doc.querySelectorAll('[data-testid="video-item"] a[href*="/video/"], .js-video-item a[href*="/video/"]')) {
       const img = a.querySelector('img'); if (!img) continue;
       const u = this.siteUrl(a.getAttribute('href')), m = u && /^\/([a-z0-9]{1,12})\/video\/([^/]+)\/?$/.exec(u.pathname);
       const cover = this.coverUrl(img.getAttribute('data-src') || img.getAttribute('src'));

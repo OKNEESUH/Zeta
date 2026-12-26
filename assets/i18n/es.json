@@ -2165,5 +2165,18 @@
   "切换启动方式后会自动保存设置并重启 Zeta，重启后生效；请先保存好当前工作。": "Al cambiar el modo de inicio, la configuración se guarda y Cangshu Station se reinicia automáticamente. El cambio se aplica tras reiniciar; guarda primero tu trabajo actual.",
   "无法自动重启 Zeta，已恢复原来的启动方式。请保存好当前工作后重试。": "No se pudo reiniciar Cangshu Station automáticamente. Se restauró el modo de inicio anterior. Guarda tu trabajo actual e inténtalo de nuevo.",
   "天空蓝": "Azul cielo",
-  "仓鼠站": "Cangshu Station"
+  "仓鼠站": "Cangshu Station",
+  "检查全部站点": "Comprobar todos los sitios",
+  "检查并更新官方源": "Comprobar y actualizar fuentes oficiales",
+  "正在检查站点列表…": "Comprobando listas de sitios…",
+  "正在检查官方源并验证更新…": "Comprobando fuentes oficiales y validando actualizaciones…",
+  "停用": "Desactivado",
+  "正常": "Correcto",
+  "正常（本页为空，仍有后续）": "Correcto (página vacía; hay más páginas)",
+  "空列表": "Lista vacía",
+  "需要登录/验证": "Se requiere inicio de sesión o verificación",
+  "请求受限": "Solicitud bloqueada",
+  "站点或资源不存在": "Sitio o elemento no encontrado",
+  "错误": "Error",
+  "不适用": "No aplicable"
 }
