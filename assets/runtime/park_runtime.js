@@ -392,23 +392,26 @@
       return error?.code === 'NETWORK' &&
         ['DNS', 'CONNECTION', 'CONNECT_TIMEOUT', 'RECEIVE_TIMEOUT', 'SEND_TIMEOUT', 'NETWORK'].includes(error.diagnostics?.reason);
     }
-    async function refresh(source, failed) {
+    async function refresh(source, failed, path, requestOptions) {
       return (async () => {
         const values = await config.discover(source.http);
         if (!Array.isArray(values) || values.length > 100) throw new ParkError(ErrorCode.PARSE, '加载失败');
+        let tried = 0;
         for (const value of [...new Set(values)]) {
           const candidate = allowed(value);
-          if (!candidate || candidate === failed) continue;
+          if (!candidate || candidate === failed || tried++ >= 12) continue;
           try {
             const probe = await requestAt(source, candidate, '/', {method: 'GET', timeout: 12000});
             if (!probe.ok || !config.verify(probe.body)) continue;
+            const response = await requestAt(source, candidate, path, requestOptions);
+            if (!response.ok) continue;
             source.store.set('resolvedOrigin', candidate);
-            return candidate;
+            return {origin: candidate, response};
           } catch (error) {
             if (error?.code === 'CANCELLED') throw error;
           }
         }
-        return '';
+        return null;
       })();
     }
     return {
@@ -435,14 +438,14 @@
           if (failure) throw failure;
           return {response, origin: base};
         }
-        let next = '';
-        try { next = await refresh(source, base); }
+        let next = null;
+        try { next = await refresh(source, base, path, requestOptions); }
         catch (error) { if (error?.code === 'CANCELLED') throw error; }
         if (!next) {
           if (failure) throw failure;
           return {response, origin: base};
         }
-        return {response: await requestAt(source, next, path, requestOptions), origin: next};
+        return next;
       },
     };
   }

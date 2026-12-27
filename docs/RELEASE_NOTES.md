@@ -7,6 +7,7 @@
 - PixiBB 精选推荐耗尽后会续接站点分页列表，“加载更多”会继续带回新的图集。
 - CosplayTele 首页精选耗尽后会续接最新图集，“加载更多”会继续返回新内容。
 - 修复每日大赛官网更换线路域名后列表和详情资源无法加载的问题。
+- 官方线路返回 403 时，改为逐条验证备用线路的目标页面；所有线路都拒绝时仍显示访问受限。
 - 翻页遇到临时网络故障会自动重试，遇到限流会延长等待时间。重试失败后可在原列表继续操作。
 - 修复每日大赛、黑料网和五一吃瓜部分卡片从浏览器加载后无法打开视频的问题。XloveCam 遇到没有可显示房间的页面时停止续载。
 - 站点管理已移除 MyFans 和七个小说站点，保留已下载的文件。
@@ -39,6 +40,7 @@
 - After PixiBB's finite curated recommendations end, the feed continues with paginated gallery posts so load more returns new galleries.
 - After CosplayTele's finite homepage picks end, the feed continues with paginated latest galleries.
 - Fixed Meiridasai listing and detail resource requests after the site rotated its official mirror domains.
+- When an official mirror returns 403, the app now checks the requested page on other official mirrors; if all refuse, it reports the restriction.
 - Pagination retries temporary network errors and waits longer when rate limited. If retries fail, you can retry from the current list.
 - Fixed video links on some MRDS, Heiliao and 51CG cards loaded through the browser fallback. XloveCam stops pagination when a page has no public rooms to show.
 - Removed MyFans and seven novel sources from site management. Existing downloads are preserved.
