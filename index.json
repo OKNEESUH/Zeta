@@ -140,7 +140,7 @@
     {
       "key": "feedmrds",
       "name": "每日大赛",
-      "version": "0.0.17",
+      "version": "0.0.24",
       "description": "吃瓜图文，支持分类、标签、搜索与视频",
       "i18n": {
         "zh-Hant": {
@@ -169,8 +169,8 @@
       "rankingOnly": false,
       "reverseSearchOnly": false,
       "metadataOnly": false,
-      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/f68a1f3a1bd736788e3b28807bb0ae41dc1c39b2/assets/sources/feedmrds.js",
-      "sha256": "13f0be7c7811cdaba535d4725f3d01b3f59f9ecb0ee60927994cf5cbd1eaa866",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/a2024c391f99148360bc036ab06a3a09e4dd2fc7/assets/sources/feedmrds.js",
+      "sha256": "c47d54f1229a2b25f1f17ad2c5e7414bbf5e55eb342547694a83d6180129f55f",
       "apiVersion": 2,
       "minAppVersion": "0.13.6"
     },
