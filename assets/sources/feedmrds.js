@@ -1,7 +1,7 @@
 /* 由 tools/build_feed_sources.mjs 生成；请修改模板与站点配置。 */
 (function () {
   'use strict';
-  const SITE = {"key":"feedmrds","name":"每日大赛","version":"0.0.22","names":{"zh-Hant":"每日大賽","en":"MRDS","ja":"毎日大賽","ko":"매일대회","es":"MRDS","ru":"MRDS","ar":"MRDS"},"homepage":"https://mrdsk.com","home":"https://achieve.hvruniqxl.cc","domain":"hvruniqxl.cc","domains":["mrdsk.com","mrds66.com","njpfybig.cc","yjilduhk.cc","hvruniqxl.cc","gdfdokvw.cc"],"release":"https://mrdsk.com/","releaseSelector":"a[href]","hostPattern":"^[a-z0-9-]{1,63}\\.(?:njpfybig|yjilduhk|hvruniqxl|gdfdokvw)\\.cc$","linkPattern":"[a-z0-9-]+\\.(?:njpfybig|yjilduhk|hvruniqxl|gdfdokvw)\\.cc","browserFallback":true};
+  const SITE = {"key":"feedmrds","name":"每日大赛","version":"0.0.23","names":{"zh-Hant":"每日大賽","en":"MRDS","ja":"毎日大賽","ko":"매일대회","es":"MRDS","ru":"MRDS","ar":"MRDS"},"homepage":"https://mrdsk.com","home":"https://achieve.hvruniqxl.cc","domain":"hvruniqxl.cc","domains":["mrdsk.com","mrds66.com","njpfybig.cc","yjilduhk.cc","hvruniqxl.cc","gdfdokvw.cc"],"release":"https://mrdsk.com/","releaseSelector":"a[href]","hostPattern":"^[a-z0-9-]{1,63}\\.(?:njpfybig|yjilduhk|hvruniqxl|gdfdokvw)\\.cc$","linkPattern":"[a-z0-9-]+\\.(?:njpfybig|yjilduhk|hvruniqxl|gdfdokvw)\\.cc","browserFallback":true};
   const catalogCache = new Map();
   // Dynamic filters are shown as a ComboBox in the desktop UI, so each request
   // carries one selected value. Keep accepting arrays for older saved settings.
@@ -58,8 +58,9 @@
     } catch (_) { return ''; }
   }
   function idValue(value) {
-    const id = String(value || '');
-    if (!/^[1-9]\d{0,14}$/.test(id)) throw Park.error('NOT_FOUND', '内容不存在');
+    // Browser fallback cards and old library records may carry the archive path.
+    const id = /^(?:archives\/)?([1-9]\d{0,14})$/i.exec(String(value || ''))?.[1];
+    if (!id) throw Park.error('NOT_FOUND', '内容不存在');
     return id;
   }
   const articlePath = id => '/archives/' + id + '/';
@@ -222,7 +223,7 @@
     homepage: SITE.homepage || SITE.home, domains: SITE.domains || [SITE.domain], network: {mode: 'native', vpnHint: true},
     imageDecrypt: {type: 'aes-cbc', key: 'f5d965df75336270', iv: '97b60394abc2fbe1'},
     media: {mode: 'native', scope: 'session', origin: SITE.home},
-    linkPatterns: [SITE.linkPattern + '/archives/([1-9]\\d{0,14})(?:\\.html|/)(?:[?#]|$)'],
+    linkPatterns: ['(?:' + SITE.linkPattern + ')/archives/([1-9]\\d{0,14})(?:\\.html|/)(?:[?#]|$)'],
     idPattern: '^([1-9]\\d{0,14})$',
     defaultFeed: 'recommend',
     feeds: [
@@ -328,7 +329,7 @@
           if (branch < 0) return {items, page, hasNext: false};
           const branchPage = state.pages[branch];
           path = paths[branch] + (branchPage === 1 ? '' : (SITE.archive ? 'page/' : '') + branchPage + '/');
-          const result = this.cards(await this.document(path), page);
+          const result = this.cards(await this.document(path), branchPage);
           for (const item of result.items) if (!seen.has(item.id)) { seen.add(item.id); items.push(item); }
           state.pages[branch] = result.hasNext ? branchPage + 1 : 0;
           state.seen = [...seen];

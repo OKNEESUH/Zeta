@@ -34,8 +34,7 @@ PimpBunny поддерживает просмотр категорий и тег
 | ИИ-сериалы | 黄豆短剧 · 91短剧 · 黄果短剧 · 肉视频短剧 |
 | Записи | KoreanBJ.club 录播 · SOOP 录播 · PopkonTV 录播 · CamwhoresBay 亚洲录播 |
 | Трансляции | Stripchat 亚洲直播 · CAM4 · SOOP · XloveCam · Chaturbate · SinParty |
-| Сообщества авторов | Pixiv · Reddit · X / Твиттер · myfans.jp · Telegram |
-| Романы | Cool18 · Book18 · Canovel · 69story · Literotica · Lush Stories · StoriesOnline |
+| Сообщества авторов | Pixiv · Reddit · X / Твиттер · Telegram |
 | Игровые ресурсы | KUN Galgame · GalgameX · 次元茶馆 |
 
 Chaturbate поддерживает просмотр категорий, поиск комнат и тегов и воспроизведение доступных открытых трансляций.

@@ -44,8 +44,11 @@ public sealed record AlbumPage(IReadOnlyList<JsonObject> Items, int Page, string
 /// </summary>
 public sealed partial class SourceManager
 {
-    // 酒馆分区已按要求下线：即使旧资源清单或缓存中仍带有这些来源，也不加载到 Windows 端。
-    private static readonly string[] RetiredSourceKeys = ["chub", "character_tavern", "risu_realm"];
+    // 下线来源不会从旧索引或缓存重新载入。
+    private static readonly string[] RetiredSourceKeys = [
+        "chub", "character_tavern", "risu_realm",
+        "cool18", "book18", "canovel", "story69", "literotica", "lushstories", "storiesonline", "myfans",
+    ];
 
     private readonly WebViewJsEngine _js;
     private readonly ParkHttpService _http;
@@ -94,6 +97,7 @@ public sealed partial class SourceManager
     {
         AppPaths.EnsureDirectories();
         await RecoverPendingInstallLogsAsync(ct).ConfigureAwait(false);
+        await RemoveRetiredSourceArtifactsAsync(ct).ConfigureAwait(false);
         await LoadPersistedSourceStatesAsync(ct).ConfigureAwait(false);
 
         var sourcesDir = Path.Combine(AppPaths.AssetsRoot, "sources");
@@ -460,7 +464,7 @@ public sealed partial class SourceManager
                 try
                 {
                     var responses = await BrowserRelay.Shared.CrawlAsync(candidate, TimeSpan.FromSeconds(4), ct).ConfigureAwait(false);
-                    var items = ExtractCrawledItems(rec.Key, rec.Manifest.Type, candidate, responses);
+                    var items = ExtractCrawledItems(rec.Key, rec.Manifest, candidate, responses);
                     if (items.Count > 0)
                         return new WorkPage(items, [], page, null, null, HasCrawledNextPage(responses, page), null);
                 }
@@ -491,7 +495,7 @@ public sealed partial class SourceManager
                     {
                         new(response.FinalUrl, mime, response.Body),
                     };
-                    var items = ExtractCrawledItems(rec.Key, rec.Manifest.Type, candidate, responses);
+                    var items = ExtractCrawledItems(rec.Key, rec.Manifest, candidate, responses);
                     if (items.Count > 0)
                         return new WorkPage(items, [], page, null, null, HasCrawledNextPage(responses, page), null);
                 }
@@ -637,9 +641,10 @@ public sealed partial class SourceManager
                || lower.EndsWith(".mp4") || lower.EndsWith(".m3u8") || lower.EndsWith(".ts");
     }
 
-    private static List<WorkItem> ExtractCrawledItems(string sourceKey, string fallbackType, Uri pageUri,
+    private static List<WorkItem> ExtractCrawledItems(string sourceKey, SourceManifest manifest, Uri pageUri,
         IReadOnlyList<CrawledResponse> responses)
     {
+        var fallbackType = manifest.Type;
         // 1) JSON 响应体（XHR 接口或 JSON 文档）。
         var jsonItems = new List<WorkItem>();
         foreach (var resp in responses)
@@ -670,7 +675,7 @@ public sealed partial class SourceManager
         foreach (var resp in responses)
         {
             if (!resp.Body.Contains("<a", StringComparison.OrdinalIgnoreCase)) continue;
-            domItems = TryExtractHtmlItems(sourceKey, fallbackType, pageUri, resp.Body);
+            domItems = TryExtractHtmlItems(sourceKey, manifest, pageUri, resp.Body);
             if (domItems.Count > 0) break;
         }
         // DOM 卡片通常比页面里的 JSON 配置更完整（广告 JSON 往往只有两三条），数量占优时优先用 DOM。
@@ -779,7 +784,7 @@ public sealed partial class SourceManager
         return string.Empty;
     }
 
-    private static List<WorkItem> TryExtractHtmlItems(string sourceKey, string fallbackType, Uri pageUri, string html)
+    private static List<WorkItem> TryExtractHtmlItems(string sourceKey, SourceManifest manifest, Uri pageUri, string html)
     {
         var items = new List<WorkItem>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -795,6 +800,23 @@ public sealed partial class SourceManager
             var title = ExtractCrawledTitle(inner);
             if (string.IsNullOrWhiteSpace(title) || title.Length < 2) continue;
             var id = CrawledIdFromUrl(link.AbsoluteUri, null);
+            // Keep the same article ID for feed deduplication, detail and playback.
+            if (manifest.Type == "article" && manifest.LinkPatterns.Count > 0)
+            {
+                id = string.Empty;
+                foreach (var pattern in manifest.LinkPatterns)
+                {
+                    try
+                    {
+                        var parsed = Regex.Match(link.AbsoluteUri, pattern, RegexOptions.IgnoreCase, TimeSpan.FromMilliseconds(50));
+                        if (!parsed.Success || parsed.Groups.Count < 2 || parsed.Groups[1].Length == 0) continue;
+                        id = parsed.Groups[1].Value;
+                        break;
+                    }
+                    catch (ArgumentException) { }
+                    catch (RegexMatchTimeoutException) { }
+                }
+            }
             if (id.Length == 0 || !seen.Add(id)) continue;
             var mapped = new JsonObject
             {
@@ -803,7 +825,7 @@ public sealed partial class SourceManager
                 ["cover"] = cover ?? string.Empty,
                 ["url"] = link.AbsoluteUri,
             };
-            items.Add(WorkItem.FromJson(sourceKey, mapped, fallbackType));
+            items.Add(WorkItem.FromJson(sourceKey, mapped, manifest.Type));
             if (items.Count >= 60) break;
         }
         return items;
@@ -2256,6 +2278,35 @@ public sealed partial class SourceManager
             }
             catch { /* ignore damaged local state */ }
         }
+    }
+
+    private async Task RemoveRetiredSourceArtifactsAsync(CancellationToken ct)
+    {
+        foreach (var key in RetiredSourceKeys)
+        {
+            ct.ThrowIfCancellationRequested();
+            try { File.Delete(Path.Combine(AppPaths.InstalledSourcesDir, key + ".js")); }
+            catch { /* Retired source files must not prevent the app from starting. */ }
+            try { File.Delete(Path.Combine(AppPaths.SourceStateDir, key + ".json")); }
+            catch { /* Retired source state must not prevent the app from starting. */ }
+            try { await _cookies.ClearAsync(key, ct: ct).ConfigureAwait(false); }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch { /* Retired source cookies must not prevent the app from starting. */ }
+        }
+
+        var sourceOrder = AppSettings.Instance.SourceOrder;
+        var cleanOrder = sourceOrder.Where(key => !RetiredSourceKeys.Contains(key, StringComparer.Ordinal)).ToList();
+        if (cleanOrder.Count != sourceOrder.Count)
+        {
+            AppSettings.Instance.SourceOrder = cleanOrder;
+            await AppSettings.Instance.FlushAsync().ConfigureAwait(false);
+        }
+
+        var updateMetadata = await ReadOfficialSourceOverridesJsonAsync(ct).ConfigureAwait(false);
+        var metadataChanged = false;
+        foreach (var key in RetiredSourceKeys) metadataChanged |= updateMetadata.Remove(key);
+        if (metadataChanged)
+            await AppPaths.WriteTextAtomicAsync(Path.Combine(AppPaths.DataRoot, "official-source-updates.json"), updateMetadata.ToJsonString(), ct).ConfigureAwait(false);
     }
 
     private Task SaveSourceFieldsAsync(string key, JsonObject? changes, JsonObject? store, bool updateCache = false)

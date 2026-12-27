@@ -578,6 +578,47 @@ public static class DiscoverAndSearchViews
         string? nextPageError = null;
         StackPanel? listHost = null;
         GridView? gridHost = null;
+        ScrollViewer? viewport = null;
+        double lastOffset = 0;
+        bool filledShortPage = false;
+
+        void WatchViewport(ScrollViewer? next)
+        {
+            if (ReferenceEquals(viewport, next)) return;
+            if (viewport != null) viewport.ViewChanged -= OnResultsScrolled;
+            viewport = next;
+            if (next == null) return;
+            lastOffset = next.VerticalOffset;
+            next.ViewChanged += OnResultsScrolled;
+            // A short first page cannot generate a scroll. Fill at most once per query.
+            next.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            {
+                if (!ReferenceEquals(next, viewport) || !CanPrefetch() || filledShortPage ||
+                    next.ViewportHeight <= 0 || next.ScrollableHeight > 0 || currentPage != 1) return;
+                filledShortPage = true;
+                _ = LoadPageAsync(true, automatic: true);
+            });
+        }
+
+        bool CanPrefetch() => pageGrid.IsLoaded && !settings.DataSavingMode && hasNextPage &&
+            currentPage > 0 && !pageLoading && nextPageError == null;
+
+        void OnResultsScrolled(object? sender, ScrollViewerViewChangedEventArgs args)
+        {
+            if (sender is not ScrollViewer scroll || scroll != viewport) return;
+            var previous = lastOffset;
+            lastOffset = scroll.VerticalOffset;
+            if (!CanPrefetch() || lastOffset <= previous || scroll.ScrollableHeight <= 0 ||
+                lastOffset < scroll.ScrollableHeight * 0.7) return;
+            _ = LoadPageAsync(true, automatic: true);
+        }
+
+        void ResultsLoaded(object sender, RoutedEventArgs args)
+        {
+            if (ReferenceEquals(sender, gridHost) && gridHost != null) WatchViewport(ComicStrip.FindScroll(gridHost));
+            else if (ReferenceEquals(sender, resultsScroll) && listHost != null) WatchViewport(resultsScroll);
+        }
+        resultsScroll.Loaded += ResultsLoaded;
 
         bool MatchesDate(WorkItem work)
         {
@@ -620,6 +661,7 @@ public static class DiscoverAndSearchViews
 
         void SetResultsHost(FrameworkElement el)
         {
+            WatchViewport(null);
             for (var i = pageGrid.Children.Count - 1; i >= 0; i--)
             {
                 var c = pageGrid.Children[i];
@@ -654,6 +696,9 @@ public static class DiscoverAndSearchViews
                 container.Children.Add(BuildFooter());
                 resultsScroll.Content = container;
                 SetResultsHost(resultsScroll);
+                // Results can arrive after the outer ScrollViewer's Loaded event, so
+                // bind here as well when replacing its content.
+                WatchViewport(resultsScroll);
             }
             else
             {
@@ -664,6 +709,7 @@ public static class DiscoverAndSearchViews
                     IsItemClickEnabled = false,
                     Padding = new Thickness(0, 4, 0, 28),
                 };
+                gridHost.Loaded += ResultsLoaded;
                 foreach (var w in visible)
                     gridHost.Items.Add(BuildItem(w));
                 gridHost.Footer = BuildFooter();
@@ -736,9 +782,9 @@ public static class DiscoverAndSearchViews
             }
         }
 
-        async Task LoadPageAsync(bool append)
+        async Task LoadPageAsync(bool append, bool automatic = false)
         {
-            if (append && pageLoading) return;
+            if (append && (pageLoading || !hasNextPage)) return;
             pageRequest?.Cancel();
             using var request = new CancellationTokenSource();
             pageRequest = request;
@@ -762,13 +808,29 @@ public static class DiscoverAndSearchViews
             }
             async Task<WorkPage> FetchPageAsync(int number, string? cursorValue)
             {
+                for (var retry = 0; ; retry++)
+                {
+                    request.Token.ThrowIfCancellationRequested();
+                    try { return await FetchOnceAsync(number, cursorValue); }
+                    catch (SourceError error) when (append && retry < 3 &&
+                        (error.Code is "NETWORK" or "TIMEOUT" or "HTTP") &&
+                        (error.Status is 408 or 429 or 502 or 503 or 504 ||
+                         error.Status is null && error.Code is "NETWORK" or "TIMEOUT"))
+                    {
+                        var delay = error.Status == 429 ? 15000 : 1000;
+                        await Task.Delay(delay << retry, request.Token);
+                    }
+                }
+            }
+            async Task<WorkPage> FetchOnceAsync(int number, string? cursorValue)
+            {
                 if (link is not null)
-                    return await AppHost.Instance.Sources.SearchLinkAsync(sourceKey, link, number, cursorValue, request.Token, Review);
+                    return await AppHost.Instance.Sources.SearchLinkAsync(sourceKey, link, number, cursorValue, request.Token, automatic ? null : Review);
                 if (searching)
                     return await AppHost.Instance.Sources.SearchSourceAsync(sourceKey, currentKeyword, number, cursorValue,
-                        preset["filters"] as JsonObject, request.Token, Review, category);
+                        preset["filters"] as JsonObject, request.Token, automatic ? null : Review, category);
                 return await AppHost.Instance.Sources.FetchFeedAsync(sourceKey, currentFeed, number, cursorValue,
-                    preset["filters"] as JsonObject, request.Token, Review);
+                    preset["filters"] as JsonObject, request.Token, automatic ? null : Review);
             }
             bool HasVisibleNewItems(WorkPage page)
             {
@@ -782,6 +844,9 @@ public static class DiscoverAndSearchViews
             if (!append)
             {
                 currentPage = 0;
+                filledShortPage = false;
+                listHost = null;
+                gridHost = null;
                 completedFirstPage = false;
                 hasNextPage = false;
                 currentCursor = null;
@@ -1306,6 +1371,7 @@ public static class DiscoverAndSearchViews
         };
         pageGrid.Unloaded += (_, _) =>
         {
+            WatchViewport(null);
             requestGeneration++;
             pageRequest?.Cancel();
             randomRequest?.Cancel();

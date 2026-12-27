@@ -34,8 +34,7 @@ PimpBunny 支援依分類和標籤瀏覽，依最新、觀看量或評分排序�
 | AI 短劇 | 黄豆短剧 · 91短剧 · 黄果短剧 · 肉视频短剧 |
 | 錄播 | KoreanBJ.club 录播 · SOOP 录播 · PopkonTV 录播 · CamwhoresBay 亚洲录播 |
 | 直播 | Stripchat 亚洲直播 · CAM4 · SOOP · XloveCam · Chaturbate · SinParty |
-| 創作社群 | Pixiv · Reddit · 推特（X） · myfans.jp · Telegram |
-| 小說 | 禁忌書屋 · 色文網 · CA情色小說 · 69成人小說網 · Literotica · Lush Stories · StoriesOnline |
+| 創作社群 | Pixiv · Reddit · 推特（X） · Telegram |
 | 遊戲資源 | 鯤 Galgame · GalgameX · 次元茶馆 |
 
 Chaturbate 支援依直播分類瀏覽、搜尋房間與標籤，並播放原站開放的公開直播。

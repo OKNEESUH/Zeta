@@ -64,7 +64,7 @@ internal sealed class ComicStrip : ListView
         };
     }
 
-    private static ScrollViewer? FindScroll(DependencyObject parent)
+    internal static ScrollViewer? FindScroll(DependencyObject parent)
     {
         for(int i=0;i<VisualTreeHelper.GetChildrenCount(parent);i++){
             var child=VisualTreeHelper.GetChild(parent,i);

@@ -1,7 +1,7 @@
 /* 由 tools/build_feed_sources.mjs 生成；请修改模板与站点配置。 */
 (function () {
   'use strict';
-  const SITE = {"key":"feedheiliao","name":"黑料网","version":"0.0.22","names":{"zh-Hant":"黑料網","en":"Heiliao","ja":"黒料網","ko":"헤이랴오","es":"Heiliao","ru":"Heiliao","ar":"Heiliao"},"homepage":"https://155.fun","home":"https://9ckde.vrcqovbg.cc","domain":"heiliao.com","domains":["heiliao.com","155.fun","heiliao88.com","lalkwynb.cc","drtluttz.cc","gyvrpzjq.cc","bwpbxrtft.cc","kymtgldb.cc","vlndzqyr.cc","xzhtkqrz.cc","awibchuz.cc","xxvmjszl.cc","vrcqovbg.cc","uyntpfgo.cc","d16nzzf8yas5n5.cloudfront.net","d2lll1ir9be2c8.cloudfront.net"],"archive":true,"browserFallback":true,"release":"https://www.heiliao88.com/","releaseSelector":"a.tz-line-link[href], a.tz-line[href]","hostPattern":"^(?:www\\.)?heiliao[0-9]*\\.com$|^[a-z0-9-]{4,}\\.(?:lalkwynb|drtluttz|gyvrpzjq|bwpbxrtft|kymtgldb|vlndzqyr|xzhtkqrz|awibchuz|xxvmjszl|vrcqovbg|uyntpfgo)\\.cc$|^(?:d16nzzf8yas5n5|d2lll1ir9be2c8)\\.cloudfront\\.net$","linkPattern":"(?:www\\.)?heiliao[0-9]*\\.com|(?:lalkwynb|drtluttz|gyvrpzjq|bwpbxrtft|kymtgldb|vlndzqyr|xzhtkqrz|awibchuz|xxvmjszl|vrcqovbg|uyntpfgo)\\.cc"};
+  const SITE = {"key":"feedheiliao","name":"黑料网","version":"0.0.23","names":{"zh-Hant":"黑料網","en":"Heiliao","ja":"黒料網","ko":"헤이랴오","es":"Heiliao","ru":"Heiliao","ar":"Heiliao"},"homepage":"https://155.fun","home":"https://9ckde.vrcqovbg.cc","domain":"heiliao.com","domains":["heiliao.com","155.fun","heiliao88.com","lalkwynb.cc","drtluttz.cc","gyvrpzjq.cc","bwpbxrtft.cc","kymtgldb.cc","vlndzqyr.cc","xzhtkqrz.cc","awibchuz.cc","xxvmjszl.cc","vrcqovbg.cc","uyntpfgo.cc","d16nzzf8yas5n5.cloudfront.net","d2lll1ir9be2c8.cloudfront.net"],"archive":true,"browserFallback":true,"release":"https://www.heiliao88.com/","releaseSelector":"a.tz-line-link[href], a.tz-line[href]","hostPattern":"^(?:www\\.)?heiliao[0-9]*\\.com$|^[a-z0-9-]{4,}\\.(?:lalkwynb|drtluttz|gyvrpzjq|bwpbxrtft|kymtgldb|vlndzqyr|xzhtkqrz|awibchuz|xxvmjszl|vrcqovbg|uyntpfgo)\\.cc$|^(?:d16nzzf8yas5n5|d2lll1ir9be2c8)\\.cloudfront\\.net$","linkPattern":"(?:www\\.)?heiliao[0-9]*\\.com|(?:lalkwynb|drtluttz|gyvrpzjq|bwpbxrtft|kymtgldb|vlndzqyr|xzhtkqrz|awibchuz|xxvmjszl|vrcqovbg|uyntpfgo)\\.cc"};
   const catalogCache = new Map();
   // Dynamic filters are shown as a ComboBox in the desktop UI, so each request
   // carries one selected value. Keep accepting arrays for older saved settings.
@@ -58,8 +58,9 @@
     } catch (_) { return ''; }
   }
   function idValue(value) {
-    const id = String(value || '');
-    if (!/^[1-9]\d{0,14}$/.test(id)) throw Park.error('NOT_FOUND', '内容不存在');
+    // Browser fallback cards and old library records may carry the archive path.
+    const id = /^(?:archives\/)?([1-9]\d{0,14})$/i.exec(String(value || ''))?.[1];
+    if (!id) throw Park.error('NOT_FOUND', '内容不存在');
     return id;
   }
   const articlePath = id => '/archives/' + id + '/';
@@ -222,7 +223,7 @@
     homepage: SITE.homepage || SITE.home, domains: SITE.domains || [SITE.domain], network: {mode: 'native', vpnHint: true},
     imageDecrypt: {type: 'aes-cbc', key: 'f5d965df75336270', iv: '97b60394abc2fbe1'},
     media: {mode: 'native', scope: 'session', origin: SITE.home},
-    linkPatterns: [SITE.linkPattern + '/archives/([1-9]\\d{0,14})(?:\\.html|/)(?:[?#]|$)'],
+    linkPatterns: ['(?:' + SITE.linkPattern + ')/archives/([1-9]\\d{0,14})(?:\\.html|/)(?:[?#]|$)'],
     idPattern: '^([1-9]\\d{0,14})$',
     defaultFeed: 'recommend',
     feeds: [
@@ -328,7 +329,7 @@
           if (branch < 0) return {items, page, hasNext: false};
           const branchPage = state.pages[branch];
           path = paths[branch] + (branchPage === 1 ? '' : (SITE.archive ? 'page/' : '') + branchPage + '/');
-          const result = this.cards(await this.document(path), page);
+          const result = this.cards(await this.document(path), branchPage);
           for (const item of result.items) if (!seen.has(item.id)) { seen.add(item.id); items.push(item); }
           state.pages[branch] = result.hasNext ? branchPage + 1 : 0;
           state.seen = [...seen];

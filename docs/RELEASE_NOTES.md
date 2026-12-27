@@ -1,6 +1,10 @@
 ## 中文
 
 ### 改进
+- 站点、分类、站内搜索和标签列表滚动到约 70% 时自动加载下一页。省流模式保留手动翻页。
+- 翻页遇到临时网络故障会自动重试，遇到限流会延长等待时间。重试失败后可在原列表继续操作。
+- 修复每日大赛、黑料网和五一吃瓜部分卡片从浏览器加载后无法打开视频的问题。XloveCam 遇到没有可显示房间的页面时停止续载。
+- 站点管理已移除 MyFans 和七个小说站点，保留已下载的文件。
 - 修复多个分区的分页续载：Eporner 分类会继续请求当前分类的下一页；每日大赛、黑料网和五一吃瓜会从分页标记判断是否还有内容，并在浏览器回退时避免重复请求第一页。
 - 移除 WNACG 中已失效的两个分类入口，保留的分类均能正常返回列表资源。
 - PimpBunny 详情页现在会读取创作者与上传者信息，并默认优先显示标题或作者匹配的搜索结果；原站相关结果仍可手动选择。
@@ -18,11 +22,16 @@
 - 修复多个来源的重复详情请求，并继续排查站点返回的单条媒体 403；站点列表检查不等于图片或视频完整下载验证。
 
 ### 注意
+- 本次为同版本补丁，Windows x64 安装包未签名。已安装 0.0.7+23 的用户请下载并覆盖安装。
 - Windows 安装包文件名继续沿用 Zeta- 前缀，以便已安装版本通过应用内更新识别新安装器。
 
 ## English
 
 ### Improvements
+- Site feeds, categories, site search and tag results now load the next page automatically at about 70% scroll depth. Data Saver keeps pagination manual.
+- Pagination retries temporary network errors and waits longer when rate limited. If retries fail, you can retry from the current list.
+- Fixed video links on some MRDS, Heiliao and 51CG cards loaded through the browser fallback. XloveCam stops pagination when a page has no public rooms to show.
+- Removed MyFans and seven novel sources from site management. Existing downloads are preserved.
 - Fixed pagination across several sources: Eporner category feeds now continue within the selected category, while Meiridasai, Heiliao and 51CG detect continuation markers and avoid replaying page one in browser fallback.
 - Removed two unavailable WNACG category entries; the remaining categories return listing items.
 - PimpBunny details now show creator and uploader information, and search defaults to title or creator matches while keeping site-related results available as an option.
@@ -40,4 +49,5 @@
 - Reduced duplicate detail requests for several sources. Some individual media URLs can still be denied by their host; a listing check does not certify complete image or video downloads.
 
 ### Notes
+- This is an unsigned Windows x64 patch for the same version. If you already have 0.0.7+23, download and run the installer again.
 - The Windows installer filename keeps the Zeta- prefix so existing installations can identify updates through the in-app updater.

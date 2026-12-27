@@ -34,8 +34,7 @@
 | AI 短剧 | 黄豆短剧 · 91短剧 · 黄果短剧 · 肉视频短剧 |
 | 录播 | KoreanBJ.club 录播 · SOOP 录播 · PopkonTV 录播 · CamwhoresBay 亚洲录播 |
 | 直播 | Stripchat 亚洲直播 · CAM4 · SOOP · XloveCam · Chaturbate · SinParty |
-| 创作社区 | Pixiv · 红迪 · 推特（X） · myfans.jp · 电报 |
-| 小说 | 禁忌书屋 · 色文网 · CA情色小说 · 69成人小说网 · Literotica · Lush Stories · StoriesOnline |
+| 创作社区 | Pixiv · 红迪 · 推特（X） · 电报 |
 | 游戏资源 | 鲲 Galgame · GalgameX · 次元茶馆 |
 
 Chaturbate 支持按直播分类浏览、搜索房间和标签，并播放原站开放的公开直播。

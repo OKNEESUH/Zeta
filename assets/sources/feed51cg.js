@@ -1,7 +1,7 @@
 /* 由 tools/build_feed_sources.mjs 生成；请修改模板与站点配置。 */
 (function () {
   'use strict';
-  const SITE = {"key":"feed51cg","name":"51吃瓜网","version":"0.0.20","names":{"zh-Hant":"51吃瓜網","en":"51CG","ja":"51吃瓜網","ko":"51CG","es":"51CG","ru":"51CG","ar":"51CG"},"home":"https://51cg1.com","domain":"51cg1.com","hostPattern":"^(?:www\\.)?51cg[0-9]+\\.com$","linkPattern":"(?:www\\.)?51cg[0-9]+\\.com"};
+  const SITE = {"key":"feed51cg","name":"51吃瓜网","version":"0.0.21","names":{"zh-Hant":"51吃瓜網","en":"51CG","ja":"51吃瓜網","ko":"51CG","es":"51CG","ru":"51CG","ar":"51CG"},"home":"https://51cg1.com","domain":"51cg1.com","hostPattern":"^(?:www\\.)?51cg[0-9]+\\.com$","linkPattern":"(?:www\\.)?51cg[0-9]+\\.com"};
   const catalogCache = new Map();
   // Dynamic filters are shown as a ComboBox in the desktop UI, so each request
   // carries one selected value. Keep accepting arrays for older saved settings.
@@ -57,8 +57,9 @@
     } catch (_) { return ''; }
   }
   function idValue(value) {
-    const id = String(value || '');
-    if (!/^[1-9]\d{0,14}$/.test(id)) throw Park.error('NOT_FOUND', '内容不存在');
+    // Browser fallback cards and old library records may carry the archive path.
+    const id = /^(?:archives\/)?([1-9]\d{0,14})$/i.exec(String(value || ''))?.[1];
+    if (!id) throw Park.error('NOT_FOUND', '内容不存在');
     return id;
   }
   const articlePath = id => '/archives/' + id + '/';
@@ -221,7 +222,7 @@
     homepage: SITE.homepage || SITE.home, domains: SITE.domains || [SITE.domain], network: {mode: 'native', vpnHint: true},
     imageDecrypt: {type: 'aes-cbc', key: 'f5d965df75336270', iv: '97b60394abc2fbe1'},
     media: {mode: 'native', scope: 'session', origin: SITE.home},
-    linkPatterns: [SITE.linkPattern + '/archives/([1-9]\\d{0,14})(?:\\.html|/)(?:[?#]|$)'],
+    linkPatterns: ['(?:' + SITE.linkPattern + ')/archives/([1-9]\\d{0,14})(?:\\.html|/)(?:[?#]|$)'],
     idPattern: '^([1-9]\\d{0,14})$',
     defaultFeed: 'recommend',
     feeds: [
@@ -327,7 +328,7 @@
           if (branch < 0) return {items, page, hasNext: false};
           const branchPage = state.pages[branch];
           path = paths[branch] + (branchPage === 1 ? '' : (SITE.archive ? 'page/' : '') + branchPage + '/');
-          const result = this.cards(await this.document(path), page);
+          const result = this.cards(await this.document(path), branchPage);
           for (const item of result.items) if (!seen.has(item.id)) { seen.add(item.id); items.push(item); }
           state.pages[branch] = result.hasNext ? branchPage + 1 : 0;
           state.seen = [...seen];

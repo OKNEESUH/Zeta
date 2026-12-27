@@ -78,7 +78,7 @@ Park.register({
     "直播分页参数无效": "معلمات صفحات البث غير صالحة"
   }
 },
-  key: 'xlovecam', name: 'XloveCam', version: '0.0.10', minAppVersion: '0.13.6', type: 'video', category: 'live', language: 'en',
+  key: 'xlovecam', name: 'XloveCam', version: '0.0.11', minAppVersion: '0.13.6', type: 'video', category: 'live', language: 'en',
   chat: {domains: ['spg1-eu-nl.wlresources.com']},
   color: '#990000', description: '公开直播间', homepage: 'https://www.xlovecam.com/en/', domains: ['xlovecam.com'],
   network: {mode: 'native', origin: 'https://www.xlovecam.com', vpnHint: true},
@@ -122,8 +122,10 @@ Park.register({
       try { result = r.json()?.content; } catch (_) { throw Park.error('PARSE', '直播数据无效'); }
     }
     if (!Array.isArray(result?.performerList)) throw Park.error('PARSE', '直播数据无效');
-    const next = result.nextQuery, hasNext = result.moreItemAvailable === true && Number.isInteger(next?.from) && Number.isInteger(next?.time);
-    return {items: result.performerList.map(x => this.item(x)).filter(Boolean), page, hasNext, cursor: hasNext ? JSON.stringify({path, from: next.from, time: next.time, off: next.off ?? null}) : null};
+    const items = result.performerList.map(x => this.item(x)).filter(Boolean);
+    const next = result.nextQuery;
+    const hasNext = items.length > 0 && result.moreItemAvailable === true && Number.isInteger(next?.from) && Number.isInteger(next?.time);
+    return {items, page, hasNext, cursor: hasNext ? JSON.stringify({path, from: next.from, time: next.time, off: next.off ?? null}) : null};
   },
   performer(data, id) { const p = data?.chat?.performerInfo?.performer || data?.bioPageData?.performer; if (!p || String(p.nickname || '').toLowerCase() !== id.toLowerCase()) return null; const stream = p.liveStreamInfo || p.streamInfo || {}; return {nickname: p.nickname, profileImg: p.profileImg || stream.profileImg, hlsPlaylist: stream.hlsPlaylist || p.hlsPlaylistFree, rating: stream.rating, showType: stream.showType ?? p.showType, online: p.online ?? p.isOnline}; },
         async detail(value) { const id = String(value || ''); if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) throw Park.error('NOT_FOUND', '直播间不存在'); const data = await this.page('/en/model/' + encodeURIComponent(id.toLowerCase()) + '/'); const x = this.performer(data, id); if (!x || x.showType !== 1 || !(x.online === 1 || x.online === true)) throw Park.error('NOT_FOUND', '直播间不存在或已下线'); const row = this.item(x) || {id, title: id, cover: String(x.profileImg || ''), url: 'https://www.xlovecam.com/en/model/' + encodeURIComponent(id.toLowerCase()) + '/', mediaKind: 'video', authors: [id], chapters: null}; return {...row, tags: [], description: ''}; },
