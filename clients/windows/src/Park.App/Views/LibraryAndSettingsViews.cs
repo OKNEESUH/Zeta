@@ -27,18 +27,54 @@ public static class LibraryAndSettingsViews
     {
         var c = ParkTheme.Current;
         var stack = new StackPanel { Spacing = 18, Padding = new Thickness(24, 18, 24, 36) };
+        var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var exportingDownloads = false;
 
         var headerRow = new Grid();
         headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         headerRow.Children.Add(ParkKit.PageHeader(L.Tr("下载"), 26));
+
+        var exportButton = ParkKit.TonalButton(L.Tr("导出下载内容"), "\uE74E");
+        exportButton.Click += async (_, _) =>
+        {
+            if (exportingDownloads) return;
+            exportingDownloads = true;
+            exportButton.IsEnabled = false;
+            feedback.Text = L.Tr("正在导出下载内容…");
+            try
+            {
+                var result = await DownloadContentExportService.ExportAsync(AppSettings.Instance.DownloadDirectory);
+                if (result.FileCount == 0)
+                {
+                    feedback.Text = L.Tr("没有可导出的下载内容");
+                }
+                else
+                {
+                    feedback.Text = L.Tr("下载内容已导出到：{path}").Replace("{path}", result.DestinationPath);
+                    _ = Launcher.LaunchFolderPathAsync(result.DestinationPath);
+                }
+            }
+            catch
+            {
+                feedback.Text = L.Tr("导出下载内容失败，请检查目标文件夹");
+            }
+            finally
+            {
+                exportingDownloads = false;
+                exportButton.IsEnabled = true;
+            }
+        };
+        Grid.SetColumn(exportButton, 1);
+        headerRow.Children.Add(exportButton);
 
         var openFolderBtn = ParkKit.TonalButton(L.Tr("打开下载文件夹"), "\uE8B7", onClick: () =>
         {
             Directory.CreateDirectory(AppSettings.Instance.DownloadDirectory);
             _ = Launcher.LaunchFolderPathAsync(AppSettings.Instance.DownloadDirectory);
         });
-        Grid.SetColumn(openFolderBtn, 1);
+        Grid.SetColumn(openFolderBtn, 2);
         headerRow.Children.Add(openFolderBtn);
         stack.Children.Add(headerRow);
 
@@ -111,7 +147,6 @@ public static class LibraryAndSettingsViews
         queueControls.Children.Add(removeSelected);
         queueControls.Children.Add(ComicExportControls.Shelf(manager, hostWindow));
         stack.Children.Add(queueControls);
-        var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
         stack.Children.Add(feedback);
         var importComic = new MenuFlyoutItem { Text = L.Tr("导入本地漫画") };
         transferMenu.Items.Add(importComic);

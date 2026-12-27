@@ -65,6 +65,9 @@ Type: files; Name: "{autodesktop}\仓鼠站.lnk"
 Type: files; Name: "{autoprograms}\Zeta\Zeta.lnk"
 Type: files; Name: "{autodesktop}\Zeta.lnk"
 
+[UninstallDelete]
+Type: filesandordirs; Name: "{localappdata}\Zeta\downloads"; Check: ShouldDeleteDownloads
+
 [Run]
 #ifdef BraveInstaller
 Filename: "{tmp}\BraveBrowserStandaloneSilentSetup.exe"; Parameters: "/silent /install"; StatusMsg: "正在安装 Brave 浏览器..."; Flags: waituntilterminated runhidden; Tasks: brave
@@ -72,6 +75,9 @@ Filename: "{tmp}\BraveBrowserStandaloneSilentSetup.exe"; Parameters: "/silent /i
 Filename: "{app}\Zeta.exe"; Description: "启动仓鼠站"; Flags: nowait postinstall skipifsilent
 
 [Code]
+var
+  DeleteDownloadsOnUninstall: Boolean;
+
 function BraveInstallPath(): String;
 var
   Candidate: String;
@@ -100,4 +106,74 @@ end;
 function NeedsBrave(): Boolean;
 begin
   Result := BraveInstallPath() = '';
+end;
+
+function ShouldDeleteDownloads(): Boolean;
+begin
+  Result := DeleteDownloadsOnUninstall;
+end;
+
+function InitializeUninstall(): Boolean;
+var
+  Form: TSetupForm;
+  Description: TNewStaticText;
+  DeleteDownloadsCheck: TNewCheckBox;
+  ContinueButton: TNewButton;
+  CancelButton: TNewButton;
+begin
+  DeleteDownloadsOnUninstall := False;
+  Result := True;
+  if UninstallSilent then Exit;
+
+  Form := CreateCustomForm(460, 190, False, False);
+  try
+    Form.Caption := '卸载仓鼠站';
+    Form.CenterOnShow := True;
+
+    Description := TNewStaticText.Create(Form);
+    Description.Parent := Form;
+    Description.Left := ScaleX(16);
+    Description.Top := ScaleY(14);
+    Description.Width := Form.ClientWidth - ScaleX(32);
+    Description.Height := ScaleY(58);
+    Description.WordWrap := True;
+    Description.Caption := '默认会保留下载内容。勾选后会在卸载时永久删除本机默认下载目录中的文件；账号、设置和其他本地数据会保留。';
+
+    DeleteDownloadsCheck := TNewCheckBox.Create(Form);
+    DeleteDownloadsCheck.Parent := Form;
+    DeleteDownloadsCheck.Left := ScaleX(16);
+    DeleteDownloadsCheck.Top := ScaleY(82);
+    DeleteDownloadsCheck.Width := Form.ClientWidth - ScaleX(32);
+    DeleteDownloadsCheck.Height := ScaleY(24);
+    DeleteDownloadsCheck.Caption := '删除应用默认下载内容';
+    DeleteDownloadsCheck.Checked := False;
+
+    ContinueButton := TNewButton.Create(Form);
+    ContinueButton.Parent := Form;
+    ContinueButton.Caption := '继续卸载';
+    ContinueButton.Width := ScaleX(104);
+    ContinueButton.Height := ScaleY(28);
+    ContinueButton.Left := Form.ClientWidth - ScaleX(228);
+    ContinueButton.Top := Form.ClientHeight - ScaleY(44);
+    ContinueButton.ModalResult := mrOk;
+    ContinueButton.Default := True;
+
+    CancelButton := TNewButton.Create(Form);
+    CancelButton.Parent := Form;
+    CancelButton.Caption := '取消';
+    CancelButton.Width := ScaleX(104);
+    CancelButton.Height := ScaleY(28);
+    CancelButton.Left := Form.ClientWidth - ScaleX(116);
+    CancelButton.Top := Form.ClientHeight - ScaleY(44);
+    CancelButton.ModalResult := mrCancel;
+    CancelButton.Cancel := True;
+
+    Form.ActiveControl := DeleteDownloadsCheck;
+    if Form.ShowModal() = mrOk then
+      DeleteDownloadsOnUninstall := DeleteDownloadsCheck.Checked
+    else
+      Result := False;
+  finally
+    Form.Free();
+  end;
 end;
