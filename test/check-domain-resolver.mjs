@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
-import {Park} from '../tools/source-runner/host.mjs';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+
+const runtimeContext = vm.createContext({URL});
+vm.runInContext(readFileSync(new URL('../assets/runtime/park_runtime.js', import.meta.url), 'utf8'), runtimeContext);
+const {Park} = runtimeContext;
 
 function sourceFixture(availableMirrors) {
   const calls = [];
