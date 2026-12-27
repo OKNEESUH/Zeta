@@ -15,7 +15,7 @@
                     {
                         "key":  "asmrhoney",
                         "name":  "ASMRHoney",
-                        "version":  "0.0.5",
+                        "version":  "0.0.6",
                         "minAppVersion":  "0.13.6",
                         "type":  "voice",
                         "category":  "asmr",
@@ -45,7 +45,7 @@
                     {
                         "key":  "asmrgay",
                         "name":  "ASMR Gay",
-                        "version":  "0.0.5",
+                        "version":  "0.0.6",
                         "minAppVersion":  "0.13.3",
                         "type":  "voice",
                         "category":  "asmr",
@@ -55,7 +55,7 @@
                     {
                         "key":  "asmrmoon",
                         "name":  "ASMR Moon",
-                        "version":  "0.0.4",
+                        "version":  "0.0.5",
                         "minAppVersion":  "0.13.3",
                         "type":  "voice",
                         "category":  "asmr",
@@ -65,7 +65,7 @@
                     {
                         "key":  "eroasmr",
                         "name":  "EroASMR",
-                        "version":  "0.0.5",
+                        "version":  "0.0.6",
                         "minAppVersion":  "0.13.6",
                         "type":  "video",
                         "category":  "asmr",
@@ -105,7 +105,7 @@
                     {
                         "key":  "pixibb",
                         "name":  "PixiBB",
-                        "version":  "0.0.11",
+                        "version":  "0.0.12",
                         "type":  "comic",
                         "category":  "gallery",
                         "file":  "pixibb.js",
@@ -115,7 +115,7 @@
                     {
                         "key":  "xiuren",
                         "name":  "秀人网",
-                        "version":  "0.0.12",
+                        "version":  "0.0.13",
                         "type":  "comic",
                         "category":  "gallery",
                         "file":  "xiuren.js",
@@ -135,7 +135,7 @@
                     {
                         "key":  "cosplaytele",
                         "name":  "CosplayTele",
-                        "version":  "0.0.11",
+                        "version":  "0.0.12",
                         "type":  "comic",
                         "category":  "gallery",
                         "file":  "cosplaytele.js",
@@ -195,7 +195,7 @@
                     {
                         "key":  "jm",
                         "name":  "禁漫天堂",
-                        "version":  "0.0.16",
+                        "version":  "0.0.18",
                         "type":  "comic",
                         "category":  "doujin",
                         "file":  "jm.js",
@@ -215,7 +215,7 @@
                     {
                         "key":  "wnacg",
                         "name":  "绅士漫画",
-                        "version":  "0.0.13",
+                        "version":  "0.0.14",
                         "type":  "comic",
                         "category":  "doujin",
                         "file":  "wnacg.js",
@@ -245,7 +245,7 @@
                     {
                         "key":  "hanime",
                         "name":  "Hanime.tv",
-                        "version":  "0.0.12",
+                        "version":  "0.0.13",
                         "type":  "video",
                         "category":  "anime",
                         "file":  "hanime.js",
@@ -275,7 +275,7 @@
                     {
                         "key":  "hentaihaven",
                         "name":  "HentaiHaven",
-                        "version":  "0.0.6",
+                        "version":  "0.0.7",
                         "type":  "video",
                         "category":  "anime",
                         "file":  "hentaihaven.js",
@@ -305,7 +305,7 @@
                     {
                         "key":  "av123",
                         "name":  "123AV",
-                        "version":  "0.0.16",
+                        "version":  "0.0.17",
                         "type":  "video",
                         "category":  "jav",
                         "file":  "av123.js",
@@ -365,7 +365,7 @@
                     {
                         "key":  "spankbang",
                         "name":  "SpankBang",
-                        "version":  "0.0.13",
+                        "version":  "0.0.15",
                         "type":  "video",
                         "category":  "adult",
                         "file":  "spankbang.js",
@@ -375,7 +375,7 @@
                     {
                         "key":  "eporner",
                         "name":  "Eporner",
-                        "version":  "0.0.14",
+                        "version":  "0.0.15",
                         "type":  "video",
                         "category":  "adult",
                         "file":  "eporner.js",
@@ -415,7 +415,7 @@
                     {
                         "key":  "rouvideo",
                         "name":  "肉视频",
-                        "version":  "0.0.4",
+                        "version":  "0.0.6",
                         "type":  "video",
                         "category":  "adult",
                         "file":  "rouvideo.js",
@@ -425,7 +425,7 @@
                     {
                         "key":  "tikporn",
                         "name":  "Tik.porn",
-                        "version":  "0.0.12",
+                        "version":  "0.0.13",
                         "type":  "video",
                         "category":  "shortvideo",
                         "file":  "tikporn.js",
@@ -455,7 +455,7 @@
                     {
                         "key":  "shorties",
                         "name":  "Pornhub Shorties",
-                        "version":  "0.0.11",
+                        "version":  "0.0.12",
                         "type":  "video",
                         "category":  "shortvideo",
                         "file":  "shorties.js",
@@ -485,7 +485,7 @@
                     {
                         "key":  "redgifs",
                         "name":  "RedGifs",
-                        "version":  "0.0.8",
+                        "version":  "0.0.9",
                         "type":  "video",
                         "category":  "shortvideo",
                         "file":  "redgifs.js",
@@ -495,7 +495,7 @@
                     {
                         "key":  "huangdou",
                         "name":  "黄豆短剧",
-                        "version":  "0.0.14",
+                        "version":  "0.0.15",
                         "type":  "video",
                         "category":  "aiDrama",
                         "file":  "huangdou.js",
@@ -525,7 +525,7 @@
                     {
                         "key":  "rouvideo-drama",
                         "name":  "肉视频短剧",
-                        "version":  "0.0.4",
+                        "version":  "0.0.5",
                         "type":  "video",
                         "category":  "aiDrama",
                         "file":  "rouvideo-drama.js",
@@ -605,7 +605,7 @@
                     {
                         "key":  "soop",
                         "name":  "SOOP",
-                        "version":  "0.0.16",
+                        "version":  "0.0.17",
                         "type":  "video",
                         "category":  "live",
                         "file":  "soop.js",
@@ -625,7 +625,7 @@
                     {
                         "key":  "sinparty",
                         "name":  "SinParty",
-                        "version":  "0.0.10",
+                        "version":  "0.0.12",
                         "type":  "video",
                         "category":  "live",
                         "file":  "sinparty.js",

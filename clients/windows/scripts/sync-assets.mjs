@@ -66,4 +66,4 @@ await cp(join(windowsRoot, 'locales'), join(assetsOut, 'windows-locales'), { rec
 await cp(join(repoRoot, 'LICENSE'), join(assetsOut, 'LICENSE'));
 await cp(join(repoRoot, 'docs/licenses'), join(assetsOut, 'licenses'), { recursive: true });
 
-console.log(`Synced Windows shared assets and generated PublicContract.g.cs (v${appVersion}+${buildNumber})`);
+console.log(`Synced Windows shared assets and generated PublicContract.g.cs (v${appVersion})`);

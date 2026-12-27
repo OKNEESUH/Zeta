@@ -61,7 +61,7 @@
       "ru": {"3D漫画": "3D-комиксы", "AI图集": "Галереи ИИ", "CG画集": "Сборники CG-иллюстраций", "今年": "В этом году", "单行本": "Тома манги", "单行本（日文）": "Тома манги (японский)", "单行本（汉化）": "Тома манги (перевод на китайский)", "单行本（英文）": "Тома манги (английский)", "可搜索作品名、作者；支持 tag:标签 和 WNACG 编号直达。输入 tag:全彩 tag:原創 可同时匹配两个标签。": "Ищите по названию или автору; используйте tag:тег для поиска по тегу или ID WNACG для прямого открытия произведения. Введите tag:全彩 tag:原創 для поиска по обоим тегам.", "同人志（日文）": "Додзинси (японский)", "同人志（汉化）": "Додзинси (перевод на китайский)", "同人志（英文）": "Додзинси (английский)", "汉化漫画与图集，支持多话合集和自动切换线路": "Комиксы в переводе на китайский и галереи, сборники из нескольких глав и автоматическое переключение серверов", "短篇（日文）": "Короткие истории (японский)", "短篇（汉化）": "Короткие истории (перевод на китайский)", "短篇（英文）": "Короткие истории (английский)", "绅士漫画": "WNACG", "韩漫合集": "Сборники манхвы"},
       "ar": {"3D漫画": "قصص مصورة ثلاثية الأبعاد", "AI图集": "معارض صور بالذكاء الاصطناعي", "CG画集": "مجموعات رسومات CG", "今年": "هذا العام", "单行本": "مجلدات مانغا", "单行本（日文）": "مجلدات مانغا (اليابانية)", "单行本（汉化）": "مجلدات مانغا (مترجمة إلى الصينية)", "单行本（英文）": "مجلدات مانغا (الإنجليزية)", "可搜索作品名、作者；支持 tag:标签 和 WNACG 编号直达。输入 tag:全彩 tag:原創 可同时匹配两个标签。": "ابحث بالعنوان أو المؤلف؛ استخدم tag:وسم للبحث بالوسوم أو معرّف WNACG لفتح العمل مباشرة. اكتب ‎tag:全彩 tag:原創‎ لمطابقة الوسمين.", "同人志（日文）": "دوجينشي (اليابانية)", "同人志（汉化）": "دوجينشي (مترجم إلى الصينية)", "同人志（英文）": "دوجينشي (الإنجليزية)", "汉化漫画与图集，支持多话合集和自动切换线路": "قصص مصورة مترجمة إلى الصينية ومعارض صور، مع مجموعات متعددة الفصول وتبديل تلقائي للخوادم", "短篇（日文）": "قصص قصيرة (اليابانية)", "短篇（汉化）": "قصص قصيرة (مترجمة إلى الصينية)", "短篇（英文）": "قصص قصيرة (الإنجليزية)", "绅士漫画": "WNACG", "韩漫合集": "مجموعات مانهوا"},
     },
-    key: 'wnacg', name: '绅士漫画', version: '0.0.13', minAppVersion: '0.9.2', type: 'comic', category: 'doujin', color: '#E86F9C',
+    key: 'wnacg', name: '绅士漫画', version: '0.0.14', minAppVersion: '0.9.2', type: 'comic', category: 'doujin', color: '#E86F9C',
     description: '汉化漫画与图集，支持多话合集和自动切换线路',
     homepage: 'https://www.wnacg.com', language: 'multi',
     domains: ['wnacg.com', 'wnacg.ru', 'wn001.cfd', 'wn002.cfd', 'wn10.cfd', 'wnacg01.link', 'wnacg02.link'],
@@ -304,12 +304,82 @@
       return { thumbnails: this.thumbs(doc, origin, page * (this.thumbSizes.get(id) || 12)), ...pageInfo(doc, origin, page + 1) };
     },
 
+    galleryPages(body, origin, id) {
+      // The reader bootstrap contains only its first three images. The separate
+      // gallery script has the complete imglist for the work or chapter.
+      const decoded = String(body).split(/\r?\n/).map((line) => {
+        const match = /^\s*document\.writeln\(("(?:\\.|[^"\\])*")\);?\s*$/.exec(line);
+        if (!match) return line;
+        try { return JSON.parse(match[1]); } catch (_) { return line; }
+      }).join('\n').replace(/\\"/g, '"');
+      const match = /\bvar\s+imglist\s*=\s*\[/.exec(decoded);
+      if (!match) throw error();
+      const start = decoded.indexOf('[', match.index), end = (() => {
+        let depth = 0, quoted = false, escaped = false;
+        for (let i = start; i < decoded.length; i++) {
+          const ch = decoded[i];
+          if (quoted) {
+            if (escaped) escaped = false;
+            else if (ch === '\\') escaped = true;
+            else if (ch === '"') quoted = false;
+          } else if (ch === '"') quoted = true;
+          else if (ch === '[') depth++;
+          else if (ch === ']' && --depth === 0) return i;
+        }
+        return -1;
+      })();
+      if (end < start) throw error();
+      const raw = decoded.slice(start, end + 1);
+      const fastHost = /\bvar\s+fast_img_host\s*=\s*("(?:\\.|[^"\\])*")/.exec(decoded);
+      let host = '';
+      if (fastHost) { try { host = JSON.parse(fastHost[1]); } catch (_) { throw error(); } }
+      const normalized = raw
+        .replace(/\bfast_img_host\s*\+\s*("(?:\\.|[^"\\])*")/g, (_, suffix) => {
+          try { return JSON.stringify(host + JSON.parse(suffix)); } catch (_) { throw error(); }
+        })
+        .replace(/([{,]\s*)([A-Za-z_$][\w$]*)\s*:/g, '$1"$2":')
+        .replace(/,\s*(?=[}\]])/g, '');
+      let rows;
+      try { rows = JSON.parse(normalized); } catch (_) { throw error(); }
+      if (!Array.isArray(rows) || !rows.length || rows.length > 10000) throw error();
+      const pages = [];
+      for (const row of rows) {
+        if (!row || typeof row.url !== 'string' || /(?:^|\/)shoucang\.jpg(?:[?#]|$)/i.test(row.url)) continue;
+        const url = imageUrl(row.url, origin);
+        if (!url) throw error();
+        pages.push({ url, headers: { Referer: origin + '/' }, cacheKey: `wnacg:${id}:${pages.length}` });
+      }
+      if (!pages.length) throw missing();
+      return pages;
+    },
+
     async imagePages(value, refresh = false) {
       const id = idOf(value);
       if (this.pageRequests.has(id)) return this.pageRequests.get(id);
       const cached = this.pageCache.get(id);
       if (!refresh && cached && Date.now() - cached.at < 5 * 60 * 1000) return cached.pages;
-      const pending = this.request(`/photos-item-aid-${id}.html`, (script, origin) => {
+      const pending = (async () => {
+        try {
+          return await this.request(`/photos-gallery-aid-${id}.html`, (script, origin) => this.galleryPages(script, origin, id));
+        } catch (e) {
+          // Older mirrors may not expose the full-gallery script yet. Keep the
+          // reader bootstrap as a compatibility fallback for those mirrors.
+          if (e?.code === 'PARSE') throw e;
+          return this.legacyImagePages(id);
+        }
+      })();
+      this.pageRequests.set(id, pending);
+      try {
+        const pages = await pending;
+        this.pageCache.delete(id);
+        this.pageCache.set(id, { at: Date.now(), pages });
+        while (this.pageCache.size > 8) this.pageCache.delete(this.pageCache.keys().next().value);
+        return pages;
+      } finally { this.pageRequests.delete(id); }
+    },
+
+    async legacyImagePages(id) {
+      return this.request(`/photos-item-aid-${id}.html`, (script, origin) => {
         const call = /\bmReader\.initData\(\s*\{/.exec(script);
         if (!call) throw error();
         const start = call.index + call[0].length - 1;
@@ -339,14 +409,6 @@
           return { url, headers: { Referer: origin + '/' }, width: Number(size?.[0]) || undefined, height: Number(size?.[1]) || undefined, cacheKey: `wnacg:${id}:${index}` };
         });
       });
-      this.pageRequests.set(id, pending);
-      try {
-        const pages = await pending;
-        this.pageCache.delete(id);
-        this.pageCache.set(id, { at: Date.now(), pages });
-        while (this.pageCache.size > 8) this.pageCache.delete(this.pageCache.keys().next().value);
-        return pages;
-      } finally { this.pageRequests.delete(id); }
     },
 
     async chapter(id, chapterId) {

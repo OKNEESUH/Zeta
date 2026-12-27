@@ -1473,7 +1473,7 @@ public static class LibraryAndSettingsViews
             }
             updateStatus.Text = L.Tr("当前版本：{current}，最新版本：{latest}", new Dictionary<string, object?>
             {
-                ["current"] = $"v{PublicContract.AppVersion}+{PublicContract.BuildNumber}",
+                ["current"] = $"v{PublicContract.AppVersion}",
                 ["latest"] = "v" + pending.Version,
             });
             updateStatus.Visibility = Visibility.Visible;
@@ -1612,7 +1612,7 @@ public static class LibraryAndSettingsViews
         diagHeader.Children.Add(redactedCheck);
         diagHeader.Children.Add(copyLogBtn);
 
-                body.Children.Add(ParkKit.RowGroupCard($"{L.Tr("仓鼠站")} v{PublicContract.AppVersion}+{PublicContract.BuildNumber} · AGPL-3.0-only",
+                body.Children.Add(ParkKit.RowGroupCard($"{L.Tr("仓鼠站")} v{PublicContract.AppVersion} · AGPL-3.0-only",
         [
             diagHeader,
             logBox,

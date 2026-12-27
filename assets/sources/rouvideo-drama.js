@@ -93,7 +93,7 @@ Park.register({
       "熟女": "ناضجات"
     }
   },
-  key: 'rouvideo-drama', name: '肉视频短剧', version: '0.0.4', minAppVersion: '0.9.2', type: 'video', category: 'aiDrama', color: '#B58CFF',
+  key: 'rouvideo-drama', name: '肉视频短剧', version: '0.0.5', minAppVersion: '0.9.2', type: 'video', category: 'aiDrama', color: '#B58CFF',
   description: 'AI短剧，支持推荐、搜索和分集播放', homepage: 'https://rou.video/series', domains: ['rou.video'], language: 'zh',
   linkPatterns: ['rou\\.video/s/([a-z0-9]+)(?:[/?#]|$)'], idPattern: '^[a-z0-9]{10,40}$',
   imageNetwork: {mode: 'browser', origin: 'https://rou.video', domains: ['v.rn252.xyz']}, imageHeaders: {Referer: 'https://rou.video/'},
@@ -214,7 +214,12 @@ Park.register({
   },
   async feed(key, req = {}) {
     const page = this.page(req.page), options = req.options || {};
-    if (key === 'recommend' && page > 1) return {items: [], page, totalPages: 1, hasNext: false};
+    if (key === 'recommend' && page > 1) {
+      // The homepage recommendation section is finite. Continue with the
+      // paginated AI series feed when the user requests another page.
+      const continued = await this.feed('latest', {...req, page: page - 1});
+      return {...continued, page};
+    }
     if (!['recommend', 'latest', 'category'].includes(key)) throw Park.error('CONFIG', 'AI短剧列表选项无效');
     const params = {tag: 'AI短劇', page};
     if (key === 'category') { const tag = String(options.category || 'AI短劇'); if (!this.feeds[2].options[0].values.some(v => v.value === tag)) throw Park.error('CONFIG', 'AI短剧列表选项无效'); params.tag = tag; }
@@ -223,7 +228,10 @@ Park.register({
     const rows = key === 'recommend' && data ? [...(data.rankedSeries || []), ...(data.freshSeries || [])] : data?.list;
     if (Array.isArray(rows)) {
       const items = this.hydratedSeries(rows);
-      if (key === 'recommend') return {items, page, totalPages: 1, hasNext: false};
+      if (key === 'recommend') {
+        const continuation = await this.feed('latest', {page: 1});
+        return {items, page, totalPages: continuation.totalPages + 1, hasNext: continuation.hasNext || continuation.totalPages > 0};
+      }
       return this.hydratedPage(data, items, page);
     }
     const main = doc.querySelector('main');
@@ -232,7 +240,11 @@ Park.register({
     if (!section) throw Park.error('PARSE', 'AI短剧列表解析失败');
     const items = this.cards(section);
     if (!items.length && page === 1) throw Park.error('PARSE', 'AI短剧列表解析失败');
-    return {...(key === 'recommend' ? {page, totalPages: 1, hasNext: false} : this.pageInfo(doc, page)), items};
+    if (key === 'recommend') {
+      const continuation = await this.feed('latest', {page: 1});
+      return {items, page, totalPages: continuation.totalPages + 1, hasNext: continuation.hasNext || continuation.totalPages > 0};
+    }
+    return {...this.pageInfo(doc, page), items};
   },
   async search(req = {}) {
     const keyword = String(req.keyword || '').trim(), page = this.page(req.page);

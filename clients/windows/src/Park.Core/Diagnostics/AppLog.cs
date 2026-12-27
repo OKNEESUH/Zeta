@@ -343,7 +343,7 @@ public sealed class AppLog
     public string ExportReport(bool redacted, bool hasProxy, IReadOnlyDictionary<string, string> pluginVersions)
     {
         var sb = new StringBuilder();
-        sb.AppendLine($"Zeta Windows v{PublicContract.AppVersion}+{PublicContract.BuildNumber}");
+        sb.AppendLine($"Zeta Windows v{PublicContract.AppVersion}");
         sb.AppendLine($"ProxyConfigured: {hasProxy}");
         if (!redacted)
         {

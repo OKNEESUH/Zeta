@@ -9,7 +9,7 @@ Park.register({
     "ru": {"JAV 视频，支持推荐、热门、搜索与 HLS 播放": "Видео JAV с рекомендациями, популярными списками, поиском и воспроизведением HLS", "推荐列表暂不可用": "Рекомендации временно недоступны", "推荐配置暂不可用": "Настройки рекомендаций временно недоступны", "播放线路暂不可用": "Воспроизведение временно недоступно", "请刷新推荐列表后重试": "Обновите рекомендации и повторите попытку"},
     "ar": {"JAV 视频，支持推荐、热门、搜索与 HLS 播放": "مقاطع JAV مع توصيات وقوائم شائعة وبحث وتشغيل HLS", "推荐列表暂不可用": "التوصيات غير متاحة مؤقتًا", "推荐配置暂不可用": "إعدادات التوصيات غير متاحة مؤقتًا", "播放线路暂不可用": "التشغيل غير متاح مؤقتًا", "请刷新推荐列表后重试": "حدّث التوصيات وحاول مرة أخرى"},
   },
-  key: 'av123', name: '123AV', version: '0.0.16', minAppVersion: '0.13.6', type: 'video', category: 'jav', color: '#EF4444',
+  key: 'av123', name: '123AV', version: '0.0.17', minAppVersion: '0.13.6', type: 'video', category: 'jav', color: '#EF4444',
   description: 'JAV 视频，支持推荐、热门、搜索与 HLS 播放',
   homepage: 'https://123av.com', domains: ['123av.com', 'sadie-shop.site'], language: 'zh-Hans',
   network: {mode: 'browser', origin: 'https://123av.com', vpnHint: true},
@@ -124,6 +124,16 @@ Park.register({
   },
   async recommendations(req) {
     const page=Math.max(1,Math.floor(Number(req.page)||1));
+    if (page>1 && !this.recConfig) {
+      const saved=this.store.get('recommendationState');
+      const valid=saved && typeof saved==='object' && /^[a-f0-9-]{36}$/.test(saved.key||'') &&
+        /^[a-f0-9-]{36}$/.test(saved.user||'') && Date.now()-Number(saved.at||0)<3*60*60*1000 &&
+        saved.pages && typeof saved.pages==='object' && !Array.isArray(saved.pages);
+      if (valid) {
+        this.recConfig={key:saved.key,user:saved.user};
+        this.recPages=new Map(Object.entries(saved.pages).filter(([n,c])=>/^[1-9]\d{0,3}$/.test(n)&&/^[a-f0-9]{16,128}$/.test(c)).map(([n,c])=>[Number(n),c]));
+      }
+    }
     if (page===1 || !this.recConfig) {
       const doc=await this.getPage('/cn');
       const node=doc.querySelector('[x-data^="recSections("]');
@@ -132,9 +142,13 @@ Park.register({
       if (!key || !config.includes("base: 'https://rec2.123av.com'")) throw Park.error('PARSE','推荐配置暂不可用');
       this.recConfig={key:key[1],user:await Park.crypto.uuid()};
       this.recPages=new Map();
+      this.store.set('recommendationState',{key:this.recConfig.key,user:this.recConfig.user,pages:{},at:Date.now()});
     }
     const previous=page>1 && this.recPages.get(page-1);
-    if (page>1 && !previous) throw Park.error('CONFIG','请刷新推荐列表后重试');
+    // The host can restart its source runtime between page requests. If a
+    // recommendation cursor was not persisted, continue through the paginated
+    // hot list instead of returning a dead-end error.
+    if (page>1 && !previous) return this.listing('/cn/hot',req);
     const path=previous?'/next/items/'+encodeURIComponent(previous):'/users/'+this.recConfig.user+'/items';
     const data=await this.recPost(this.recConfig.key,path,previous?{count:12}:{count:12,scenario:'home-recommended',included_properties:['code','title_cn','duration']});
     // rec2 在无画像/防护环境下常返回 4xx：推荐不可用时退回热门列表，保证源可用。
@@ -143,6 +157,7 @@ Park.register({
     const cursor=/^[a-f0-9]{16,128}$/.test(data.recomm_id || '')?data.recomm_id:'';
     if (cursor) this.recPages.set(page,cursor);
     if (this.recPages.size>100) this.recPages.delete(this.recPages.keys().next().value);
+    this.store.set('recommendationState',{key:this.recConfig.key,user:this.recConfig.user,pages:Object.fromEntries(this.recPages),at:Date.now()});
     return {items,page,hasNext:items.length>0 && !!cursor};
   },
   async feed(key, req) {

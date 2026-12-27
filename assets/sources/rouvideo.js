@@ -93,7 +93,7 @@ Park.register({
       "熟女": "ناضجات"
     }
   },
-  key: 'rouvideo', name: '肉视频', version: '0.0.4', minAppVersion: '0.9.2', type: 'video', category: 'adult', color: '#E85D75',
+  key: 'rouvideo', name: '肉视频', version: '0.0.6', minAppVersion: '0.9.2', type: 'video', category: 'adult', color: '#E85D75',
   description: '成人视频库，支持分类、搜索与原生 HLS 播放', homepage: 'https://rou.video', domains: ['rou.video'], language: 'zh',
   linkPatterns: ['rou\\.video/v/([a-z0-9]+)(?:[/?#]|$)'], idPattern: '^[a-z0-9]{10,40}$',
   imageNetwork: {mode: 'browser', origin: 'https://rou.video', domains: ['v.rn252.xyz']},
@@ -224,21 +224,38 @@ Park.register({
   async feed(key, req = {}) {
     const page = this.page(req.page), options = req.options || {};
     let path;
-    if (key === 'recommend') { if (page > 1) return {items: [], page, totalPages: 1, hasNext: false}; path = '/home'; }
+    if (key === 'recommend' && page > 1) {
+      // The home recommendation bundle is finite; continue with the paginated
+      // newest videos when the user explicitly asks for another page.
+      const continued = await this.feed('latest', {...req, page: page - 1});
+      if (page === 2) {
+        // The home bundle overlaps the first latest page. Remove items already
+        // shown by the recommendation feed so the first continuation is useful.
+        const first = await this.feed('recommend', {...req, page: 1});
+        const seen = new Set(first.items.map(item => item.id));
+        return {...continued, items: continued.items.filter(item => !seen.has(item.id)), page};
+      }
+      return {...continued, page};
+    }
+    if (key === 'recommend') path = '/home';
     else if (key === 'latest') path = '/v?order=createdAt&page=' + page;
     else if (key === 'category') { const tag = String(options.category || 'all'); if (!this.feeds[2].options[0].values.some(v => v.value === tag)) throw Park.error('CONFIG', '视频列表地址无效'); path = tag === 'all' ? '/v?page=' + page : '/t/' + encodeURIComponent(tag) + '?page=' + page; }
     else throw Park.error('CONFIG', '未知视频列表');
     const doc = await this.doc(path), data = this.hydration(doc);
     if (data) {
       const rows = key === 'recommend' ? data.latestVideos : data.videos;
-      if (Array.isArray(rows)) return this.hydratedPage(data, this.hydratedVideos(rows), page);
+      if (Array.isArray(rows)) {
+        const result = this.hydratedPage(data, this.hydratedVideos(rows), page);
+        return key === 'recommend' && page === 1 ? {...result, totalPages: Math.max(2, result.totalPages), hasNext: true} : result;
+      }
     }
     const main = doc.querySelector('main');
     if (!main) throw Park.error('PARSE', '成人视频详情解析失败');
     if (key === 'recommend') for (const section of main.querySelectorAll('section')) { if (Park.html.text(section.querySelector('h2')) === 'AI短劇') section.remove(); }
     const items = this.cards(main);
     if (!items.length) throw Park.error('PARSE', '成人视频详情解析失败');
-    return {...this.pageInfo(doc, page), items};
+    const result = {...this.pageInfo(doc, page), items};
+    return key === 'recommend' && page === 1 ? {...result, totalPages: Math.max(2, result.totalPages), hasNext: true} : result;
   },
   async search(req = {}) {
     const keyword = String(req.keyword || '').trim(), page = this.page(req.page);

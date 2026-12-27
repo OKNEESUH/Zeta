@@ -9,7 +9,7 @@ Park.register({
     ru: {"成人视频目录、搜索与多清晰度 MP4": "Каталог видео для взрослых, поиск и MP4 разных качеств"},
     ar: {"成人视频目录、搜索与多清晰度 MP4": "دليل فيديو للبالغين مع البحث وملفات MP4 متعددة الجودة"},
   },
-  key: 'eporner', name: 'Eporner', version: '0.0.14', minAppVersion: '0.13.6', type: 'video', category: 'adult', language: 'en',
+  key: 'eporner', name: 'Eporner', version: '0.0.15', minAppVersion: '0.13.6', type: 'video', category: 'adult', language: 'en',
   color: '#e84b39', homepage: 'https://www.eporner.com/', description: '成人视频目录、搜索与多清晰度 MP4',
   domains: ['eporner.com'], network: {mode: 'native', vpnHint: true},
   media: {mode: 'native', scope: 'session', origin: 'https://www.eporner.com'},
@@ -25,10 +25,35 @@ Park.register({
     if (!r.ok) throw Park.error('HTTP', 'Eporner 请求失败', {status: r.status});
     try { return r.json(); } catch (_) { throw Park.error('PARSE', 'Eporner 返回的数据无效'); }
   },
+  cover(value, base = 'https://www.eporner.com/') {
+    const values = Array.isArray(value) ? value : [value];
+    for (let candidate of values) {
+      if (candidate && typeof candidate === 'object') candidate = candidate.src || candidate.url || candidate.image || '';
+      if (typeof candidate !== 'string' || !candidate.trim()) continue;
+      try {
+        const url = new URL(candidate.trim().replace(/&amp;/g, '&'), base);
+        const parsed = Park.url.parse(url.href, base, [url.hostname]);
+        if (parsed) return parsed.href;
+      } catch (_) {}
+    }
+    return '';
+  },
+  imageSource(img) {
+    if (!img) return '';
+    for (const name of ['data-src', 'data-original', 'data-lazy-src', 'data-lazyload', 'src']) {
+      const value = img.getAttribute(name);
+      if (value && !/^data:image\//i.test(value.trim())) return value;
+    }
+    const srcset = img.getAttribute('data-srcset') || img.getAttribute('srcset') || '';
+    return srcset.split(',').map(value => value.trim().split(/\s+/)[0]).find(Boolean) || '';
+  },
   item(v) {
-    const id = this.validId(v?.id), cover = String(v?.default_thumb?.src || v?.thumb || '');
-    if (!id || !String(v?.title || '').trim()) return null;
-    return {id, title: String(v.title).trim(), cover: /^https:\/\//i.test(cover) ? cover : '', coverAspect: Number(v.default_thumb?.width) && Number(v.default_thumb?.height) ? Number(v.default_thumb.width) / Number(v.default_thumb.height) : 16 / 9, duration: String(v.length_min || ''), url: String(v.url || 'https://www.eporner.com/video-' + id + '/')};
+    const id = this.validId(v?.id), title = Park.html.unescape(String(v?.title || v?.name || v?.video_title || '')).trim();
+    const thumb = v?.default_thumb || v?.thumbnail || v?.thumb || v?.image;
+    const cover = this.cover(thumb) || this.cover(v?.thumb) || this.cover(v?.thumbnail) || this.cover(v?.image);
+    const width = Number(thumb?.width), height = Number(thumb?.height);
+    if (!id || !title) return null;
+    return {id, title, cover, coverAspect: width > 0 && height > 0 ? width / height : 16 / 9, duration: String(v.length_min || ''), url: this.cover(v?.url) || String(v.url || 'https://www.eporner.com/video-' + id + '/')};
   },
   async listing(req = {}, keyword) {
     const page = Math.max(1, Math.floor(Number(req.page) || 1));
@@ -63,12 +88,10 @@ Park.register({
     const path = '/cat/' + slug + '/' + (page > 1 ? page + '/' : ''), doc = await this.html(path), items = [], seen = new Set();
     for (const a of doc.querySelectorAll('a[href]')) {
       let u; try { u = new URL(a.getAttribute('href'), 'https://www.eporner.com'); } catch (_) { continue; }
-      const m = u.origin === 'https://www.eporner.com' && /^\/video-([A-Za-z0-9]{1,32})\//.exec(u.pathname), img = a.querySelector('img');
-      const cover = img?.getAttribute('data-src') || img?.getAttribute('src'), title = img?.getAttribute('alt');
+      const m = u.origin === 'https://www.eporner.com' && /^\/video-([A-Za-z0-9]{1,32})\//.exec(u.pathname), img = a.querySelector('picture img, img');
+      const cover = this.imageSource(img), title = Park.html.unescape(img?.getAttribute('alt') || a.getAttribute('title') || a.getAttribute('data-title') || Park.html.text(a.querySelector('h2,h3,.title')) || '').trim();
       if (!m || !title || seen.has(m[1])) continue;
-      // 缩略图 CDN 会更换主机，只要求是公网 HTTPS 地址。
-      const c = ((value, base) => { try { const u = new URL(String(value).trim(), base); return Park.url.parse(u.href, base, [u.hostname]); } catch (_) { return null; } })(cover, u.href);
-      seen.add(m[1]); items.push({id: m[1], title, cover: c?.href || '', coverAspect: 16/9, url: u.href});
+      seen.add(m[1]); items.push({id: m[1], title, cover: this.cover(cover, u.href), coverAspect: 16/9, url: u.href});
     }
     const next = doc.querySelector('a.nmnext[href]');
     let hasNext = false;

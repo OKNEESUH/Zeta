@@ -19,7 +19,7 @@ Park.register({
   },
   key: 'jm',
   name: '禁漫天堂',
-  version: '0.0.16', minAppVersion: '0.9.2',
+  version: '0.0.18', minAppVersion: '0.9.2',
   type: 'comic',
   category: 'doujin',
   color: '#F7841E',
@@ -431,15 +431,21 @@ Park.register({
   },
 
   async feed(key, req) {
-    const page = Math.max(1, req.page || 1);
+    const page = Math.max(1, Math.floor(Number(req.page) || 1));
     const o = req.options || {};
     if (key === 'promote') {
+      // The site's promote endpoint is a fixed home-page bundle and ignores
+      // its page parameter. Continue the button with the paginated latest API.
+      if (page > 1) {
+        const continued = await this.filter('0', 'mr', page - 1);
+        return { ...continued, page };
+      }
       const data = await this.api('/promote', { page: 0 });
       if (!Array.isArray(data)) throw Park.error('PARSE', '站点返回了无效结果');
       const sections = data
         .filter((s) => !['library', 'novels'].includes(s.type) && Array.isArray(s.content) && s.content.length)
         .map((s) => ({ title: String(s.title || '').replace(/→.*$/, '').trim(), items: s.content.map((e) => this.toItem(e)) }));
-      return { sections, page: 1, hasNext: false };
+      return { sections, page: 1, totalPages: 2, hasNext: true };
     }
     if (key === 'latest') return this.filter('0', 'mr', page);
     if (key === 'ranking') return this.filter('0', o.period || 'mv_w', page);

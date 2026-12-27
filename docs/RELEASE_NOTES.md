@@ -18,7 +18,7 @@
 - 发现页调整了标题区、工具入口与筛选布局，小窗口下筛选仍可横向浏览。
 - 修复 Windows 安装后桌面和开始菜单快捷方式仍显示旧应用图标的问题。快捷方式现在直接引用本次构建专属的新版图标。
 - 改进 PimpBunny 视频下载回退：站点拒绝直接请求时，会尝试通过浏览器播放器获取所选清晰度，并校验完整 MP4 文件。真实站点下载仍需按具体视频与登录状态验证。
-- 应用界面、安装向导和发布标题改用“仓鼠站 v0.0.7”，原有安装身份与本地数据保持兼容。
+- 应用界面、安装向导和发布标题改用“仓鼠站 v0.0.8”，原有安装身份与本地数据保持兼容。
 - 发现页将内容范围和媒体类型改为可直接点选的胶囊筛选，首页采用蓝色强调色与更清晰的视频社区式信息层级。
 - 视频封面按原站提供的比例显示，缺少比例时采用横版比例，减少卡片中的空白区域。
 - 重写项目首页说明，补充下载校验、升级方式、站点能力和隐私提示。
@@ -28,8 +28,8 @@
 - 修复多个来源的重复详情请求，并继续排查站点返回的单条媒体 403。
 
 ### 注意
-- 本次为同版本补丁，Windows x64 安装包未签名。已安装 0.0.7+23 的用户请下载并覆盖安装。
-- Windows 安装包文件名继续沿用 Zeta- 前缀，以便已安装版本通过应用内更新识别新安装器。
+- 本次为 Windows x64 更新，安装包未签名。已安装旧版本的用户请下载并覆盖安装。
+- 安装包文件名和发布标签采用 v0.0.8；内部构建号只用于应用内更新排序。
 
 ## English
 
@@ -61,5 +61,5 @@
 - Reduced duplicate detail requests for several sources. Some individual media URLs can still be denied by their host.
 
 ### Notes
-- This is an unsigned Windows x64 patch for the same version. If you already have 0.0.7+23, download and run the installer again.
-- The Windows installer filename keeps the Zeta- prefix so existing installations can identify updates through the in-app updater.
+- This is an unsigned Windows x64 update. If you have an older version installed, download and run the installer.
+- The release tag and installer filename use v0.0.8; the internal build number is used only for in-app update ordering.

@@ -141,7 +141,7 @@ Park.register({
       "直播间需要 SOOP 登录、成人认证或订阅；请使用上方登录按钮": "يتطلب هذا البث تسجيل الدخول إلى SOOP أو التحقق من العمر أو الاشتراك. استخدم زر تسجيل الدخول في الأعلى"
     }
   },
-  key: 'soop', name: 'SOOP', version: '0.0.16', minAppVersion: '0.9.2', type: 'video', category: 'live', language: 'ko',
+  key: 'soop', name: 'SOOP', version: '0.0.17', minAppVersion: '0.9.2', type: 'video', category: 'live', language: 'ko',
   color: '#0569FF', description: 'SOOP 直播分类与账号关注频道',
   homepage: 'https://www.sooplive.co.kr/', domains: ['sooplive.co.kr', 'sooplive.com'],
   network: {mode: 'auto', origin: 'https://play.sooplive.co.kr', vpnHint: true},
@@ -260,6 +260,11 @@ Park.register({
     const text = [String(row?.broad_title || ''), ...tags].join(' ');
     return /(?:댄스|dance|춤)/i.test(text) && /(?:섹시|sexy|비키니|란제리)/i.test(text);
   },
+  matchesSexy(row) {
+    const values = row?.hash_tags ?? row?.HASH_TAGS;
+    const tags = (Array.isArray(values) ? values : []).filter(x => typeof x === 'string').map(x => x.trim());
+    return /(?:섹시|sexy|비키니|bikini|란제리|lingerie)/i.test([String(row?.broad_title || ''), ...tags].join(' '));
+  },
   item(row) {
     const id = String(row?.user_id || '') + '/' + String(row?.broad_no || '');
     const cover = this.cover(row?.broad_thumb || row?.broad_img);
@@ -340,76 +345,67 @@ Park.register({
   async feed(key, req = {}) {
     if (key === 'following') return this.following(req);
     if (key === 'public') return this.publicFeed(req);
-    const queries = {sexy: ['섹시', '비키니', '란제리'], sexyDance: ['섹시댄스', '댄스']};
+    const queries = {sexy: ['섹시', '비키니', '란제리', '여캠', '남캠'], sexyDance: ['섹시댄스', '댄스', '여캠']};
     if (!Object.prototype.hasOwnProperty.call(queries, key)) throw Park.error('CONFIG', '未知直播列表');
     const page = this.page(req.page);
-    if (key === 'sexyDance') {
-      let rawPage = page;
-      if (req.cursor !== undefined && req.cursor !== null) {
-        if (!/^[1-9]\d{0,5}$/.test(String(req.cursor))) throw Park.error('CONFIG', '直播数据无效');
-        rawPage = Number(req.cursor);
+    let rawPage = page, seenHashes = new Set();
+    if (req.cursor !== undefined && req.cursor !== null) {
+      let state;
+      try { state = JSON.parse(String(req.cursor)); } catch (_) {}
+      if (!state || state.version !== 1 || !Number.isSafeInteger(state.page) || state.page < 1 || state.page > 100000 ||
+          !Array.isArray(state.seen) || state.seen.length > 250 || state.seen.some(hash => typeof hash !== 'string' || !/^[a-f0-9]{32}$/.test(hash))) {
+        throw Park.error('CONFIG', '直播数据无效');
       }
-      // The broad "dance" query contains many unrelated rooms. Its source-level
-      // page can be non-empty while every row is removed by matchesDance(). Page
-      // forward to the next filtered result and expose hasNext only when another
-      // matching page exists, so the UI never offers a known-empty continuation.
-      const filteredPage = async raw => {
-        const results = await Promise.allSettled(queries[key].map(async keyword => ({
-          keyword, data: await this.searchRows(keyword, raw),
-        })));
-        const failed = results.filter(result => result.status === 'rejected');
-        if (failed.some(result => result.reason?.code === 'CANCELLED') || failed.length === results.length) {
-          throw failed[0].reason;
-        }
-        const unique = new Map();
-        let hasNext = false;
-        for (const result of results) {
-          if (result.status !== 'fulfilled') continue;
-          const {keyword, data} = result.value;
-          hasNext ||= data.hasNext;
-          const rows = keyword === '댄스' ? data.rows.filter(row => this.matchesDance(row)) : data.rows;
-          for (const item of this.list(rows, raw, data.hasNext).items) unique.set(item.id, item);
-        }
-        return {items: [...unique.values()], hasNext};
-      };
-      let current = null;
-      for (let skipped = 0; skipped < 12; skipped++, rawPage++) {
-        current = await filteredPage(rawPage);
-        if (current.items.length || !current.hasNext) break;
-      }
-      if (!current?.items.length) {
-        const hasNext = current?.hasNext === true;
-        return {items: [], page, hasNext, ...(hasNext ? {cursor: String(rawPage)} : {})};
-      }
-      if (!current.hasNext) return {items: current.items, page, hasNext: false};
-      let nextCursor = null, lookahead = rawPage + 1, canContinue = true;
-      for (let checked = 0; checked < 12 && canContinue; checked++, lookahead++) {
-        const next = await filteredPage(lookahead);
-        if (next.items.length) {
-          nextCursor = String(lookahead);
-          break;
-        }
-        canContinue = next.hasNext;
-      }
-      if (!nextCursor && canContinue) nextCursor = String(lookahead);
-      return {items: current.items, page, hasNext: !!nextCursor,
-        ...(nextCursor ? {cursor: nextCursor} : {})};
+      rawPage = state.page;
+      seenHashes = new Set(state.seen);
     }
-    const results = await Promise.allSettled(queries[key].map(async keyword => ({
-      keyword, data: await this.searchRows(keyword, page),
-    })));
-    const failed = results.filter(result => result.status === 'rejected');
-    if (failed.some(result => result.reason?.code === 'CANCELLED') || failed.length === results.length) throw failed[0].reason;
-    const unique = new Map();
-    let hasNext = false;
-    for (const result of results) {
-      if (result.status !== 'fulfilled') continue;
-      const {keyword, data} = result.value;
-      hasNext ||= data.hasNext;
-      const rows = keyword === '댄스' ? data.rows.filter(row => this.matchesDance(row)) : data.rows;
-      for (const item of this.list(rows, page, data.hasNext).items) unique.set(item.id, item);
+    const matches = key === 'sexyDance' ? row => this.matchesDance(row) : row => this.matchesSexy(row);
+    const hashId = async id => (await Park.crypto.sha256Hex(String(id))).slice(0, 32);
+    const unseen = async items => {
+      const output = [];
+      for (const item of items) if (!seenHashes.has(await hashId(item.id))) output.push(item);
+      return output;
+    };
+    // Specific live-search terms run out quickly. Include the broader host
+    // queries, then retain only rooms whose public title/tags match this feed.
+    const filteredPage = async raw => {
+      const results = await Promise.allSettled(queries[key].map(async keyword => ({
+        keyword, data: await this.searchRows(keyword, raw),
+      })));
+      const failed = results.filter(result => result.status === 'rejected');
+      if (failed.some(result => result.reason?.code === 'CANCELLED') || failed.length === results.length) throw failed[0].reason;
+      const unique = new Map();
+      let hasNext = false;
+      for (const result of results) {
+        if (result.status !== 'fulfilled') continue;
+        const {data} = result.value;
+        hasNext ||= data.hasNext;
+        for (const item of this.list(data.rows.filter(matches), raw, data.hasNext).items) unique.set(item.id, item);
+      }
+      return {items: [...unique.values()], hasNext};
+    };
+    let current = null;
+    for (let skipped = 0; skipped < 12; skipped++, rawPage++) {
+      const candidate = await filteredPage(rawPage), items = await unseen(candidate.items);
+      current = {...candidate, items};
+      if (items.length || !candidate.hasNext) break;
     }
-    return {items: [...unique.values()], page, hasNext};
+    if (!current?.items.length) {
+      const hasNext = current?.hasNext === true;
+      return {items: [], page, hasNext, ...(hasNext ? {cursor: JSON.stringify({version: 1, page: rawPage, seen: [...seenHashes].slice(-250)})} : {})};
+    }
+    for (const item of current.items) seenHashes.add(await hashId(item.id));
+    let nextCursor = null, lookahead = rawPage + 1, canContinue = current.hasNext;
+    for (let checked = 0; checked < 12 && canContinue; checked++, lookahead++) {
+      const next = await filteredPage(lookahead);
+      if ((await unseen(next.items)).length) {
+        nextCursor = JSON.stringify({version: 1, page: lookahead, seen: [...seenHashes].slice(-250)});
+        break;
+      }
+      canContinue = next.hasNext;
+    }
+    if (!nextCursor && canContinue) nextCursor = JSON.stringify({version: 1, page: lookahead, seen: [...seenHashes].slice(-250)});
+    return {items: current.items, page, hasNext: !!nextCursor, ...(nextCursor ? {cursor: nextCursor} : {})};
   },
   async searchRows(keyword, page) {
     const data = await this.json('https://sch.sooplive.co.kr/api.php', {params: {

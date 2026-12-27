@@ -197,8 +197,8 @@ function publishApp(publishDir, flags) {
 const arch = 'x64';
 const stageRoot = resolve(repoRoot, 'test/windows-stage-x64');
 const publishDir = join(stageRoot, 'app');
-const setupName = `Zeta-${appVersion}-${buildNumber}-windows-x64-setup`;
-const releaseTag = `v${appVersion}+${buildNumber}`;
+const setupName = `Zeta-${appVersion}-windows-x64-setup`;
+const releaseTag = `v${appVersion}`;
 const releaseTitle = `仓鼠站 ${releaseTag}`;
 
 async function createInstaller(distDir, suffix, signing) {

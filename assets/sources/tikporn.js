@@ -9,7 +9,7 @@ Park.register({
     "ru": {"竖屏短视频推荐，支持连续播放和搜索": "Рекомендации вертикальных видео с непрерывным просмотром и поиском"},
     "ar": {"竖屏短视频推荐，支持连续播放和搜索": "اقتراحات مقاطع عمودية تدعم التشغيل المتواصل والبحث"},
   },
-  key: 'tikporn', name: 'Tik.porn', version: '0.0.12', minAppVersion: '0.13.6', type: 'video', category: 'shortvideo',
+  key: 'tikporn', name: 'Tik.porn', version: '0.0.13', minAppVersion: '0.13.6', type: 'video', category: 'shortvideo',
   color: '#FF427B', description: '竖屏短视频推荐，支持连续播放和搜索', language: 'en',
   homepage: 'https://tik.porn/', domains: ['tik.porn'],
   network: {mode: 'browser', origin: 'https://tik.porn', vpnHint: true},
@@ -37,12 +37,25 @@ Park.register({
       return p;
     } catch (_) { throw Park.error('PARSE', '短视频数据解析失败'); }
   },
+  cover(v) {
+    const values = [v?.poster, v?.poster_url, v?.posterUrl, v?.poster_url_720, v?.thumbnail, v?.thumbnail_url,
+      v?.thumbnailUrl, v?.image, v?.image_url, v?.cover, v?.coverUrl, v?.cover_image,
+      v?.metadata?.poster, v?.metadata?.thumbnail, v?.metadata?.cover];
+    for (let candidate of values) {
+      if (Array.isArray(candidate)) candidate = candidate.find(Boolean);
+      if (candidate && typeof candidate === 'object') candidate = candidate.url || candidate.src || candidate.image_url || candidate.path || '';
+      if (typeof candidate !== 'string' || !candidate.trim()) continue;
+      const parsed = this.publicUrl(candidate);
+      if (parsed) return parsed.href;
+    }
+    return '';
+  },
   item(v) {
     const id = String(v?.id ?? v?.video_id ?? '');
     if (!/^[1-9]\d{0,11}$/.test(id)) return null;
     const title = v.metadata?.title || v.action_name || v.texts?.title;
     if (!title) return null;
-    const cover = this.publicUrl(v.poster || v.poster_url)?.href || '';
+    const cover = this.cover(v);
     return {id, title, cover, coverAspect: 9/16, url: this.BASE + '/video/' + id,
       duration: v.duration ? String(v.duration) : undefined, likes: Number(v.likes ?? v.like_count) || null,
       views: Number(v.views ?? v.view_count) || null, ...this.credits(v)};

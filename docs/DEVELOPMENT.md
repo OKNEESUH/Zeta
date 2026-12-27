@@ -226,7 +226,7 @@ GitHub Release 正文就是应用内更新对话框的内容，由各平台更�
 ## Windows 构建与发布
 
 - `.github/workflows/release.yml` 在推送版本标签时运行检查并构建 一个 Windows x64 安装程序。
-- Windows 桌面版本和构建号来自 `clients/windows/version.json`，发布标签格式为 `v<version>+<buildNumber>`。其中 `sourceCompatibilityVersion` 单独供插件兼容检查使用。Web 镜像独立使用 `clients/web/package.json` 的版本。
+- Windows 桌面版本和内部构建号来自 `clients/windows/version.json`。公开发布标签与安装包文件名只使用 `v<version>` 和版本号；构建号保存在 GitHub Release 正文的不可见标记中，供应用更新检查排序。`sourceCompatibilityVersion` 单独供插件兼容检查使用。Web 镜像独立使用 `clients/web/package.json` 的版本。
 - 发布前核对安装包文件名、数量和 SHA-256，再创建新的 GitHub Release。构建流程自动把摘要附在 `docs/RELEASE_NOTES.md` 正文之后。历史版本和附件保持不变。
 
 | 设置 | 用途 |

@@ -20,10 +20,13 @@ for (const {site, i18n, version} of sites) {
     .replace('__VERSION__', () => version)
     .replace('__POPULAR_CONTINUATION__', () => site.continuePopularWithLatest
       ? `
-    if (SITE.continuePopularWithLatest && page > totalPages) {
+    if (SITE.continuePopularWithLatest && path === SITE.popular && page > totalPages) {
       const continued = await listing(source, {...req, page: page - totalPages}, filters);
       return {...continued, page};
     }`
+      : '')
+    .replace('__POPULAR_BOUNDARY__', () => site.key === 'pixibb' || site.continuePopularWithLatest
+      ? ' || page === totalPages'
       : '');
   const path = new URL('assets/sources/' + site.key + '.js', root);
   if (check) {

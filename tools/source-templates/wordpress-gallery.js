@@ -283,7 +283,7 @@
       const continued = await listing(source, {...req, page: page - totalPages}, filters);
       return {...continued, page};
     }__POPULAR_CONTINUATION__
-    return {items: ordered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), page, total: ordered.length, totalPages, hasNext: page < totalPages};
+    return {items: ordered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), page, total: ordered.length, totalPages, hasNext: page < totalPages__POPULAR_BOUNDARY__};
   }
   async function getPost(source, value) {
     const id = idValue(value), cached = cache.get(id);

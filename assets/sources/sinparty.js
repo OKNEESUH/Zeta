@@ -72,7 +72,7 @@ Park.register({
     "未知直播列表": "قائمة بث غير معروفة"
   }
 },
-  key: 'sinparty', name: 'SinParty', version: '0.0.10', minAppVersion: '0.13.6', type: 'video', category: 'live', language: 'en',
+  key: 'sinparty', name: 'SinParty', version: '0.0.12', minAppVersion: '0.13.6', type: 'video', category: 'live', language: 'en',
   color: '#e83e8c', description: '自营公开直播间', homepage: 'https://sinparty.com/', domains: ['sinparty.com'],
   network: {mode: 'native', origin: 'https://sinparty.com', vpnHint: true},
   media: {mode: 'native', scope: 'session', origin: 'https://sinparty.com'},
@@ -82,32 +82,54 @@ Park.register({
   async room(id) { const cached = roomCache.get(id); if (cached && Date.now() - cached.at < 30000) return cached.value; const value = await this.api('/' + encodeURIComponent(id)); roomCache.set(id, {at: Date.now(), value}); if (roomCache.size > 100) roomCache.delete(roomCache.keys().next().value); return value; },
   async feed(key, req = {}) {
     if (key !== 'popular') throw Park.error('CONFIG', '未知直播列表');
-    const page = Math.max(1, Number(req.page) || 1);
-    if (page > 1) return {items: [], page, hasNext: false};
-    const data = await this.api('', {params: {page: 1}});
-    if (!Array.isArray(data?.items)) throw Park.error('PARSE', '直播数据无效');
-    const candidates = data.items.map(x => this.item(x)).filter(Boolean), items = [];
-    // 推荐索引可能滞后，展示前核对房间状态；限制并发并保留推荐顺序。
-    let checked = 0, failure;
-    for (let offset = 0; offset < candidates.length; offset += 4) {
-      const batch = await Promise.allSettled(candidates.slice(offset, offset + 4).map(async item => {
-        const room = await this.room(item.id);
-        if (room?.user_hash !== item.id || room.isLive !== true || room.type !== 'public' ||
-            !this.publicUrl(room.playback_url, 'https://sinparty.com')) return null;
-        return item;
-      }));
-      for (const result of batch) {
-        if (result.status === 'rejected') {
-          if (result.reason?.code === 'CANCELLED') throw result.reason;
-          failure = result.reason;
-        } else {
-          checked++;
-          if (result.value) items.push(result.value);
+    const page = Math.max(1, Number(req.page) || 1), pageSize = 100;
+    let rawPage = page;
+    if (req.cursor !== undefined && req.cursor !== null) {
+      const cursor = String(req.cursor);
+      if (!/^[1-9]\d{0,5}$/.test(cursor)) throw Park.error('CONFIG', '直播数据无效');
+      rawPage = Number(cursor);
+    }
+    const fetchPage = async requestedPage => {
+      const data = await this.api('', {params: {page: requestedPage}});
+      if (!Array.isArray(data?.items) || !Number.isSafeInteger(Number(data.total)) || Number(data.total) < 0) throw Park.error('PARSE', '直播数据无效');
+      const candidates = data.items.map(x => this.item(x)).filter(Boolean), items = [];
+      // 推荐索引可能滞后，展示前核对房间状态；限制并发并保留推荐顺序。
+      let checked = 0, failure;
+      for (let offset = 0; offset < candidates.length; offset += 4) {
+        const batch = await Promise.allSettled(candidates.slice(offset, offset + 4).map(async item => {
+          const room = await this.room(item.id);
+          if (room?.user_hash !== item.id || room.isLive !== true || room.type !== 'public' ||
+              !this.publicUrl(room.playback_url, 'https://sinparty.com')) return null;
+          return item;
+        }));
+        for (const result of batch) {
+          if (result.status === 'rejected') {
+            if (result.reason?.code === 'CANCELLED') throw result.reason;
+            failure = result.reason;
+          } else {
+            checked++;
+            if (result.value) items.push(result.value);
+          }
         }
       }
+      if (!checked && failure) throw failure;
+      return {data, items};
+    };
+    const current = await fetchPage(rawPage);
+    let nextPage = null;
+    // `total` counts the site's full catalog, including ended rooms. Only offer
+    // another page when a subsequent raw page still has public live candidates.
+    for (let offset = 1; offset <= 4; offset++) {
+      const peek = await this.api('', {params: {page: rawPage + offset}});
+      if (!Array.isArray(peek?.items)) throw Park.error('PARSE', '直播数据无效');
+      if (peek.items.some(row => this.item(row))) {
+        nextPage = rawPage + offset;
+        break;
+      }
+      if (peek.items.length < pageSize) break;
     }
-    if (!checked && failure) throw failure;
-    return {items, page, hasNext: false};
+    return {items: current.items, page, total: Number(current.data.total), hasNext: nextPage !== null,
+      ...(nextPage === null ? {} : {cursor: String(nextPage)})};
   },
   publicUrl(value, base = this.BASE) {
     // CDN 主机会更换，只要求是公网 HTTPS 地址；作品身份仍按站点域名校验。

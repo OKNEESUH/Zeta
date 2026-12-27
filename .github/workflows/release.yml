@@ -22,11 +22,11 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       - name: Validate tag and Windows version
@@ -35,7 +35,7 @@ jobs:
           GITHUB_REF_TYPE: ${{ github.ref_type }}
           GITHUB_REF_NAME: ${{ github.ref_name }}
         run: node clients/windows/scripts/package-release.mjs metadata
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: distribution-windows-x64
           path: test/release
@@ -44,6 +44,7 @@ jobs:
         shell: bash
         env:
           SETUP_NAME: ${{ steps.meta.outputs.setup_name }}
+          BUILD_NUMBER: ${{ steps.meta.outputs.build_number }}
           EXPECTED_SHA256: ${{ needs.windows.outputs.sha256 }}
         run: |
           shopt -s nullglob dotglob
@@ -55,6 +56,7 @@ jobs:
           printf '%s  %s\n' "$EXPECTED_SHA256" "$installer" | sha256sum --check --strict -
           cp docs/RELEASE_NOTES.md test/windows-release-notes.md
           printf '\n- SHA-256  %s  %s\n' "$EXPECTED_SHA256" "${installer##*/}" >> test/windows-release-notes.md
+          printf '\n<!-- zeta-build-number: %s -->\n' "$BUILD_NUMBER" >> test/windows-release-notes.md
           printf 'installer=%s\n' "$installer" >> "$GITHUB_OUTPUT"
       - name: Publish Windows x64 installer
         env:
@@ -62,19 +64,23 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
           INSTALLER: ${{ steps.verify.outputs.installer }}
           RELEASE_TITLE: ${{ steps.meta.outputs.release_title }}
+          BUILD_NUMBER: ${{ steps.meta.outputs.build_number }}
           EXPECTED_SHA256: ${{ needs.windows.outputs.sha256 }}
         run: |
           existing_release="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq .id 2>/dev/null || true)"
           if [[ -n "$existing_release" ]]; then
             gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > test/windows-release-notes.md
             sed -i '/^[[:space:]]*- SHA-256[[:space:]]/d' test/windows-release-notes.md
+            sed -i '/^[[:space:]]*<!--[[:space:]]*zeta-build-number:[[:space:]]*[0-9][0-9]*[[:space:]]*-->[[:space:]]*$/d' test/windows-release-notes.md
             printf '\n- SHA-256  %s  %s\n' "$EXPECTED_SHA256" "${INSTALLER##*/}" >> test/windows-release-notes.md
+            printf '\n<!-- zeta-build-number: %s -->\n' "$BUILD_NUMBER" >> test/windows-release-notes.md
             gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
               --title "$RELEASE_TITLE" --notes-file test/windows-release-notes.md
             gh release upload "$RELEASE_TAG" "$INSTALLER" --repo "$GITHUB_REPOSITORY" --clobber
           else
             cp docs/RELEASE_NOTES.md test/windows-release-notes.md
             printf '\n- SHA-256  %s  %s\n' "$EXPECTED_SHA256" "${INSTALLER##*/}" >> test/windows-release-notes.md
+            printf '\n<!-- zeta-build-number: %s -->\n' "$BUILD_NUMBER" >> test/windows-release-notes.md
             gh release create "$RELEASE_TAG" "$INSTALLER" --repo "$GITHUB_REPOSITORY" --verify-tag \
               --title "$RELEASE_TITLE" --notes-file test/windows-release-notes.md
           fi

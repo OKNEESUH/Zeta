@@ -4,6 +4,7 @@ using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Park.Core;
 
 namespace Park.App.Services;
@@ -88,20 +89,39 @@ public static class AppUpdateService
         var root = document.RootElement;
         var tag = root.GetProperty("tag_name").GetString() ?? string.Empty;
         var parts = tag.Split('+');
-        if (parts.Length != 2 || !parts[0].StartsWith('v') ||
+        var body = root.TryGetProperty("body", out var bodyElement) ? bodyElement.GetString() ?? string.Empty : string.Empty;
+        var buildMarker = Regex.Match(body, @"<!--\s*zeta-build-number:\s*(?<build>\d+)\s*-->", RegexOptions.CultureInvariant);
+        int? bodyBuild = buildMarker.Success && int.TryParse(buildMarker.Groups["build"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var parsedBodyBuild)
+            ? parsedBodyBuild
+            : null;
+        int? tagBuild = null;
+        if (parts.Length == 2 && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var parsedTagBuild))
+            tagBuild = parsedTagBuild;
+        if ((parts.Length is not (1 or 2)) || !parts[0].StartsWith('v') ||
             !Version.TryParse(parts[0][1..], out var latest) || latest.Build < 0 || latest.Revision >= 0 ||
-            !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var build) ||
-            tag != $"v{latest}+{build}")
+            (parts.Length == 2 && tagBuild is null) ||
+            (tagBuild.HasValue && bodyBuild.HasValue && tagBuild.Value != bodyBuild.Value) ||
+            (parts.Length == 1 && tag != $"v{latest}") ||
+            (parts.Length == 2 && tag != $"v{latest}+{tagBuild}"))
             throw new InvalidDataException("invalid release tag");
+        var build = tagBuild ?? bodyBuild ?? 0;
         if (latest < current || (latest == current && build <= currentBuild)) return null;
 
-        var expectedNames = new[]
+        var expectedNames = tagBuild.HasValue
+            ? new[]
+            {
+                $"HamsterStation-{latest}-{build}-windows-x64-setup.exe",
+                $"HamsterStation-{latest}-{build}-windows-x64-setup-unsigned.exe",
+                // Keep the new updater compatible with installers published before the rebrand.
+                $"Zeta-{latest}-{build}-windows-x64-setup.exe",
+                $"Zeta-{latest}-{build}-windows-x64-setup-unsigned.exe",
+            }
+            : new[]
         {
-            $"HamsterStation-{latest}-{build}-windows-x64-setup.exe",
-            $"HamsterStation-{latest}-{build}-windows-x64-setup-unsigned.exe",
-            // Keep the new updater compatible with installers published before the rebrand.
-            $"Zeta-{latest}-{build}-windows-x64-setup.exe",
-            $"Zeta-{latest}-{build}-windows-x64-setup-unsigned.exe",
+                $"HamsterStation-{latest}-windows-x64-setup.exe",
+                $"HamsterStation-{latest}-windows-x64-setup-unsigned.exe",
+                $"Zeta-{latest}-windows-x64-setup.exe",
+                $"Zeta-{latest}-windows-x64-setup-unsigned.exe",
         };
         var assets = root.GetProperty("assets");
         foreach (var asset in assets.EnumerateArray())
@@ -112,8 +132,9 @@ public static class AppUpdateService
             if (digest is null || !digest.StartsWith("sha256:", StringComparison.Ordinal) ||
                 digest.Length != 71 || !digest[7..].All(char.IsAsciiHexDigit))
                 throw new InvalidDataException("installer checksum missing");
-            var notes = root.TryGetProperty("body", out var body) ? body.GetString() : null;
-            return new AppUpdateRelease(tag[1..], notes ?? string.Empty, name, digest[7..]);
+            var notes = Regex.Replace(body, @"(?m)^\s*<!--\s*zeta-build-number:\s*\d+\s*-->\s*$", string.Empty,
+                RegexOptions.CultureInvariant).Trim();
+            return new AppUpdateRelease(parts[0][1..], notes, name, digest[7..]);
         }
         throw new InvalidDataException("Windows x64 installer missing");
     }

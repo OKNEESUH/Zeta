@@ -9,7 +9,7 @@ Park.register({
     "ru": {"已编辑": "Изменено", "已删除": "Удалено", "影片列表解析失败":"Не удалось разобрать список видео","里番目录、排行与搜索；支持应用内多清晰度播放":"Каталог аниме, рейтинг и поиск; воспроизведение в приложении с выбором качества","视频解析失败":"Не удалось получить видео"},
     "ar": {"已编辑": "معدّل", "已删除": "محذوف", "影片列表解析失败":"تعذر تحليل قائمة الفيديو","里番目录、排行与搜索；支持应用内多清晰度播放":"دليل الأنمي والترتيب والبحث؛ تشغيل داخل التطبيق بجودات متعددة","视频解析失败":"تعذر تحليل الفيديو"},
   },
-  key: 'hanime', name: 'Hanime.tv', version: '0.0.12', minAppVersion: '0.13.6', type: 'video', category: 'anime',
+  key: 'hanime', name: 'Hanime.tv', version: '0.0.13', minAppVersion: '0.13.6', type: 'video', category: 'anime',
   language: 'en', color: '#EC407A', homepage: 'https://hanime.tv',
   description: '里番目录、排行与搜索；支持应用内多清晰度播放',
   domains: ['hanime.tv', 'hanime-cdn.com', 'guest.freeanimehentai.net'],
@@ -32,12 +32,21 @@ Park.register({
   },
   cover(value) {
     // 封面 CDN 会更换主机，只要求是公网 HTTPS 地址。
-    try { const u = new URL(String(value).trim(), this.BASE); return Park.url.parse(u.href, this.BASE, [u.hostname])?.href || ''; }
-    catch (_) { return ''; }
+    const candidates = Array.isArray(value) ? value : [value];
+    for (let candidate of candidates) {
+      if (candidate && typeof candidate === 'object') candidate = candidate.url || candidate.src || candidate.contentUrl || '';
+      if (typeof candidate !== 'string' || !candidate.trim()) continue;
+      try {
+        const u = new URL(candidate.trim().replace(/&amp;/g, '&'), this.BASE);
+        const image = Park.url.parse(u.href, this.BASE, [u.hostname]);
+        if (image) return image.href;
+      } catch (_) {}
+    }
+    return '';
   },
   item(row) {
     try {
-      const id = this.idValue(row.slug), cover = this.cover(row.cover_url);
+      const id = this.idValue(row.slug), cover = this.cover(row.cover_url) || this.cover(row.poster_url) || this.cover(row.thumbnail_url);
       if (!row.name) return null;
       const brand = String(row.brand || '').trim();
       return {id, title: row.name, cover, url: this.BASE + '/videos/hentai/' + id, ...(brand ? {authors: [brand], uploader: brand} : {})};
@@ -99,7 +108,7 @@ Park.register({
       let u; try { u = new URL(a.getAttribute('href'), this.BASE); } catch (_) { continue; }
       const m = u.origin === this.BASE && /^\/videos\/hentai\/([a-z0-9-]+)$/.exec(u.pathname);
       const img = a.querySelector('img'), title = Park.html.text(a.querySelector('h3')) || img?.getAttribute('alt');
-      const cover = this.cover(img?.getAttribute('src'));
+      const cover = this.cover(img?.getAttribute('src') || img?.getAttribute('data-src') || img?.getAttribute('data-original') || img?.getAttribute('data-lazy-src'));
       if (!m || !title || !img || seen.has(m[1])) continue;
       seen.add(m[1]); out.push({id: m[1], title, cover, url: u.href});
     }
@@ -124,7 +133,8 @@ Park.register({
     if (!meta?.name) throw Park.error('NOT_FOUND', '影片不存在');
     const tags = [...doc.querySelectorAll('main a[href*="/browse/tags/"]')].map(a => ({name: Park.html.text(a), keyword: Park.html.text(a)})).filter(x => x.name);
     const brand = this.brandFromPage(doc);
-    return {id, title: meta.name, cover: this.cover(meta.thumbnailUrl), url, description: meta.description || '', duration: meta.duration || '', chapters: null, tags, ...(brand ? {authors: [brand], uploader: brand} : {}), related: this.cards(doc).filter(x => x.id !== id)};
+    const cover = this.cover(meta.thumbnailUrl) || this.cover(meta.image) || this.cover(doc.querySelector('meta[property="og:image"]')?.getAttribute('content'));
+    return {id, title: meta.name, cover, url, description: meta.description || '', duration: meta.duration || '', chapters: null, tags, ...(brand ? {authors: [brand], uploader: brand} : {}), related: this.cards(doc).filter(x => x.id !== id)};
   },
   commentItem(row, type, parentId) {
     if (!row || row.type !== type || !/^\d+$/.test(String(row.id)) || typeof row.text !== 'string') {

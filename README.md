@@ -2,7 +2,7 @@
 
 <p align="center"><img src="docs/images/banner.svg" alt="仓鼠站 · Windows · 18+" width="100%"></p>
 
-<h1 align="center">仓鼠站 v0.0.7</h1>
+<h1 align="center">仓鼠站 v0.0.8</h1>
 
 <p align="center"><strong>找站点、搜作品、看视频，把常用内容放在一个 Windows 桌面里。</strong></p>
 

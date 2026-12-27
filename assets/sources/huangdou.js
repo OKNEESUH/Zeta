@@ -9,7 +9,7 @@ Park.register({
     "ru": {"高分推荐": "С высоким рейтингом", "黄豆短剧": "Короткие сериалы Huangdou"},
     "ar": {"高分推荐": "الأعلى تقييمًا", "黄豆短剧": "مسلسلات Huangdou القصيرة"},
   },
-  key: 'huangdou', name: '黄豆短剧', version: '0.0.14', minAppVersion: '0.13.6',
+  key: 'huangdou', name: '黄豆短剧', version: '0.0.15', minAppVersion: '0.13.6',
   type: 'video', category: 'aiDrama', color: '#FFC857',
   description: 'AI短剧与漫剧，支持分类、排行、搜索和分集播放',
   homepage: 'https://aihuangdou.com', domains: ['aihuangdou.com'], language: 'zh',
@@ -122,7 +122,12 @@ Park.register({
       return { items: this.cards(main, true), page, totalPages: 1, hasNext: false };
     }
     if (key !== 'recommend') throw Park.error('CONFIG', 'AI短剧列表选项无效');
-    if (page > 1) return { items: [], page, totalPages: 1, hasNext: false };
+    if (page > 1) {
+      // The homepage hero is finite. Continue with the paginated AI drama feed
+      // when the user explicitly asks for another page.
+      const continued = await this.feed('category', {page: page - 1, options: {category: 'duanju', sort: 'hot'}});
+      return {...continued, page};
+    }
     const doc = await this.document('/');
     const hero = doc.querySelector('main .hero');
     if (!hero) throw Park.error('PARSE', 'AI短剧列表解析失败');
@@ -135,7 +140,8 @@ Park.register({
       items.push({ id: match[1], title, cover, coverAspect: this.COVER_ASPECT, rating: Number(card.getAttribute('data-score')) || null });
     }
     if (!items.length) throw Park.error('PARSE', 'AI短剧列表解析失败');
-    return { items, page, totalPages: 1, hasNext: false };
+    const continuation = await this.feed('category', {page: 1, options: {category: 'duanju', sort: 'hot'}});
+    return { items, page, totalPages: continuation.totalPages + 1, hasNext: continuation.hasNext || continuation.totalPages > 0 };
   },
   async search(req = {}) {
     const keyword = String(req.keyword || '').trim(), page = this.pageNumber(req.page);

@@ -24,6 +24,7 @@
   ],
   "popular": "/most_popular/",
   "popularSelector": ".jeg_main_content article .jeg_post_title a[href]",
+  "continuePopularWithLatest": true,
   "month": "/popular-this-month/",
   "week": "/popular-this-week/",
   "titleNoise": ""
@@ -309,7 +310,11 @@
       const continued = await listing(source, {...req, page: page - totalPages}, filters);
       return {...continued, page};
     }
-    return {items: ordered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), page, total: ordered.length, totalPages, hasNext: page < totalPages};
+    if (SITE.continuePopularWithLatest && path === SITE.popular && page > totalPages) {
+      const continued = await listing(source, {...req, page: page - totalPages}, filters);
+      return {...continued, page};
+    }
+    return {items: ordered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), page, total: ordered.length, totalPages, hasNext: page < totalPages || page === totalPages};
   }
   async function getPost(source, value) {
     const id = idValue(value), cached = cache.get(id);
@@ -362,7 +367,7 @@
     "秀人网": "XiuRen"
   }
 },
-    key: SITE.key, name: SITE.name, version: '0.0.12', minAppVersion: '0.9.2', type: 'comic', category: 'gallery',
+    key: SITE.key, name: SITE.name, version: '0.0.13', minAppVersion: '0.9.2', type: 'comic', category: 'gallery',
     color: SITE.color, description: SITE.description, homepage: SITE.home, domains: [SITE.domain], language: SITE.language,
     network: {mode: 'auto', vpnHint: true}, imageHeaders: {Referer: SITE.home + '/'},
     linkPatterns: [SITE.domain.replace(/\./g, '\\.') + '/([^/?#]+)(?:/|[?#]|$)'], idPattern: '^[1-9]\\d{0,14}$',

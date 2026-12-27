@@ -28,15 +28,15 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
 
@@ -59,7 +59,7 @@ jobs:
 
       - name: Upload unsigned app artifact
         id: app-artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: signpath-app-unsigned-x64
           path: test/windows-stage-x64/app-signing.zip
@@ -98,7 +98,7 @@ jobs:
 
       - name: Upload unsigned package artifact
         id: package-artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: signpath-package-unsigned-x64
           path: test/distribution-signed/${{ steps.meta.outputs.setup_name }}.exe
@@ -131,7 +131,7 @@ jobs:
           "SHA-256  $hash  $($setup.Name)" >> $env:GITHUB_STEP_SUMMARY
 
       - name: Upload signed installer
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: distribution-windows-x64-signed
           path: signed-package/${{ steps.meta.outputs.setup_name }}.exe

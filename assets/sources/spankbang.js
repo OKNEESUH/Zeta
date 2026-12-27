@@ -9,11 +9,11 @@ Park.register({
     "ru": {"站点年龄确认未自动完成，请重试": "Автоматическое подтверждение возраста не завершено. Повторите попытку.", "综合成人视频，支持推荐、搜索与多清晰度MP4；站点验证在后台处理": "Видео для взрослых: рекомендации, поиск и MP4 разного качества; проверка сайта в фоне"},
     "ar": {"站点年龄确认未自动完成，请重试": "لم يكتمل تأكيد العمر تلقائيًا. يرجى إعادة المحاولة.", "综合成人视频，支持推荐、搜索与多清晰度MP4；站点验证在后台处理": "فيديو للبالغين مع التوصيات والبحث وجودات MP4 متعددة؛ التحقق من الموقع في الخلفية"},
   },
-  key: 'spankbang', name: 'SpankBang', version: '0.0.13', minAppVersion: '0.13.6', type: 'video', category: 'adult',
+  key: 'spankbang', name: 'SpankBang', version: '0.0.15', minAppVersion: '0.13.6', type: 'video', category: 'adult',
   language: 'en', color: '#F99B1C', homepage: 'https://spankbang.com',
   description: '综合成人视频，支持推荐、搜索与多清晰度MP4；站点验证在后台处理',
   domains: ['spankbang.com'], network: {mode: 'browser', origin: 'https://spankbang.com', vpnHint: true, confirmation: {
-    selector: '#age-check, #av-wrapper', readySelector: 'body',
+    selector: '#age-check', readySelector: 'main.main-container',
     auto: {clickSelector: '#age-check-yes'}, message: '站点年龄确认未自动完成，请重试',
   }},
   media: {mode: 'native', scope: 'session', origin: 'https://spankbang.com'},
@@ -195,23 +195,76 @@ Park.register({
     if (!title) throw Park.error('NOT_FOUND', '影片不存在');
     return {id, title, cover, coverAspect: 16/9, url, chapters: null, tags: [], authors: [], related: this.cards(doc).filter(x => x.id !== id)};
   },
-  parseVideos(html, referer) {
-    const start = html.indexOf('var stream_data'), end = html.indexOf('};', start);
-    if (start < 0 || end < start || end - start > 256 * 1024) return [];
-    const data = html.slice(start, end + 2), out = [];
-    for (const m of data.matchAll(/['"](\d+p|4k)['"]\s*:\s*\[([^\]]*)\]/g)) {
-      const quality = m[1] === '4k' ? 2160 : parseInt(m[1], 10);
-      for (const x of m[2].matchAll(/['"]([^'"]+)['"]/g)) {
-        const url = this.mediaUrl(Park.html.unescape(x[1].replace(/\\\//g, '/')));
-        if (url) { out.push({quality, label: quality + 'P', format: 'mp4', url, headers: {Referer: referer}}); break; }
-      }
+  streamEntries(data, referer) {
+    const out = [], seen = new Set();
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return out;
+    for (const [label, entry] of Object.entries(data)) {
+      const value = Array.isArray(entry) ? entry[0] : entry;
+      const raw = typeof value === 'string' ? value : value?.src || value?.url || '';
+      const url = this.mediaUrl(Park.html.unescape(String(raw).replace(/\\\//g, '/')));
+      if (!url) continue;
+      const formatKey = String(label).toLowerCase();
+      const isHls = /(?:m3u8|hls)/i.test(formatKey) || /\.m3u8(?:$|[?#])/i.test(url);
+      if (/\.mpd(?:$|[?#])/i.test(url)) continue;
+      const quality = formatKey === '4k' ? 2160 : Number(/(\d{3,4})p?/i.exec(formatKey)?.[1]) || 0;
+      if (!isHls && !quality && !/\.mp4(?:$|[?#])/i.test(url)) continue;
+      const identity = formatKey + '\u001f' + url;
+      if (seen.has(identity)) continue;
+      seen.add(identity);
+      out.push({quality, label: quality ? quality + 'P' : String(label).toUpperCase(), format: isHls ? 'hls' : 'mp4', url, headers: {Referer: referer}});
     }
-    out.sort((a, b) => b.quality - a.quality);
-    const best = out.find(x => x.quality <= 720) || out[out.length - 1]; if (best) best.preferred = true;
     return out;
   },
+  parseVideos(html, referer) {
+    const out = [], source = String(html), start = source.search(/\bvar\s+stream_data\s*=/);
+    if (start >= 0) {
+      const open = source.indexOf('{', start);
+      let depth = 0, quote = '', escaped = false, close = -1;
+      for (let i = open; open >= 0 && i < source.length && i - open <= 256 * 1024; i++) {
+        const ch = source[i];
+        if (quote) {
+          if (escaped) escaped = false;
+          else if (ch === '\\') escaped = true;
+          else if (ch === quote) quote = '';
+        } else if (ch === '"' || ch === "'") quote = ch;
+        else if (ch === '{') depth++;
+        else if (ch === '}' && --depth === 0) { close = i; break; }
+      }
+      if (close > open) {
+        const object = source.slice(open + 1, close);
+        const pair = /(?:^|[,\{]\s*)(?:'([^']+)'|"([^"]+)"|([A-Za-z0-9_-]+))\s*:\s*\[\s*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')/g;
+        for (const match of object.matchAll(pair)) {
+          const label = match[1] || match[2] || match[3], value = match[4] || match[5];
+          out.push(...this.streamEntries({[label]: [value]}, referer));
+        }
+      }
+    }
+    const assignment = /\bstream_url_([a-z0-9_-]+)\s*=\s*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')/gi;
+    for (const match of source.matchAll(assignment)) out.push(...this.streamEntries({[match[1]]: [match[2] || match[3]]}, referer));
+    const unique = [...new Map(out.map(item => [item.format + '\u001f' + item.url, item])).values()];
+    unique.sort((a, b) => b.quality - a.quality);
+    const best = unique.find(item => item.quality > 0 && item.quality <= 720) || unique[unique.length - 1];
+    if (best) best.preferred = true;
+    return unique;
+  },
   async videos(value) {
-    const referer = this.workUrl(value), {html} = await this.page(referer), out = this.parseVideos(html, referer);
+    const referer = this.workUrl(value), {html, doc} = await this.page(referer);
+    let out = this.parseVideos(html, referer);
+    if (!out.length) {
+      const streamKey = doc.querySelector('[data-streamkey]')?.getAttribute('data-streamkey') ||
+        /\bdata-streamkey\s*=\s*["']([^"']+)["']/.exec(html)?.[1] || '';
+      if (streamKey && streamKey.length <= 512) {
+        const response = await this.http.post(this.BASE + '/api/videos/stream', {
+          form: {id: streamKey, data: '0'}, headers: {Referer: referer, 'X-Requested-With': 'XMLHttpRequest'},
+        });
+        if (response.ok && response.body.length <= 1024 * 1024) {
+          try { out = this.streamEntries(response.json(), referer); } catch (_) { out = []; }
+        }
+      }
+      out.sort((a, b) => b.quality - a.quality);
+      const best = out.find(item => item.quality > 0 && item.quality <= 720) || out[out.length - 1];
+      if (best) best.preferred = true;
+    }
     if (!out.length) throw Park.error('UNSUPPORTED', '此影片没有可用的 MP4 清晰度');
     return out;
   },
