@@ -13,6 +13,8 @@ try {
 
     & $nodeTool.Source 'tools/build_feed_sources.mjs' --check
     if ($LASTEXITCODE -ne 0) { throw '吃瓜图文源与模板不一致' }
+    & $nodeTool.Source 'tools/build_gallery_sources.mjs' --check
+    if ($LASTEXITCODE -ne 0) { throw '图集来源与模板不一致' }
     & $nodeTool.Source 'test/check-dynamic-feed-options.mjs'
     if ($LASTEXITCODE -ne 0) { throw '动态图文分类筛选回归检查失败' }
     & $nodeTool.Source 'test/check-pimpbunny-search-download.mjs'

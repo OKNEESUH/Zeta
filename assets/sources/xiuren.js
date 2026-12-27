@@ -303,6 +303,12 @@
       while (popularCache.size > 12) popularCache.delete(popularCache.keys().next().value);
     }
     const page = pageNumber(req.page), totalPages = Math.max(1, Math.ceil(ordered.length / PAGE_SIZE));
+    if (SITE.key === 'pixibb' && page > totalPages) {
+      // PixiBB's home recommendation list is curated and finite. Continue the
+      // same feed with paginated gallery posts after that list is exhausted.
+      const continued = await listing(source, {...req, page: page - totalPages}, filters);
+      return {...continued, page};
+    }
     return {items: ordered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), page, total: ordered.length, totalPages, hasNext: page < totalPages};
   }
   async function getPost(source, value) {
