@@ -17,7 +17,14 @@ for (const {site, i18n, version} of sites) {
   }
   const output = template.replace('__SITE__', () => JSON.stringify(site, null, 2))
     .replace('__I18N__', () => JSON.stringify(i18n, null, 2))
-    .replace('__VERSION__', () => version);
+    .replace('__VERSION__', () => version)
+    .replace('__POPULAR_CONTINUATION__', () => site.continuePopularWithLatest
+      ? `
+    if (SITE.continuePopularWithLatest && page > totalPages) {
+      const continued = await listing(source, {...req, page: page - totalPages}, filters);
+      return {...continued, page};
+    }`
+      : '');
   const path = new URL('assets/sources/' + site.key + '.js', root);
   if (check) {
     if (await readFile(path, 'utf8') !== output) throw new Error(site.key + ' 的生成插件需要更新');

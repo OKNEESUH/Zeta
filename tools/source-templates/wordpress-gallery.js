@@ -282,7 +282,7 @@
       // same feed with paginated gallery posts after that list is exhausted.
       const continued = await listing(source, {...req, page: page - totalPages}, filters);
       return {...continued, page};
-    }
+    }__POPULAR_CONTINUATION__
     return {items: ordered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), page, total: ordered.length, totalPages, hasNext: page < totalPages};
   }
   async function getPost(source, value) {

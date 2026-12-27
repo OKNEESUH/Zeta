@@ -207,6 +207,7 @@
       "aiTags": [],
       "popular": "/",
       "popularSelector": "",
+      "continuePopularWithLatest": true,
       "month": "",
       "week": "",
       "titleNoise": ""
@@ -241,6 +242,6 @@
         "CosplayTele": "CosplayTele"
       }
     },
-    "version": "0.0.10"
+    "version": "0.0.11"
   }
 ]

@@ -5,6 +5,7 @@
 - “加载更多/重试”按钮固定在顶部标签栏旁，并在结果列表末尾保留按钮。
 - 可分页站点在首屏后保留手动加载入口，即使首屏误报末页也能继续探测；确认空页后才隐藏按钮。
 - PixiBB 精选推荐耗尽后会续接站点分页列表，“加载更多”会继续带回新的图集。
+- CosplayTele 首页精选耗尽后会续接最新图集，“加载更多”会继续返回新内容。
 - 翻页遇到临时网络故障会自动重试，遇到限流会延长等待时间。重试失败后可在原列表继续操作。
 - 修复每日大赛、黑料网和五一吃瓜部分卡片从浏览器加载后无法打开视频的问题。XloveCam 遇到没有可显示房间的页面时停止续载。
 - 站点管理已移除 MyFans 和七个小说站点，保留已下载的文件。
@@ -35,6 +36,7 @@
 - The load-more/retry action stays beside the feed tabs and also appears at the end of the results.
 - Paginated sources keep a manual next-page probe after the first page even when it incorrectly reports the end; the action is hidden after an empty-page probe.
 - After PixiBB's finite curated recommendations end, the feed continues with paginated gallery posts so load more returns new galleries.
+- After CosplayTele's finite homepage picks end, the feed continues with paginated latest galleries.
 - Pagination retries temporary network errors and waits longer when rate limited. If retries fail, you can retry from the current list.
 - Fixed video links on some MRDS, Heiliao and 51CG cards loaded through the browser fallback. XloveCam stops pagination when a page has no public rooms to show.
 - Removed MyFans and seven novel sources from site management. Existing downloads are preserved.

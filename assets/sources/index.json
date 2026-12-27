@@ -135,7 +135,7 @@
                     {
                         "key":  "cosplaytele",
                         "name":  "CosplayTele",
-                        "version":  "0.0.10",
+                        "version":  "0.0.11",
                         "type":  "comic",
                         "category":  "gallery",
                         "file":  "cosplaytele.js",
