@@ -103,7 +103,7 @@
     {
       "key": "feedheiliao",
       "name": "黑料网",
-      "version": "0.0.16",
+      "version": "0.0.24",
       "description": "吃瓜图文，支持分类、标签、搜索与视频",
       "i18n": {
         "zh-Hant": {
@@ -132,15 +132,15 @@
       "rankingOnly": false,
       "reverseSearchOnly": false,
       "metadataOnly": false,
-      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/f68a1f3a1bd736788e3b28807bb0ae41dc1c39b2/assets/sources/feedheiliao.js",
-      "sha256": "bda598ab186f66d6251d4709edd42f8288ff46e64aba1ebd5a4853cacac9b793",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/10e7255e417a4924a105adc845a88402c2632fc0/assets/sources/feedheiliao.js",
+      "sha256": "ec6bcb2db62c0d402495907b1504ae833e4aecde7c361c0361749e2465540d99",
       "apiVersion": 2,
       "minAppVersion": "0.13.6"
     },
     {
       "key": "feedmrds",
       "name": "每日大赛",
-      "version": "0.0.24",
+      "version": "0.0.25",
       "description": "吃瓜图文，支持分类、标签、搜索与视频",
       "i18n": {
         "zh-Hant": {
@@ -169,8 +169,8 @@
       "rankingOnly": false,
       "reverseSearchOnly": false,
       "metadataOnly": false,
-      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/a2024c391f99148360bc036ab06a3a09e4dd2fc7/assets/sources/feedmrds.js",
-      "sha256": "c47d54f1229a2b25f1f17ad2c5e7414bbf5e55eb342547694a83d6180129f55f",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/10e7255e417a4924a105adc845a88402c2632fc0/assets/sources/feedmrds.js",
+      "sha256": "2e1a442bf2b533951ab8c8388e1c9ace0a160c5c5bfc17f49a9c875c5a4c8799",
       "apiVersion": 2,
       "minAppVersion": "0.13.6"
     },
