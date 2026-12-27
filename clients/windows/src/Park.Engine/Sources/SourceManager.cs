@@ -13,6 +13,7 @@ using Park.Core.Lifecycle;
 using Park.Core.Models;
 using Park.Engine.Access;
 using Park.Engine.Browser;
+using Park.Engine.Images;
 using Park.Engine.Network;
 using Park.Engine.Runtime;
 
@@ -52,6 +53,7 @@ public sealed partial class SourceManager
 
     private readonly WebViewJsEngine _js;
     private readonly ParkHttpService _http;
+    private readonly ImagePipeline _images;
     private readonly SourceCookieStore _cookies;
 
     private readonly ConcurrentDictionary<string, InstalledSourceRecord> _records = new(StringComparer.Ordinal);
@@ -70,10 +72,11 @@ public sealed partial class SourceManager
 
     public event Action? SourcesChanged;
 
-    public SourceManager(WebViewJsEngine js, ParkHttpService http, SourceCookieStore cookies)
+    public SourceManager(WebViewJsEngine js, ParkHttpService http, ImagePipeline images, SourceCookieStore cookies)
     {
         _js = js;
         _http = http;
+        _images = images;
         _http.SiteRequestHeaders = key => _sourceSettings.TryGetValue(key, out var settings)
             ? SiteRequests.Headers(settings) : new Dictionary<string, string>();
         _cookies = cookies;

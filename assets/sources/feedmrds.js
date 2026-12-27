@@ -1,7 +1,7 @@
 /* 由 tools/build_feed_sources.mjs 生成；请修改模板与站点配置。 */
 (function () {
   'use strict';
-  const SITE = {"key":"feedmrds","name":"每日大赛","version":"0.0.23","names":{"zh-Hant":"每日大賽","en":"MRDS","ja":"毎日大賽","ko":"매일대회","es":"MRDS","ru":"MRDS","ar":"MRDS"},"homepage":"https://mrdsk.com","home":"https://achieve.hvruniqxl.cc","domain":"hvruniqxl.cc","domains":["mrdsk.com","mrds66.com","njpfybig.cc","yjilduhk.cc","hvruniqxl.cc","gdfdokvw.cc"],"release":"https://mrdsk.com/","releaseSelector":"a[href]","hostPattern":"^[a-z0-9-]{1,63}\\.(?:njpfybig|yjilduhk|hvruniqxl|gdfdokvw)\\.cc$","linkPattern":"[a-z0-9-]+\\.(?:njpfybig|yjilduhk|hvruniqxl|gdfdokvw)\\.cc","browserFallback":true};
+  const SITE = {"key":"feedmrds","name":"每日大赛","version":"0.0.24","names":{"zh-Hant":"每日大賽","en":"MRDS","ja":"毎日大賽","ko":"매일대회","es":"MRDS","ru":"MRDS","ar":"MRDS"},"homepage":"https://mrdsk.com","home":"https://achieve.hvruniqxl.cc","domain":"hvruniqxl.cc","domains":["mrdsk.com","mrds66.com","njpfybig.cc","yjilduhk.cc","hvruniqxl.cc","gdfdokvw.cc","sisgsrvk.cc","wusgkxrl.cc"],"release":"https://mrdsk.com/","releaseSelector":"a[href]","hostPattern":"^[a-z0-9-]{1,63}\\.(?:njpfybig|yjilduhk|hvruniqxl|gdfdokvw|sisgsrvk|wusgkxrl)\\.cc$","linkPattern":"[a-z0-9-]+\\.(?:njpfybig|yjilduhk|hvruniqxl|gdfdokvw|sisgsrvk|wusgkxrl)\\.cc","browserFallback":true};
   const catalogCache = new Map();
   // Dynamic filters are shown as a ComboBox in the desktop UI, so each request
   // carries one selected value. Keep accepting arrays for older saved settings.

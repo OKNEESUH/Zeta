@@ -41,51 +41,71 @@ public sealed class ImagePipeline
         var partition = source?.Key ?? "_public";
         var decryptSpec = source?.ImageDecrypt;
         var cacheIdentity = $"{partition}|{url}|{decryptSpec?.Type}:{decryptSpec?.Key}:{decryptSpec?.Iv}";
-        return await FetchCachedAsync(partition, cacheIdentity, async () =>
-        {
-            var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            if (source is not null)
-            {
-                foreach (var (k, v) in source.ImageHeaders) headers[k] = v;
-            }
-            if (extraHeaders is not null)
-            {
-                foreach (var (k, v) in extraHeaders) headers[k] = v;
-            }
+        return await FetchCachedAsync(partition, cacheIdentity, () => FetchImageBytesCoreAsync(source, uri, extraHeaders, ct), ct)
+            .ConfigureAwait(false);
+    }
 
-            byte[] raw;
+    /// <summary>Fetches and validates one image without reading or writing the image cache.</summary>
+    public async Task<byte[]> ProbeImageBytesAsync(
+        SourceManifest? source,
+        string url,
+        IReadOnlyDictionary<string, string>? extraHeaders = null,
+        CancellationToken ct = default)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
+            throw new SourceError("CONFIG", "无效的图片地址");
+        return await FetchImageBytesCoreAsync(source, uri, extraHeaders, ct).ConfigureAwait(false);
+    }
+
+    private async Task<byte[]> FetchImageBytesCoreAsync(
+        SourceManifest? source,
+        Uri uri,
+        IReadOnlyDictionary<string, string>? extraHeaders,
+        CancellationToken ct)
+    {
+        var decryptSpec = source?.ImageDecrypt;
+        var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (source is not null)
+        {
+            foreach (var (k, v) in source.ImageHeaders) headers[k] = v;
+        }
+        if (extraHeaders is not null)
+        {
+            foreach (var (k, v) in extraHeaders) headers[k] = v;
+        }
+
+        byte[] raw;
+        try
+        {
+            raw = await _http.DownloadBytesValidatedAsync(uri, headers, MaxImageBytes, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // 引擎级兜底：任意图片类分区原生下载失败（被拦/403/超时/空响应）时，改用真实浏览器旁路取回。
+            if (!await IsPublicHttpsAsync(uri, ct).ConfigureAwait(false)) throw;
             try
             {
-                raw = await _http.DownloadBytesValidatedAsync(uri, headers, MaxImageBytes, ct).ConfigureAwait(false);
+                raw = await FetchViaBrowserAsync(uri, headers, ct).ConfigureAwait(false);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception browserError) when (browserError is not OperationCanceledException)
             {
-                // 引擎级兜底：任意图片类分区原生下载失败（被拦/403/超时/空响应）时，改用真实浏览器旁路取回。
-                if (!await IsPublicHttpsAsync(uri, ct).ConfigureAwait(false)) throw;
+                // 最后一层图片兜底：个别 CDN 会按 TLS 指纹拦截 .NET 与浏览器旁路，但 Windows 自带
+                // curl.exe（Schannel）可正常取图。仅在前两种通道都失败且目标为公网 HTTPS 时启用。
+                static string Brief(Exception error) => error is SourceError source
+                    ? (source.Status is int status ? $"HTTP {status}（{source.Code}）" : $"{source.RawMessage}（{source.Code}）")
+                    : error.Message;
                 try
                 {
-                    raw = await FetchViaBrowserAsync(uri, headers, ct).ConfigureAwait(false);
+                    raw = await FetchViaSystemCurlAsync(uri, headers, ct).ConfigureAwait(false);
                 }
-                catch (Exception browserError) when (browserError is not OperationCanceledException)
+                catch (Exception curlError) when (curlError is not OperationCanceledException)
                 {
-                    // 最后一层图片兜底：个别 CDN 会按 TLS 指纹拦截 .NET 与浏览器旁路，但 Windows 自带
-                    // curl.exe（Schannel）可正常取图。仅在前两种通道都失败且目标为公网 HTTPS 时启用。
-                    static string Brief(Exception error) => error is SourceError source
-                        ? (source.Status is int status ? $"HTTP {status}（{source.Code}）" : $"{source.RawMessage}（{source.Code}）")
-                        : error.Message;
-                    try
-                    {
-                        raw = await FetchViaSystemCurlAsync(uri, headers, ct).ConfigureAwait(false);
-                    }
-                    catch (Exception curlError) when (curlError is not OperationCanceledException)
-                    {
-                        // 三种通道都失败时保留可读的失败原因，便于区分证书/网络错误与源站拦截。
-                        throw new SourceError("HTTP", $"封面获取失败（原生：{Brief(ex)}；浏览器：{Brief(browserError)}；curl：{Brief(curlError)}）");
-                    }
+                    // 三种通道都失败时保留可读的失败原因，便于区分证书/网络错误与源站拦截。
+                    throw new SourceError("HTTP", $"封面获取失败（原生：{Brief(ex)}；浏览器：{Brief(browserError)}；curl：{Brief(curlError)}）");
                 }
             }
-            return ProcessImagePayload(raw, decryptSpec);
-        }, ct).ConfigureAwait(false);
+        }
+        return ProcessImagePayload(raw, decryptSpec);
     }
 
     /// <summary>浏览器旁路兜底前确认目标为公网 HTTPS 地址，避免把本机/内网地址交给浏览器访问。</summary>

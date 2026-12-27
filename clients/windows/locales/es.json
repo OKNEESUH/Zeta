@@ -102,5 +102,7 @@
   "选项加载失败": "Falló la carga de opciones",
   "不限制": "Sin límite",
   "部分内容加载失败（{count} 个分区）": "Algunas secciones no se pudieron cargar ({count})",
-  "当前文件速度 {speed} · 剩余 {eta}": "Velocidad del archivo actual {speed} · restante {eta}"
+  "当前文件速度 {speed} · 剩余 {eta}": "Velocidad del archivo actual {speed} · restante {eta}",
+  "正在检查站点和抽样资源…": "Comprobando sitios y recursos de muestra…",
+  "站点检查完成：{ok} 个抽样资源正常、{issues} 项需处理、{skipped} 项未检查。范围：默认列表首个样本、详情和一项媒体资源；不代表站内全部资源。": "Comprobación completada: {ok} recursos de muestra disponibles, {issues} requieren atención y {skipped} no se comprobaron. Alcance: primer elemento de cada lista predeterminada, su detalle y un recurso multimedia; no garantiza todos los elementos del sitio."
 }

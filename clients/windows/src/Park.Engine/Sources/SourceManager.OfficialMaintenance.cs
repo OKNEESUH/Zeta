@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
@@ -24,13 +25,18 @@ public sealed partial class SourceManager
         UseCookies = false,
         AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate | DecompressionMethods.Brotli,
     }) { Timeout = TimeSpan.FromSeconds(20) };
+    private static readonly HttpClient PlaybackProbeHttp = new(new HttpClientHandler
+    {
+        AllowAutoRedirect = false,
+        UseProxy = false,
+    }) { Timeout = TimeSpan.FromSeconds(20) };
     private static readonly Regex SourceKeyPattern = new("^[A-Za-z0-9_-]{1,100}$", RegexOptions.CultureInvariant | RegexOptions.Compiled);
     private static readonly Regex ReleaseVersionPattern = new("^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$", RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private sealed record OfficialSourceEntry(string Key, string Version, string MinAppVersion, string Url, string Sha256, int ApiVersion, bool ReverseSearchOnly, bool MetadataOnly);
     private sealed record OfficialSourceOverride(string Version, string Url, string Sha256);
 
-    /// <summary>Checks the default first page of every installed source. It does not claim media download success.</summary>
+    /// <summary>Checks one complete sample path per installed source: feed, detail, then one actual image/video resource.</summary>
     public async Task<IReadOnlyList<SiteHealthResult>> CheckAllSitesAsync(CancellationToken ct = default)
     {
         var sources = AllSources.ToArray();
@@ -50,20 +56,78 @@ public sealed partial class SourceManager
             }
             await semaphore.WaitAsync(ct).ConfigureAwait(false);
             var timer = Stopwatch.StartNew();
+            using var sourceTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            sourceTimeout.CancelAfter(TimeSpan.FromSeconds(45));
+            var sourceCt = sourceTimeout.Token;
             try
             {
-                var page = await FetchFeedAsync(source.Key, ct: ct).ConfigureAwait(false);
+                var page = await FetchFeedAsync(source.Key, ct: sourceCt).ConfigureAwait(false);
                 var count = page.Items.Count + page.Sections.Sum(section => section.Items.Count);
-                results[index] = new(source.Key, source.Manifest.Name, count > 0 ? "正常" : page.HasNext ? "正常（本页为空，仍有后续）" : "空列表", count, timer.ElapsedMilliseconds);
+                var sample = page.Items.Concat(page.Sections.SelectMany(section => section.Items))
+                    .FirstOrDefault(item => !string.IsNullOrWhiteSpace(item.Id));
+                if (sample is null)
+                {
+                    var status = page.HasNext ? "列表为空（仍有后续页）" : "空列表";
+                    results[index] = new(source.Key, source.Manifest.Name, status, count, timer.ElapsedMilliseconds,
+                        count == 0 ? "EMPTY_FEED" : "PARSE", "默认列表页没有可用于详情检查的条目");
+                    return;
+                }
+
+                try
+                {
+                    string mediaKind;
+                    string checkedTitle;
+                    try
+                    {
+                        mediaKind = await ProbeWorkItemAsync(source, sample, sourceCt).ConfigureAwait(false);
+                        checkedTitle = sample.Title;
+                    }
+                    catch (Exception primaryError) when (primaryError is not OperationCanceledException &&
+                        (source.Manifest.Capabilities.Search || source.Manifest.Capabilities.MetadataSearch) &&
+                        !string.IsNullOrWhiteSpace(sample.Title))
+                    {
+                        var fallback = await ProbeSearchFallbackAsync(source, sample, primaryError, sourceCt).ConfigureAwait(false);
+                        mediaKind = fallback.Kind + "，标题搜索兜底";
+                        checkedTitle = fallback.Title;
+                    }
+                    var status = mediaKind.StartsWith("仅", StringComparison.Ordinal)
+                        ? mediaKind
+                        : $"资源正常（{mediaKind}）";
+                    results[index] = new(source.Key, source.Manifest.Name, status, count,
+                        timer.ElapsedMilliseconds, Detail: $"抽样检查：{checkedTitle}");
+                }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                {
+                    results[index] = new(source.Key, source.Manifest.Name, "检查超时", count, timer.ElapsedMilliseconds,
+                        "TIMEOUT", "详情或媒体资源在 45 秒内没有完成响应");
+                }
+                catch (SourceError error)
+                {
+                    var status = error.Code switch
+                    {
+                        "LOGIN_REQUIRED" or "CONFIRM_REQUIRED" => "需要登录/验证",
+                        "HTTP" or "BLOCKED" or "RATE_LIMITED" => "资源请求受限",
+                        "NOT_FOUND" => "详情或资源不存在",
+                        "UNSUPPORTED" => "没有可测图片/视频",
+                        _ => "详情或资源失败",
+                    };
+                    results[index] = new(source.Key, source.Manifest.Name, status, count, timer.ElapsedMilliseconds,
+                        error.Code, error.Message);
+                }
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (OperationCanceledException)
+            {
+                results[index] = new(source.Key, source.Manifest.Name, "检查超时", 0, timer.ElapsedMilliseconds,
+                    "TIMEOUT", "列表请求在 45 秒内没有完成响应");
+            }
             catch (SourceError error)
             {
                 var status = error.Code switch
                 {
                     "LOGIN_REQUIRED" or "CONFIRM_REQUIRED" => "需要登录/验证",
-                    "HTTP" or "BLOCKED" or "RATE_LIMITED" => "请求受限",
-                    "NOT_FOUND" => "站点或资源不存在",
+                    "HTTP" or "BLOCKED" or "RATE_LIMITED" => "资源请求受限",
+                    "NOT_FOUND" => "详情或资源不存在",
                     _ => "错误",
                 };
                 results[index] = new(source.Key, source.Manifest.Name, status, 0, timer.ElapsedMilliseconds, error.Code, error.Message);
@@ -75,6 +139,174 @@ public sealed partial class SourceManager
             finally { semaphore.Release(); }
         })).ConfigureAwait(false);
         return results;
+    }
+
+    private async Task<string> ProbeWorkItemAsync(InstalledSourceRecord source, WorkItem item, CancellationToken ct)
+    {
+        var detail = await FetchDetailAsync(source.Key, item.Id, item, ct).ConfigureAwait(false);
+        return await ProbeSampleResourceAsync(source, detail, ct).ConfigureAwait(false);
+    }
+
+    private async Task<(string Kind, string Title)> ProbeSearchFallbackAsync(
+        InstalledSourceRecord source, WorkItem failedItem, Exception primaryError, CancellationToken ct)
+    {
+        var matches = new List<WorkItem>();
+        Exception? searchFailure = null;
+        foreach (var query in SearchTitleQueries(failedItem.Title))
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                var page = await SearchSourceAsync(source.Key, query, page: 1, ct: ct).ConfigureAwait(false);
+                foreach (var item in page.Items.Concat(page.Sections.SelectMany(section => section.Items)))
+                {
+                    if (string.IsNullOrWhiteSpace(item.Id) || !TitleMatches(failedItem.Title, item.Title) ||
+                        matches.Any(existing => string.Equals(existing.Id, item.Id, StringComparison.Ordinal))) continue;
+                    matches.Add(item);
+                    if (matches.Count >= 4) break;
+                }
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception error) when (error is not OperationCanceledException) { searchFailure = error; }
+            if (matches.Count >= 4) break;
+        }
+        if (matches.Count == 0)
+        {
+            var primaryCode = primaryError is SourceError sourceError ? sourceError.Code : "NETWORK";
+            if (searchFailure is not null)
+            {
+                var searchCode = searchFailure is SourceError sourceSearchError ? sourceSearchError.Code : "NETWORK";
+                var searchStatus = searchFailure is SourceError statusError ? statusError.Status : null;
+                throw new SourceError(searchCode,
+                    $"列表样本失败（{primaryCode}）；完整标题与短关键词搜索均失败：{searchFailure.Message}", status: searchStatus);
+            }
+            throw new SourceError("NOT_FOUND", $"列表样本失败（{primaryCode}）；按标题“{failedItem.Title}”搜索没有匹配结果");
+        }
+
+        Exception? lastError = null;
+        foreach (var match in matches)
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                var kind = await ProbeWorkItemAsync(source, match, ct).ConfigureAwait(false);
+                return (kind, match.Title);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception error) when (error is not OperationCanceledException) { lastError = error; }
+        }
+
+        var finalError = lastError ?? primaryError;
+        var finalCode = finalError is SourceError finalSourceError ? finalSourceError.Code : "NETWORK";
+        var finalStatus = finalError is SourceError finalSource ? finalSource.Status : null;
+        throw new SourceError(finalCode,
+            $"按标题找到匹配内容，但详情或媒体资源仍失败：{finalError.Message}", status: finalStatus);
+    }
+
+    private static IReadOnlyList<string> SearchTitleQueries(string title)
+    {
+        var queries = new List<string> { title.Trim() };
+        queries.AddRange(Regex.Split(title, @"[\s\p{P}\p{S}]+")
+            .Where(token => token.Length >= 2 && !string.Equals(token, title.Trim(), StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(token => token.Length)
+            .Take(2));
+        if (queries.Count == 1)
+        {
+            var runes = title.EnumerateRunes().Select(rune => rune.ToString()).ToArray();
+            if (runes.Length > 10)
+            {
+                queries.Add(string.Concat(runes.Take(8)));
+                queries.Add(string.Concat(runes.TakeLast(8)));
+            }
+        }
+        return queries.Where(query => !string.IsNullOrWhiteSpace(query))
+            .Distinct(StringComparer.OrdinalIgnoreCase).Take(3).ToArray();
+    }
+
+    private static bool TitleMatches(string expected, string actual)
+    {
+        static string Normalize(string value) => string.Concat(value.Normalize(NormalizationForm.FormKC)
+            .Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant));
+
+        var left = Normalize(expected);
+        var right = Normalize(actual);
+        if (left.Length < 2 || right.Length < 2) return false;
+        return string.Equals(left, right, StringComparison.Ordinal) ||
+            left.Contains(right, StringComparison.Ordinal) || right.Contains(left, StringComparison.Ordinal);
+    }
+
+    private async Task<string> ProbeSampleResourceAsync(InstalledSourceRecord source, WorkDetail detail, CancellationToken ct)
+    {
+        var videoId = detail.Blocks.FirstOrDefault(block =>
+            block.Type.Equals("video", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(block.VideoId))?.VideoId;
+        var chapters = detail.EffectiveChapters;
+        var isVideo = detail.Item.MediaKind.Equals("video", StringComparison.OrdinalIgnoreCase) ||
+            detail.Item.MediaKind.Equals("shortvideo", StringComparison.OrdinalIgnoreCase) ||
+            detail.Item.MediaKind.Equals("recording", StringComparison.OrdinalIgnoreCase);
+
+        if (isVideo || videoId is not null)
+        {
+            var episode = videoId ?? chapters.FirstOrDefault()?.Id ?? detail.SingleChapterId;
+            if (string.IsNullOrWhiteSpace(episode)) throw new SourceError("UNSUPPORTED", "详情没有可测试的视频章节");
+            using var playback = await OpenVideoAsync(source.Key, detail.Item.Id, episode, ct).ConfigureAwait(false);
+            if (!playback.Address.IsLoopback) throw new SourceError("BLOCKED", "播放器探测地址不是本机地址");
+            using var request = new HttpRequestMessage(HttpMethod.Get, playback.Address);
+            request.Headers.Range = new RangeHeaderValue(0, 65_535);
+            using var response = await PlaybackProbeHttp.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+                throw new SourceError("HTTP", "视频线路返回 HTTP {status}",
+                    new Dictionary<string, string> { ["status"] = ((int)response.StatusCode).ToString() }, status: (int)response.StatusCode);
+            await using var stream = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+            var buffer = new byte[8192];
+            var received = 0;
+            while (received < 65_536)
+            {
+                var read = await stream.ReadAsync(buffer.AsMemory(0, Math.Min(buffer.Length, 65_536 - received)), ct).ConfigureAwait(false);
+                if (read == 0) break;
+                received += read;
+            }
+            if (received == 0)
+                throw new SourceError("NETWORK", "视频线路返回空内容");
+            return "视频首段可读";
+        }
+
+        // Prefer a full content page over a poster so the check exercises the same chapter resolver used by viewing and downloads.
+        Exception? chapterFailure = null;
+        if (chapters.Count > 0)
+        {
+            var chapter = chapters[0];
+            try
+            {
+                var pages = await FetchChapterPagesAsync(source.Key, detail.Item.Id, chapter.Id, ct).ConfigureAwait(false);
+                var page = pages.FirstOrDefault();
+                if (page is not null)
+                {
+                    var resolved = await ResolvePageImageAsync(source.Key, detail.Item.Id, chapter.Id, page, ct).ConfigureAwait(false);
+                    var bytes = await _images.ProbeImageBytesAsync(source.Manifest, resolved.Url, resolved.Headers, ct).ConfigureAwait(false);
+                    if (bytes.Length > 0) return "图片页";
+                }
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception error)
+            {
+                chapterFailure = error;
+            }
+        }
+
+        var articleImage = detail.Blocks.FirstOrDefault(block =>
+            block.Type.Equals("image", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(block.Url))?.Url;
+        var fallbackImage = articleImage ?? detail.Thumbnails.FirstOrDefault()?.Url ?? detail.Item.Cover;
+        if (string.IsNullOrWhiteSpace(fallbackImage))
+        {
+            if (chapterFailure is SourceError sourceError) throw sourceError;
+            if (chapterFailure is not null) throw new SourceError("NETWORK", "图片内容页无法获取");
+            throw new SourceError("UNSUPPORTED", "详情没有可测试的图片或视频资源");
+        }
+        var imageBytes = await _images.ProbeImageBytesAsync(source.Manifest, fallbackImage, ct: ct).ConfigureAwait(false);
+        if (imageBytes.Length == 0) throw new SourceError("PARSE", "图片资源返回空内容");
+        if (articleImage is not null) return "图片";
+        if (detail.Thumbnails.Count > 0) return "仅预览图可用";
+        return "仅封面图可用";
     }
 
     /// <summary>

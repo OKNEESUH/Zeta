@@ -771,8 +771,19 @@ public static class LibraryAndSettingsViews
                     FontFamily = ParkTheme.MonoFont,
                     FontSize = 11.5,
                     Foreground = hasHealth && health!.Status is not "正常" && !health.Status.StartsWith("正常（", StringComparison.Ordinal)
+                        && !health.Status.StartsWith("资源正常（", StringComparison.Ordinal)
                         ? c.Error : c.OnSurfaceVariant,
                 });
+                if (hasHealth && !string.IsNullOrWhiteSpace(health!.Detail))
+                {
+                    meta.Children.Add(new TextBlock
+                    {
+                        Text = health.Detail,
+                        FontSize = 11,
+                        Foreground = c.OnSurfaceVariant,
+                        TextTrimming = TextTrimming.CharacterEllipsis,
+                    });
+                }
                 g.Children.Add(meta);
 
                 var captured = s;
@@ -846,17 +857,19 @@ public static class LibraryAndSettingsViews
             using var active = new CancellationTokenSource();
             probe = active;
             cancelProbe.Visibility = Visibility.Visible;
-            statusBanner.Text = L.Tr("正在检查站点列表…");
+            statusBanner.Text = L.Tr("正在检查站点和抽样资源…");
             statusBanner.Visibility = Visibility.Visible;
             try
             {
                 var results = await AppHost.Instance.Sources.CheckAllSitesAsync(active.Token);
                 healthByKey.Clear();
                 foreach (var result in results) healthByKey[result.Key] = result;
-                var skipped = results.Count(result => result.Status is "停用" or "不适用");
-                var ok = results.Count(result => result.Status == "正常" || result.Status.StartsWith("正常（", StringComparison.Ordinal));
+                var skipped = results.Count(result => result.Status is "停用" or "不适用" or "没有可测图片/视频");
+                var ok = results.Count(result => result.Status.StartsWith("资源正常（", StringComparison.Ordinal));
                 var issues = results.Count - skipped - ok;
-                statusBanner.Text = $"站点检查完成：{ok} 正常、{issues} 项需处理、{skipped} 项已跳过。检查范围是默认列表页。";
+                statusBanner.Text = L.Tr(
+                    "站点检查完成：{ok} 个抽样资源正常、{issues} 项需处理、{skipped} 项未检查。范围：默认列表首个样本、详情和一项媒体资源；不代表站内全部资源。",
+                    new Dictionary<string, object?> { ["ok"] = ok, ["issues"] = issues, ["skipped"] = skipped });
                 RebuildList();
             }
             catch (OperationCanceledException) { statusBanner.Text = L.Tr("已取消"); }

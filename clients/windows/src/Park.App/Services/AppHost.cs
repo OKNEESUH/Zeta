@@ -68,7 +68,7 @@ public sealed class AppHost
             Cookies,
             onPersist: (key, storeObj, flush) => Sources.HandleRuntimePersistAsync(key, storeObj, flush));
 
-        Sources = new SourceManager(JsEngine, Http, Cookies);
+        Sources = new SourceManager(JsEngine, Http, Images, Cookies);
         await Sources.InitializeAsync();
         Subscriptions = new SubscriptionChecks(Database, Sources);
         Subscriptions.Start();

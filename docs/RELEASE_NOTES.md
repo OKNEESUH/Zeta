@@ -6,6 +6,7 @@
 - 可分页站点在首屏后保留手动加载入口，即使首屏误报末页也能继续探测；确认空页后才隐藏按钮。
 - PixiBB 精选推荐耗尽后会续接站点分页列表，“加载更多”会继续带回新的图集。
 - CosplayTele 首页精选耗尽后会续接最新图集，“加载更多”会继续返回新内容。
+- 修复每日大赛官网更换线路域名后列表和详情资源无法加载的问题。
 - 翻页遇到临时网络故障会自动重试，遇到限流会延长等待时间。重试失败后可在原列表继续操作。
 - 修复每日大赛、黑料网和五一吃瓜部分卡片从浏览器加载后无法打开视频的问题。XloveCam 遇到没有可显示房间的页面时停止续载。
 - 站点管理已移除 MyFans 和七个小说站点，保留已下载的文件。
@@ -22,8 +23,8 @@
 - 重写项目首页说明，补充下载校验、升级方式、站点能力和隐私提示。
 - 修复 SOOP 标签筛选后的分页续载，改进黑料网与每日大赛的详情解析和浏览器回退，并让视频下载错误保留实际 HTTP 状态。
 - 更新 SpankBang 年龄确认门识别与卡片解析；从来源目录移除 91 视频。
-- 站点设置新增“检查全部站点”和“检查并更新官方源”：检查默认列表页并区分登录、验证、访问受限与空列表；官方更新仅接受固定提交地址、校验 SHA-256 和沙箱清单后切换。
-- 修复多个来源的重复详情请求，并继续排查站点返回的单条媒体 403；站点列表检查不等于图片或视频完整下载验证。
+- 站点设置新增“检查全部站点”和“检查并更新官方源”：一键检查会从每个站点的默认列表抽取一项，验证详情并实际获取一张图片或读取视频首段；首项失败时会依次用完整标题和短关键词搜索匹配内容再试。登录、验证、空列表、资源受限和仅封面可用会分别显示。它是抽样检查，不代表该站全部内容都可下载。官方源更新仅接受固定提交地址、校验 SHA-256 和沙箱清单后切换。
+- 修复多个来源的重复详情请求，并继续排查站点返回的单条媒体 403。
 
 ### 注意
 - 本次为同版本补丁，Windows x64 安装包未签名。已安装 0.0.7+23 的用户请下载并覆盖安装。
@@ -37,6 +38,7 @@
 - Paginated sources keep a manual next-page probe after the first page even when it incorrectly reports the end; the action is hidden after an empty-page probe.
 - After PixiBB's finite curated recommendations end, the feed continues with paginated gallery posts so load more returns new galleries.
 - After CosplayTele's finite homepage picks end, the feed continues with paginated latest galleries.
+- Fixed Meiridasai listing and detail resource requests after the site rotated its official mirror domains.
 - Pagination retries temporary network errors and waits longer when rate limited. If retries fail, you can retry from the current list.
 - Fixed video links on some MRDS, Heiliao and 51CG cards loaded through the browser fallback. XloveCam stops pagination when a page has no public rooms to show.
 - Removed MyFans and seven novel sources from site management. Existing downloads are preserved.
@@ -53,8 +55,8 @@
 - Rewrote the project README with clearer download checks, upgrade guidance, source capabilities and privacy notes.
 - Fixed pagination after SOOP tag filtering, improved detail parsing and browser fallback for Heiliao and Meiridasai, and preserved the actual HTTP status in video download errors.
 - Updated SpankBang age-gate and card detection, and removed the 91 Video source from the catalog.
-- Added source maintenance actions to check default listing pages and validate newer official source scripts by immutable commit URL, SHA-256 and sandbox manifest before activation.
-- Reduced duplicate detail requests for several sources. Some individual media URLs can still be denied by their host; a listing check does not certify complete image or video downloads.
+- Added source maintenance actions: the one-click check samples one item from each default feed, opens its detail page and fetches an image or reads the first video segment. If that item fails, it searches by the full title and then shorter keywords before retrying matching results. Login, verification, empty feeds, restricted media and cover-only access are reported separately. This sample check does not guarantee every item on a site can be downloaded. Official source updates require a fixed commit URL, SHA-256 validation and a sandboxed manifest before activation.
+- Reduced duplicate detail requests for several sources. Some individual media URLs can still be denied by their host.
 
 ### Notes
 - This is an unsigned Windows x64 patch for the same version. If you already have 0.0.7+23, download and run the installer again.
