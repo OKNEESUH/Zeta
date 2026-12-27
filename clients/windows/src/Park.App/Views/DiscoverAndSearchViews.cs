@@ -565,8 +565,17 @@ public static class DiscoverAndSearchViews
             VerticalScrollMode = ScrollMode.Disabled,
             Content = feedStrip,
         };
-        Grid.SetRow(feedScroll, 1);
-        pageGrid.Children.Add(feedScroll);
+        var feedToolbar = new Grid { ColumnSpacing = 8 };
+        feedToolbar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        feedToolbar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Grid.SetColumn(feedScroll, 0);
+        feedToolbar.Children.Add(feedScroll);
+        var loadMoreButton = ParkKit.TonalButton(L.Tr("加载更多"), "\uE74B");
+        loadMoreButton.Visibility = Visibility.Collapsed;
+        Grid.SetColumn(loadMoreButton, 1);
+        feedToolbar.Children.Add(loadMoreButton);
+        Grid.SetRow(feedToolbar, 1);
+        pageGrid.Children.Add(feedToolbar);
 
         // Content stage
         var resultsScroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
@@ -581,6 +590,14 @@ public static class DiscoverAndSearchViews
         ScrollViewer? viewport = null;
         double lastOffset = 0;
         bool filledShortPage = false;
+        loadMoreButton.Click += (_, _) => _ = LoadPageAsync(append: true);
+
+        void UpdateLoadMoreButton()
+        {
+            loadMoreButton.Visibility = hasNextPage ? Visibility.Visible : Visibility.Collapsed;
+            loadMoreButton.IsEnabled = !pageLoading;
+            ParkKit.SetTonalButtonLabel(loadMoreButton, L.Tr(pageLoading ? "加载中…" : nextPageError is null ? "加载更多" : "重试"));
+        }
 
         void WatchViewport(ScrollViewer? next)
         {
@@ -652,9 +669,6 @@ public static class DiscoverAndSearchViews
             if (hasNextPage)
             {
                 if (nextPageError is not null) footer.Children.Add(new TextBlock { Text = nextPageError, TextWrapping = TextWrapping.Wrap });
-                var moreBtn = ParkKit.TonalButton(L.Tr(nextPageError is null ? "加载更多" : "重试"), "\uE74B", onClick: () => _ = LoadPageAsync(append: true));
-                moreBtn.HorizontalAlignment = HorizontalAlignment.Center;
-                footer.Children.Add(moreBtn);
             }
             return footer;
         }
@@ -665,7 +679,7 @@ public static class DiscoverAndSearchViews
             for (var i = pageGrid.Children.Count - 1; i >= 0; i--)
             {
                 var c = pageGrid.Children[i];
-                if (ReferenceEquals(c, topGrid) || ReferenceEquals(c, feedScroll)) continue;
+                if (ReferenceEquals(c, topGrid) || ReferenceEquals(c, feedToolbar)) continue;
                 // 旧的结果宿主（上一次的 GridView / ScrollViewer / 空态）必须一并移除，
                 // 否则切换卡片/单行列表或重新搜索时旧内容会留在同行（Row 2）与新内容重叠。
                 pageGrid.Children.RemoveAt(i);
@@ -764,6 +778,7 @@ public static class DiscoverAndSearchViews
             completedFirstPage = true;
             currentCursor = page.Cursor;
             hasNextPage = page.HasNext;
+            UpdateLoadMoreButton();
             var incoming = page.Items.Concat(page.Sections.SelectMany(s => s.Items)).ToList();
             if (append)
             {
@@ -789,6 +804,7 @@ public static class DiscoverAndSearchViews
             using var request = new CancellationTokenSource();
             pageRequest = request;
             pageLoading = true;
+            UpdateLoadMoreButton();
             var generation = ++requestGeneration;
             var requestedPage = append ? currentPage + 1 : 1;
             var emptyPagesSkipped = 0;
@@ -856,6 +872,7 @@ public static class DiscoverAndSearchViews
             }
             else RebuildFooter();
 
+            UpdateLoadMoreButton();
             try
             {
                 if (!searching && settings.DataSavingLevel == "super")
@@ -905,6 +922,7 @@ public static class DiscoverAndSearchViews
                 if (generation == requestGeneration)
                 {
                     pageLoading = false;
+                    UpdateLoadMoreButton();
                     if (append && nextPageError is not null) RebuildFooter();
                 }
             }

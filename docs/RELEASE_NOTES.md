@@ -2,6 +2,7 @@
 
 ### 改进
 - 站点、分类、站内搜索和标签列表滚动到约 70% 时自动加载下一页。省流模式保留手动翻页。
+- “加载更多/重试”按钮固定在列表顶部的标签栏旁，滚动浏览时仍可见。
 - 翻页遇到临时网络故障会自动重试，遇到限流会延长等待时间。重试失败后可在原列表继续操作。
 - 修复每日大赛、黑料网和五一吃瓜部分卡片从浏览器加载后无法打开视频的问题。XloveCam 遇到没有可显示房间的页面时停止续载。
 - 站点管理已移除 MyFans 和七个小说站点，保留已下载的文件。
@@ -29,6 +30,7 @@
 
 ### Improvements
 - Site feeds, categories, site search and tag results now load the next page automatically at about 70% scroll depth. Data Saver keeps pagination manual.
+- The load-more/retry button stays beside the feed tabs while you scroll.
 - Pagination retries temporary network errors and waits longer when rate limited. If retries fail, you can retry from the current list.
 - Fixed video links on some MRDS, Heiliao and 51CG cards loaded through the browser fallback. XloveCam stops pagination when a page has no public rooms to show.
 - Removed MyFans and seven novel sources from site management. Existing downloads are preserved.
