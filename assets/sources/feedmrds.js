@@ -1,7 +1,7 @@
 /* 由 tools/build_feed_sources.mjs 生成；请修改模板与站点配置。 */
 (function () {
   'use strict';
-  const SITE = {"key":"feedmrds","name":"每日大赛","version":"0.0.24","names":{"zh-Hant":"每日大賽","en":"MRDS","ja":"毎日大賽","ko":"매일대회","es":"MRDS","ru":"MRDS","ar":"MRDS"},"homepage":"https://mrdsk.com","home":"https://achieve.hvruniqxl.cc","domain":"hvruniqxl.cc","domains":["mrdsk.com","mrds66.com","njpfybig.cc","yjilduhk.cc","hvruniqxl.cc","gdfdokvw.cc","sisgsrvk.cc","wusgkxrl.cc"],"release":"https://mrdsk.com/","releaseSelector":"a[href]","hostPattern":"^[a-z0-9-]{1,63}\\.(?:njpfybig|yjilduhk|hvruniqxl|gdfdokvw|sisgsrvk|wusgkxrl)\\.cc$","linkPattern":"[a-z0-9-]+\\.(?:njpfybig|yjilduhk|hvruniqxl|gdfdokvw|sisgsrvk|wusgkxrl)\\.cc","browserFallback":true};
+  const SITE = {"key":"feedmrds","name":"每日大赛","version":"0.0.25","names":{"zh-Hant":"每日大賽","en":"MRDS","ja":"毎日大賽","ko":"매일대회","es":"MRDS","ru":"MRDS","ar":"MRDS"},"homepage":"https://mrdsk.com","home":"https://achieve.hvruniqxl.cc","domain":"hvruniqxl.cc","domains":["mrdsk.com","mrds66.com","njpfybig.cc","yjilduhk.cc","hvruniqxl.cc","gdfdokvw.cc","sisgsrvk.cc","wusgkxrl.cc","xttkmujx.cc","avqgiyko.cc"],"release":"https://mrdsk.com/","releaseSelector":"a[href]","hostPattern":"^[a-z0-9-]{1,63}\\.(?:njpfybig|yjilduhk|hvruniqxl|gdfdokvw|sisgsrvk|wusgkxrl|xttkmujx|avqgiyko)\\.cc$","linkPattern":"[a-z0-9-]+\\.(?:njpfybig|yjilduhk|hvruniqxl|gdfdokvw|sisgsrvk|wusgkxrl|xttkmujx|avqgiyko)\\.cc","browserFallback":true};
   const catalogCache = new Map();
   // Dynamic filters are shown as a ComboBox in the desktop UI, so each request
   // carries one selected value. Keep accepting arrays for older saved settings.
@@ -220,7 +220,7 @@
       ru: {[SITE.name]: SITE.names['ru'],'吃瓜图文，支持分类、标签、搜索与视频':'Статьи с изображениями, категориями, тегами, поиском и видео'},
       ar: {[SITE.name]: SITE.names['ar'],'吃瓜图文，支持分类、标签、搜索与视频':'مقالات مصورة مع تصنيفات ووسوم وبحث وفيديو'},
     },
-    homepage: SITE.homepage || SITE.home, domains: SITE.domains || [SITE.domain], network: {mode: 'native', vpnHint: true},
+    homepage: SITE.homepage || SITE.home, domains: SITE.domains || [SITE.domain], network: {mode: 'auto', vpnHint: true},
     imageDecrypt: {type: 'aes-cbc', key: 'f5d965df75336270', iv: '97b60394abc2fbe1'},
     media: {mode: 'native', scope: 'session', origin: SITE.home},
     linkPatterns: ['(?:' + SITE.linkPattern + ')/archives/([1-9]\\d{0,14})(?:\\.html|/)(?:[?#]|$)'],

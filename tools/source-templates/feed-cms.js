@@ -219,7 +219,7 @@
       ru: {[SITE.name]: SITE.names['ru'],'吃瓜图文，支持分类、标签、搜索与视频':'Статьи с изображениями, категориями, тегами, поиском и видео'},
       ar: {[SITE.name]: SITE.names['ar'],'吃瓜图文，支持分类、标签、搜索与视频':'مقالات مصورة مع تصنيفات ووسوم وبحث وفيديو'},
     },
-    homepage: SITE.homepage || SITE.home, domains: SITE.domains || [SITE.domain], network: {mode: 'native', vpnHint: true},
+    homepage: SITE.homepage || SITE.home, domains: SITE.domains || [SITE.domain], network: {mode: '__NETWORK_MODE__', vpnHint: true},
     imageDecrypt: {type: 'aes-cbc', key: 'f5d965df75336270', iv: '97b60394abc2fbe1'},
     media: {mode: 'native', scope: 'session', origin: SITE.home},
     linkPatterns: ['(?:' + SITE.linkPattern + ')/archives/([1-9]\\d{0,14})(?:\\.html|/)(?:[?#]|$)'],

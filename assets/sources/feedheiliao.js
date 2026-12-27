@@ -1,7 +1,7 @@
 /* 由 tools/build_feed_sources.mjs 生成；请修改模板与站点配置。 */
 (function () {
   'use strict';
-  const SITE = {"key":"feedheiliao","name":"黑料网","version":"0.0.23","names":{"zh-Hant":"黑料網","en":"Heiliao","ja":"黒料網","ko":"헤이랴오","es":"Heiliao","ru":"Heiliao","ar":"Heiliao"},"homepage":"https://155.fun","home":"https://9ckde.vrcqovbg.cc","domain":"heiliao.com","domains":["heiliao.com","155.fun","heiliao88.com","lalkwynb.cc","drtluttz.cc","gyvrpzjq.cc","bwpbxrtft.cc","kymtgldb.cc","vlndzqyr.cc","xzhtkqrz.cc","awibchuz.cc","xxvmjszl.cc","vrcqovbg.cc","uyntpfgo.cc","d16nzzf8yas5n5.cloudfront.net","d2lll1ir9be2c8.cloudfront.net"],"archive":true,"browserFallback":true,"release":"https://www.heiliao88.com/","releaseSelector":"a.tz-line-link[href], a.tz-line[href]","hostPattern":"^(?:www\\.)?heiliao[0-9]*\\.com$|^[a-z0-9-]{4,}\\.(?:lalkwynb|drtluttz|gyvrpzjq|bwpbxrtft|kymtgldb|vlndzqyr|xzhtkqrz|awibchuz|xxvmjszl|vrcqovbg|uyntpfgo)\\.cc$|^(?:d16nzzf8yas5n5|d2lll1ir9be2c8)\\.cloudfront\\.net$","linkPattern":"(?:www\\.)?heiliao[0-9]*\\.com|(?:lalkwynb|drtluttz|gyvrpzjq|bwpbxrtft|kymtgldb|vlndzqyr|xzhtkqrz|awibchuz|xxvmjszl|vrcqovbg|uyntpfgo)\\.cc"};
+  const SITE = {"key":"feedheiliao","name":"黑料网","version":"0.0.24","names":{"zh-Hant":"黑料網","en":"Heiliao","ja":"黒料網","ko":"헤이랴오","es":"Heiliao","ru":"Heiliao","ar":"Heiliao"},"homepage":"https://155.fun","home":"https://9ckde.vrcqovbg.cc","domain":"heiliao.com","domains":["heiliao.com","155.fun","heiliao88.com","lalkwynb.cc","drtluttz.cc","gyvrpzjq.cc","bwpbxrtft.cc","kymtgldb.cc","vlndzqyr.cc","xzhtkqrz.cc","awibchuz.cc","xxvmjszl.cc","vrcqovbg.cc","uyntpfgo.cc","d16nzzf8yas5n5.cloudfront.net","d2lll1ir9be2c8.cloudfront.net"],"archive":true,"browserFallback":true,"release":"https://www.heiliao88.com/","releaseSelector":"a.tz-line-link[href], a.tz-line[href]","hostPattern":"^(?:www\\.)?heiliao[0-9]*\\.com$|^[a-z0-9-]{4,}\\.(?:lalkwynb|drtluttz|gyvrpzjq|bwpbxrtft|kymtgldb|vlndzqyr|xzhtkqrz|awibchuz|xxvmjszl|vrcqovbg|uyntpfgo)\\.cc$|^(?:d16nzzf8yas5n5|d2lll1ir9be2c8)\\.cloudfront\\.net$","linkPattern":"(?:www\\.)?heiliao[0-9]*\\.com|(?:lalkwynb|drtluttz|gyvrpzjq|bwpbxrtft|kymtgldb|vlndzqyr|xzhtkqrz|awibchuz|xxvmjszl|vrcqovbg|uyntpfgo)\\.cc"};
   const catalogCache = new Map();
   // Dynamic filters are shown as a ComboBox in the desktop UI, so each request
   // carries one selected value. Keep accepting arrays for older saved settings.
@@ -220,7 +220,7 @@
       ru: {[SITE.name]: SITE.names['ru'],'吃瓜图文，支持分类、标签、搜索与视频':'Статьи с изображениями, категориями, тегами, поиском и видео'},
       ar: {[SITE.name]: SITE.names['ar'],'吃瓜图文，支持分类、标签、搜索与视频':'مقالات مصورة مع تصنيفات ووسوم وبحث وفيديو'},
     },
-    homepage: SITE.homepage || SITE.home, domains: SITE.domains || [SITE.domain], network: {mode: 'native', vpnHint: true},
+    homepage: SITE.homepage || SITE.home, domains: SITE.domains || [SITE.domain], network: {mode: 'auto', vpnHint: true},
     imageDecrypt: {type: 'aes-cbc', key: 'f5d965df75336270', iv: '97b60394abc2fbe1'},
     media: {mode: 'native', scope: 'session', origin: SITE.home},
     linkPatterns: ['(?:' + SITE.linkPattern + ')/archives/([1-9]\\d{0,14})(?:\\.html|/)(?:[?#]|$)'],
