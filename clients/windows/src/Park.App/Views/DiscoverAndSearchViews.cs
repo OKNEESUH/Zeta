@@ -507,6 +507,7 @@ public static class DiscoverAndSearchViews
         topGrid.Children.Add(brandStack);
 
         var isListLayout = rec.Manifest.BrowseLayout == "list" || rec.Manifest.Type is "novel" or "article";
+        var supportsManualPageProbe = rec.Manifest.Category is "gallery" or "illustration";
         var reference = rec.Manifest.Capabilities.MetadataOnly || rec.Manifest.Capabilities.RankingOnly && rec.Manifest.Capabilities.MetadataDetail;
         var currentKeyword = initialKeyword ?? string.Empty;
         var currentFeed = rec.Manifest.DefaultFeed ?? rec.Manifest.Feeds.FirstOrDefault()?.Key;
@@ -584,17 +585,19 @@ public static class DiscoverAndSearchViews
 
         var cachedItems = new List<WorkItem>();
         var hasNextPage = false;
+        var manualNextConfirmedEmpty = false;
         string? nextPageError = null;
         StackPanel? listHost = null;
         GridView? gridHost = null;
         ScrollViewer? viewport = null;
         double lastOffset = 0;
         bool filledShortPage = false;
-        loadMoreButton.Click += (_, _) => _ = LoadPageAsync(append: true);
+        loadMoreButton.Click += (_, _) => _ = LoadPageAsync(append: true, force: true);
 
         void UpdateLoadMoreButton()
         {
-            loadMoreButton.Visibility = hasNextPage ? Visibility.Visible : Visibility.Collapsed;
+            var canProbeNextPage = supportsManualPageProbe && completedFirstPage && !manualNextConfirmedEmpty;
+            loadMoreButton.Visibility = hasNextPage || canProbeNextPage ? Visibility.Visible : Visibility.Collapsed;
             loadMoreButton.IsEnabled = !pageLoading;
             ParkKit.SetTonalButtonLabel(loadMoreButton, L.Tr(pageLoading ? "加载中…" : nextPageError is null ? "加载更多" : "重试"));
         }
@@ -797,9 +800,9 @@ public static class DiscoverAndSearchViews
             }
         }
 
-        async Task LoadPageAsync(bool append, bool automatic = false)
+        async Task LoadPageAsync(bool append, bool automatic = false, bool force = false)
         {
-            if (append && (pageLoading || !hasNextPage)) return;
+            if (append && (pageLoading || !hasNextPage && !force)) return;
             pageRequest?.Cancel();
             using var request = new CancellationTokenSource();
             pageRequest = request;
@@ -861,6 +864,7 @@ public static class DiscoverAndSearchViews
             {
                 currentPage = 0;
                 filledShortPage = false;
+                manualNextConfirmedEmpty = false;
                 listHost = null;
                 gridHost = null;
                 completedFirstPage = false;
@@ -898,6 +902,8 @@ public static class DiscoverAndSearchViews
                     page = await FetchPageAsync(pageNumber, page.Cursor);
                 }
                 if (generation != requestGeneration || request.IsCancellationRequested) return;
+                if (append && force)
+                    manualNextConfirmedEmpty = !page.HasNext && !HasVisibleNewItems(page);
                 RecordLoadTiming("success", page.Items.Count + page.Sections.Sum(section => section.Items.Count), pagesSkipped: emptyPagesSkipped);
 
                 // 首次渲染和追加都会立即创建页脚，此时请求已完成。
