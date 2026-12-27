@@ -1,9 +1,9 @@
 ## 中文
 
 ### 改进
-- 站点、分类、站内搜索和标签列表滚动到约 70% 时自动加载下一页。省流模式保留手动翻页。
-- “加载更多/重试”按钮固定在列表顶部的标签栏旁，滚动浏览时仍可见。
-- 三次元与二次元图片源即使把首屏误报为末页，也保留手动加载更多；探测到空页后才隐藏按钮。
+- 站点、子分区、站内搜索和标签结果改为手动分页；滚动时不会自动请求下一页。
+- “加载更多/重试”按钮固定在顶部标签栏旁，并在结果列表末尾保留按钮。
+- 可分页站点在首屏后保留手动加载入口，即使首屏误报末页也能继续探测；确认空页后才隐藏按钮。
 - PixiBB 精选推荐耗尽后会续接站点分页列表，“加载更多”会继续带回新的图集。
 - 翻页遇到临时网络故障会自动重试，遇到限流会延长等待时间。重试失败后可在原列表继续操作。
 - 修复每日大赛、黑料网和五一吃瓜部分卡片从浏览器加载后无法打开视频的问题。XloveCam 遇到没有可显示房间的页面时停止续载。
@@ -31,9 +31,9 @@
 ## English
 
 ### Improvements
-- Site feeds, categories, site search and tag results now load the next page automatically at about 70% scroll depth. Data Saver keeps pagination manual.
-- The load-more/retry button stays beside the feed tabs while you scroll.
-- 3D and 2D image sources keep a manual load-more action when the first page incorrectly reports the end; the action is hidden after an empty next-page probe.
+- Site feeds, subcategories, site search and tag results now use manual pagination; scrolling does not request another page.
+- The load-more/retry action stays beside the feed tabs and also appears at the end of the results.
+- Paginated sources keep a manual next-page probe after the first page even when it incorrectly reports the end; the action is hidden after an empty-page probe.
 - After PixiBB's finite curated recommendations end, the feed continues with paginated gallery posts so load more returns new galleries.
 - Pagination retries temporary network errors and waits longer when rate limited. If retries fail, you can retry from the current list.
 - Fixed video links on some MRDS, Heiliao and 51CG cards loaded through the browser fallback. XloveCam stops pagination when a page has no public rooms to show.
