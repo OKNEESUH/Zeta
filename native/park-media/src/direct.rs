@@ -167,7 +167,7 @@ fn net_error(e: park_net::Error) -> Error {
     if e == park_net::Error::Cancelled {
         Error::Cancelled
     } else {
-        Error::Unavailable
+        Error::Network
     }
 }
 struct RouteState {
@@ -226,17 +226,17 @@ impl PlaybackRoute {
         });
         let length = match first.status {
             StatusCode::PARTIAL_CONTENT => {
-                let (start, end, n) = content_range(&first.headers).ok_or(Error::Unavailable)?;
+                let (start, end, n) = content_range(&first.headers).ok_or(Error::RangeUnsupported)?;
                 if start != 0 || end != 1 {
-                    return Err(Error::Unavailable);
+                    return Err(Error::RangeUnsupported);
                 }
                 let data = first
                     .next_chunk()
                     .await
                     .map_err(net_error)?
-                    .ok_or(Error::Unavailable)?;
+                    .ok_or(Error::EmptyMedia)?;
                 if data.len() != 1 {
-                    return Err(Error::Unavailable);
+                    return Err(Error::RangeUnsupported);
                 }
                 if let Some(c) = &mut sparse {
                     c.write(0, &data);
@@ -261,10 +261,13 @@ impl PlaybackRoute {
                     size
                 }
             },
-            _ => return Err(Error::Unavailable),
+            StatusCode::UNAUTHORIZED => return Err(Error::HttpUnauthorized),
+            StatusCode::FORBIDDEN => return Err(Error::HttpForbidden),
+            StatusCode::RANGE_NOT_SATISFIABLE => return Err(Error::RangeUnsupported),
+            _ => return Err(Error::HttpStatus),
         };
         if length == 0 {
-            return Err(Error::Unavailable);
+            return Err(Error::EmptyMedia);
         }
         let mime = first
             .headers

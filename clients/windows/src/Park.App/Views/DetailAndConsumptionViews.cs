@@ -2000,15 +2000,30 @@ public static class WorkDetailAndReadersViews
                 rootGrid.DispatcherQueue.TryEnqueue(() =>
                 {
                     if (!token.IsCancellationRequested)
-                        videoFrame.Child = new TextBlock
+                    {
+                        var errorPanel = new StackPanel
+                        {
+                            HorizontalAlignment = HorizontalAlignment.Center,
+                            VerticalAlignment = VerticalAlignment.Center,
+                            Spacing = 12,
+                        };
+                        errorPanel.Children.Add(new TextBlock
                         {
                             Text = message,
                             HorizontalAlignment = HorizontalAlignment.Center,
-                            VerticalAlignment = VerticalAlignment.Center,
                             TextWrapping = TextWrapping.Wrap,
                             TextAlignment = TextAlignment.Center,
                             Margin = new Thickness(24),
-                        };
+                        });
+                        if (!offline && AppHost.Instance.Sources.GetSource(detail.Item.Source) is { } source &&
+                            (source.RequiresVerification || string.Equals(source.Manifest.Type, "video", StringComparison.Ordinal)))
+                        {
+                            errorPanel.Children.Add(SourceVerification.CreateButton(source, rootGrid,
+                                () => hostWindow.NavigatePrimary(() => CreateMediaPlayerView(detail, episodeId, episodeTitle,
+                                    startPositionSec, hostWindow, offline), recordHistory: false)));
+                        }
+                        videoFrame.Child = errorPanel;
+                    }
                 });
             }
         });

@@ -24,6 +24,7 @@
 - 重写项目首页说明，补充下载校验、升级方式、站点能力和隐私提示。
 - 修复 SOOP 标签筛选后的分页续载，改进黑料网与每日大赛的详情解析和浏览器回退，并让视频下载错误保留实际 HTTP 状态。
 - 更新 SpankBang 年龄确认门识别与卡片解析；从来源目录移除 91 视频。
+- 浏览器现在会识别明确的年龄确认门，并在应用已确认用户年满 18 周岁后自动勾选并进入；未确认时仍可在可见浏览器中手动处理。验证后的 Cookie 会带入播放请求，播放诊断也会区分网络、HTTP 拒绝和 Range 响应问题。
 - 站点设置新增“检查全部站点”和“检查并更新官方源”：一键检查会从每个站点的默认列表抽取一项，验证详情并实际获取一张图片或读取视频首段；首项失败时会依次用完整标题和短关键词搜索匹配内容再试。登录、验证、空列表、资源受限和仅封面可用会分别显示。它是抽样检查，不代表该站全部内容都可下载。官方源更新仅接受固定提交地址、校验 SHA-256 和沙箱清单后切换。
 - 修复多个来源的重复详情请求，并继续排查站点返回的单条媒体 403。
 
@@ -57,6 +58,7 @@
 - Rewrote the project README with clearer download checks, upgrade guidance, source capabilities and privacy notes.
 - Fixed pagination after SOOP tag filtering, improved detail parsing and browser fallback for Heiliao and Meiridasai, and preserved the actual HTTP status in video download errors.
 - Updated SpankBang age-gate and card detection, and removed the 91 Video source from the catalog.
+- The browser now detects explicit age-confirmation gates and automatically checks and enters after the user confirms they are an adult in the app; otherwise, the visible browser remains available for manual handling. Verified cookies carry into playback requests, and playback diagnostics distinguish network, HTTP denial and Range response failures.
 - Added source maintenance actions: the one-click check samples one item from each default feed, opens its detail page and fetches an image or reads the first video segment. If that item fails, it searches by the full title and then shorter keywords before retrying matching results. Login, verification, empty feeds, restricted media and cover-only access are reported separately. This sample check does not guarantee every item on a site can be downloaded. Official source updates require a fixed commit URL, SHA-256 validation and a sandboxed manifest before activation.
 - Reduced duplicate detail requests for several sources. Some individual media URLs can still be denied by their host.
 

@@ -30,7 +30,7 @@ public sealed class InstalledSourceRecord
     public string ReverseSearchCategory { get; init; } = "general";
     public long? LastLatencyMs { get; set; }
 
-    /// <summary>是否显示手动「去验证」按钮；目前仅保留 123AV（av123）的验证入口。</summary>
+    /// <summary>是否在站点入口显示手动浏览器验证按钮。</summary>
     public bool RequiresVerification { get; set; }
 }
 
@@ -1589,6 +1589,16 @@ public sealed partial class SourceManager
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception) { return null; }
         if (resources.Count == 0) return null;
+
+        // The browser can satisfy an age gate before it exposes media. Import its same-origin
+        // cookies into the source partition so the native Range probe uses the same session.
+        try
+        {
+            var cookies = await BrowserRelay.Shared.HarvestCookiesAsync(pageUri, ct).ConfigureAwait(false);
+            if (cookies.Count > 0) await _cookies.ImportCookiesAsync(rec.Key, pageUri, cookies).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch { }
 
         var origin = pageUri.GetLeftPart(UriPartial.Authority);
         var lines = new JsonArray();

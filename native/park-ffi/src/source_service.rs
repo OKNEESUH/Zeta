@@ -50,6 +50,18 @@ pub use plugins::{BundledScripts, PluginChange, PluginOffer, PluginUpdates};
 pub enum SourceFailure {
     #[error("network")]
     Network,
+    #[error("media_network")]
+    MediaNetwork,
+    #[error("media_http_unauthorized")]
+    MediaHttpUnauthorized,
+    #[error("media_http_forbidden")]
+    MediaHttpForbidden,
+    #[error("media_http_status")]
+    MediaHttpStatus,
+    #[error("media_range_unsupported")]
+    MediaRangeUnsupported,
+    #[error("media_empty")]
+    MediaEmpty,
     #[error("unavailable")]
     Unavailable,
     #[error("cancelled")]
@@ -100,6 +112,12 @@ impl From<park_media::Error> for SourceFailure {
         match error {
             park_media::Error::Cancelled => Self::Cancelled,
             park_media::Error::Storage => Self::Storage,
+            park_media::Error::Network => Self::MediaNetwork,
+            park_media::Error::HttpUnauthorized => Self::MediaHttpUnauthorized,
+            park_media::Error::HttpForbidden => Self::MediaHttpForbidden,
+            park_media::Error::HttpStatus => Self::MediaHttpStatus,
+            park_media::Error::RangeUnsupported => Self::MediaRangeUnsupported,
+            park_media::Error::EmptyMedia => Self::MediaEmpty,
             _ => Self::Unavailable,
         }
     }

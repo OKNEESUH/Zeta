@@ -8,6 +8,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Park.Core.Configuration;
+using Park.Core.Diagnostics;
 
 namespace Park.Engine.Browser;
 
@@ -1125,7 +1126,8 @@ public sealed class BrowserRelay : IAsyncDisposable
 
             var page = await _connection!.CreatePageAsync(ct);
             _pages[authority] = page;
-            await page.PrepareAsync(authority + "/", gate, gate?.Timeout ?? TimeSpan.FromSeconds(30), ct);
+            await page.PrepareAsync(authority + "/", gate, gate?.Timeout ?? TimeSpan.FromSeconds(30), ct,
+                waitForManualAgeGate: _options.Visible);
             LogDiag("页面就绪：" + authority);
             return page;
         }
@@ -1286,6 +1288,18 @@ public sealed class BrowserRelay : IAsyncDisposable
                 $"{DateTime.Now:HH:mm:ss.fff} {message}{Environment.NewLine}");
         }
         catch { }
+    }
+
+    private static void RecordBrowserGateOutcome(string host, string outcome)
+    {
+        if (string.IsNullOrEmpty(host)) return;
+        AppLog.Instance.Record(new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["event"] = "browser",
+            ["host"] = host,
+            ["stage"] = "verify",
+            ["outcome"] = outcome,
+        });
     }
 
     private static async Task<bool> ExitsQuicklyAsync(Process process, TimeSpan window)
@@ -1660,7 +1674,8 @@ public sealed class BrowserRelay : IAsyncDisposable
                    string.Join('\u0001', _appliedGate.RequiredCookies ?? []) == string.Join('\u0001', gate.RequiredCookies ?? []);
         }
 
-        public async Task PrepareAsync(string url, RelayGate? gate, TimeSpan timeout, CancellationToken ct)
+        public async Task PrepareAsync(string url, RelayGate? gate, TimeSpan timeout, CancellationToken ct,
+            bool waitForManualAgeGate = false)
         {
             Ready = false;
             _gateVerified = false;
@@ -1668,7 +1683,8 @@ public sealed class BrowserRelay : IAsyncDisposable
             await _connection.SendAsync(_sessionId, "Page.enable", null, CancellationToken.None).ConfigureAwait(false);
             await _connection.SendAsync(_sessionId, "Network.enable", null, CancellationToken.None).ConfigureAwait(false);
             await NavigateAsync(url, timeout, ct);
-            await PassGateAsync(gate, timeout, ct);
+            Uri.TryCreate(url, UriKind.Absolute, out var pageUri);
+            await PassGateAsync(gate, timeout, ct, waitForManualAgeGate, pageUri?.IdnHost ?? string.Empty);
             _appliedGate = gate;
             _gateVerified = true;
             Ready = true;
@@ -1691,14 +1707,53 @@ public sealed class BrowserRelay : IAsyncDisposable
             }
         }
 
-        private async Task PassGateAsync(RelayGate? gate, TimeSpan timeout, CancellationToken ct)
+        private async Task PassGateAsync(RelayGate? gate, TimeSpan timeout, CancellationToken ct,
+            bool waitForManualAgeGate, string host)
         {
             var deadline = DateTime.UtcNow + (gate?.Timeout ?? timeout);
             var iteration = 0;
+            var ageGateObserved = false;
+            var automaticAgeClicks = 0;
             while (DateTime.UtcNow < deadline)
             {
                 ct.ThrowIfCancellationRequested();
                 iteration++;
+                var hasDeclarativeGate = gate is not null &&
+                    (gate.GateSelector is { Length: > 0 } || gate.ClickSelector is { Length: > 0 } ||
+                     gate.ReadySelector is { Length: > 0 } || gate.RequiredCookies is { Count: > 0 });
+                if (!hasDeclarativeGate)
+                {
+                    var ageGate = await DetectGenericAgeGateAsync(ct).ConfigureAwait(false);
+                    if (ageGate.Present)
+                    {
+                        if (!ageGateObserved) RecordBrowserGateOutcome(host, "hit");
+                        ageGateObserved = true;
+                        if (AppSettings.Instance.AdultConfirmed && automaticAgeClicks < 2 && ageGate.ClickSelector is { Length: > 0 })
+                        {
+                            if (ageGate.CheckSelector is { Length: > 0 } checkSelector)
+                            {
+                                var checkedState = await EvaluateAsync(
+                                    $"(() => {{ const el = document.querySelector({JsonSerializer.Serialize(checkSelector)}); return el ? String(!!el.checked) : 'missing'; }})()",
+                                    false, ct).ConfigureAwait(false);
+                                if (checkedState == "false") await ClickGateAsync(checkSelector, ct).ConfigureAwait(false);
+                            }
+                            await ClickGateAsync(ageGate.ClickSelector, ct).ConfigureAwait(false);
+                            automaticAgeClicks++;
+                            RecordBrowserGateOutcome(host, "started");
+                            await Task.Delay(400, ct).ConfigureAwait(false);
+                            continue;
+                        }
+                        if (!waitForManualAgeGate) return;
+                        RecordBrowserGateOutcome(host, "waiting");
+                        await Task.Delay(400, ct).ConfigureAwait(false);
+                        continue;
+                    }
+                    if (ageGateObserved)
+                    {
+                        RecordBrowserGateOutcome(host, "success");
+                        return;
+                    }
+                }
                 var gateShown = gate?.GateSelector is { Length: > 0 } gateSelector &&
                                 await EvaluateAsync(
                                     $"!!document.querySelector({JsonSerializer.Serialize(gateSelector)})", false, ct).ConfigureAwait(false) == "true";
@@ -1745,9 +1800,91 @@ public sealed class BrowserRelay : IAsyncDisposable
                 }
                 return;
             }
+            if (ageGateObserved && waitForManualAgeGate)
+            {
+                RecordBrowserGateOutcome(host, "failure");
+                throw new TimeoutException("年龄门禁操作超时");
+            }
             // 门禁等待超时：不再抛错放弃，改为直接尝试请求——多数站点的年龄确认是前端模态，
             // 页面本身可能已经可用；真正被拦截的站点由请求结果兜底。
             LogDiagTo("", "门禁等待超时（" + timeout.TotalSeconds + "s），直接尝试请求");
+        }
+
+        private sealed record GenericAgeGate(bool Present, string? CheckSelector, string? ClickSelector);
+
+        private async Task<GenericAgeGate> DetectGenericAgeGateAsync(CancellationToken ct)
+        {
+            const string script = """
+                (() => {
+                  const visible = el => {
+                    const r = el.getBoundingClientRect(), s = getComputedStyle(el);
+                    return r.width > 1 && r.height > 1 && s.display !== 'none' && s.visibility !== 'hidden' && Number(s.opacity) > 0;
+                  };
+                  const age = /(?:age\s*(?:verification|confirmation|check|gate)|confirm(?:ation)?\s+(?:your\s+)?age|verify\s+(?:your\s+)?age|adult\s+(?:content|site|website)|adults?\s+only|18\s*(?:\+|years?\s+old|or\s+older|and\s+over)|over\s+18|must\s+be\s+(?:at\s+least\s+)?18|年满\s*18|确认年龄|已满\s*18|18岁以上|18歳以上|18세 이상|mayores?\s+de\s+18|мне\s+есть\s+18)/i;
+                  const strongAge = /(?:age\s*(?:verification|confirmation|check|gate)|confirm(?:ation)?\s+(?:your\s+)?age|verify\s+(?:your\s+)?age|adult\s+(?:content|site|website)|adults?\s+only|18\s*(?:\+|years?\s+old|or\s+older|and\s+over)|over\s+18|must\s+be\s+(?:at\s+least\s+)?18|年满\s*18|确认年龄|已满\s*18|18岁以上|18歳以上|18세 이상)/i;
+                  const quote = value => String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+                  const unique = selector => { try { return document.querySelectorAll(selector).length === 1; } catch { return false; } };
+                  const selectorFor = el => {
+                    if (el.id) {
+                      const byId = '#' + CSS.escape(el.id);
+                      if (unique(byId)) return byId;
+                    }
+                    for (const attr of ['data-testid', 'name', 'aria-label', 'title']) {
+                      const value = el.getAttribute(attr);
+                      if (!value) continue;
+                      const candidate = el.localName + '[' + attr + '="' + quote(value) + '"]';
+                      if (unique(candidate)) return candidate;
+                    }
+                    const parts = [];
+                    for (let node = el; node && node.nodeType === 1 && node !== document.documentElement; node = node.parentElement) {
+                      let part = node.localName;
+                      if (node.parentElement) {
+                        const peers = [...node.parentElement.children].filter(x => x.localName === node.localName);
+                        if (peers.length > 1) part += ':nth-of-type(' + (peers.indexOf(node) + 1) + ')';
+                      }
+                      if (node.id) { parts.unshift('#' + CSS.escape(node.id)); break; }
+                      parts.unshift(part);
+                    }
+                    const candidate = parts.join(' > ');
+                    return unique(candidate) ? candidate : '';
+                  };
+                  const textOf = el => (el.getAttribute('aria-label') || el.title || el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+                  const containers = [...document.querySelectorAll('dialog,[role="dialog"],[aria-modal="true"],form')].filter(visible);
+                  const bodyText = (document.body?.innerText || '').slice(0, 2500);
+                  if (!containers.length && strongAge.test(bodyText)) containers.push(document.body);
+                  for (const box of containers) {
+                    const context = (box.innerText || box.textContent || '').slice(0, 1800);
+                    if (!age.test(context)) continue;
+                    const controls = [...box.querySelectorAll('button,a,[role="button"],input[type="button"],input[type="submit"]')].filter(visible);
+                    const exact = /^(?:yes[, ]+(?:i am|i['’]m)\s*(?:(?:over|older than)\s+)?(?:18|eighteen)(?:\s*(?:or older|and over))?|(?:i am|i['’]m)\s*(?:(?:over|older than)\s+)?(?:18|eighteen)(?:\s*(?:or older|and over))?|i am of legal age|enter(?: the)? (?:site|website)|proceed(?: to)? (?:the )?(?:site|website)|continue(?: to)? (?:the )?(?:site|website)|confirm age|agree and enter|accept and continue|我已满\s*18(?:岁)?|已满\s*18(?:岁)?|确认年龄|进入(?:网站|站点)|继续访问|18歳以上です|年齢を確認|18세 이상|성인입니다|tengo\s+18\s+años|soy\s+mayor\s+de\s+edad|мне\s+есть\s+18)$/i;
+                    const generic = /^(?:continue|enter|yes|confirm|agree|ok)$/i;
+                    const buttons = controls.filter(el => {
+                      const label = textOf(el);
+                      return exact.test(label) || (box !== document.body && generic.test(label) && strongAge.test(context));
+                    });
+                    const checkboxes = [...box.querySelectorAll('input[type="checkbox"]')].filter(visible).filter(el => {
+                      const label = [el.closest('label')?.innerText || '', el.getAttribute('aria-label') || '', el.parentElement?.innerText || ''].join(' ');
+                      return age.test(label);
+                    });
+                    if (buttons.length !== 1 && checkboxes.length !== 1) continue;
+                    const check = checkboxes.length === 1 ? selectorFor(checkboxes[0]) : '';
+                    const click = buttons.length === 1 ? selectorFor(buttons[0]) : '';
+                    const gate = selectorFor(box);
+                    return JSON.stringify({ present: true, check: check || null, click: click || null, gate: gate || null });
+                  }
+                  return JSON.stringify({ present: false });
+                })()
+                """;
+            var raw = await EvaluateAsync(script, false, ct).ConfigureAwait(false);
+            try
+            {
+                var json = JsonNode.Parse(raw) as JsonObject;
+                return new GenericAgeGate(
+                    json?["present"]?.GetValue<bool>() == true,
+                    json?["check"]?.GetValue<string>(),
+                    json?["click"]?.GetValue<string>());
+            }
+            catch (JsonException) { return new GenericAgeGate(false, null, null); }
         }
 
         /// <summary>返回 0=正常页面 1=浏览器挑战 2=静态 WAF 拦截（不可解除）。</summary>

@@ -21,6 +21,12 @@ pub enum Error {
     Cancelled,
     InvalidImage,
     Unavailable,
+    Network,
+    HttpUnauthorized,
+    HttpForbidden,
+    HttpStatus,
+    RangeUnsupported,
+    EmptyMedia,
     Limit,
     Storage,
 }
