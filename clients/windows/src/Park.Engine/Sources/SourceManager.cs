@@ -1577,28 +1577,43 @@ public sealed partial class SourceManager
     /// </summary>
     private async Task<JsonArray?> SniffVideoLinesAsync(InstalledSourceRecord rec, string work, CancellationToken ct)
     {
-        if (BrowserRelay.FindChrome(null) is null) return null;
+        if (BrowserRelay.FindChrome(null) is null)
+        {
+            RecordVideoRelay(rec, "missing", 0, "BrowserUnavailable");
+            return null;
+        }
         var pageUrl = await TryGetDetailUrlAsync(rec, work, ct).ConfigureAwait(false);
-        if (pageUrl is null || !Uri.TryCreate(pageUrl, UriKind.Absolute, out var pageUri)) return null;
+        if (pageUrl is null || !Uri.TryCreate(pageUrl, UriKind.Absolute, out var pageUri))
+        {
+            RecordVideoRelay(rec, "missing", 0, "DetailUrlUnavailable");
+            return null;
+        }
 
         IReadOnlyList<SniffedResource> resources;
         try
         {
             resources = await BrowserRelay.Shared.SniffAsync(pageUri, IsVideoResource, TimeSpan.FromSeconds(9), ct, probeManifests: true).ConfigureAwait(false);
+            RecordVideoRelay(rec, resources.Count > 0 ? "ready" : "missing", resources.Count);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception) { return null; }
-        if (resources.Count == 0) return null;
-
+        catch (Exception ex)
+        {
+            RecordVideoRelay(rec, "failure", 0, ex.GetType().Name);
+            return null;
+        }
         // The browser can satisfy an age gate before it exposes media. Import its same-origin
-        // cookies into the source partition so the native Range probe uses the same session.
+        // cookies into the source partition before returning, even when the page delays its media
+        // request until the user presses the play control.
         try
         {
             var cookies = await BrowserRelay.Shared.HarvestCookiesAsync(pageUri, ct).ConfigureAwait(false);
             if (cookies.Count > 0) await _cookies.ImportCookiesAsync(rec.Key, pageUri, cookies).ConfigureAwait(false);
+            RecordVideoRelay(rec, cookies.Count > 0 ? "success" : "missing", cookies.Count, stage: "credentials");
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch { }
+        catch (Exception ex) { RecordVideoRelay(rec, "failure", 0, ex.GetType().Name, "credentials"); }
+
+        if (resources.Count == 0) return null;
 
         var origin = pageUri.GetLeftPart(UriPartial.Authority);
         var lines = new JsonArray();
@@ -1621,6 +1636,22 @@ public sealed partial class SourceManager
             if (lines.Count >= 12) break;
         }
         return lines.Count > 0 ? lines : null;
+    }
+
+    private static void RecordVideoRelay(InstalledSourceRecord source, string outcome, int items,
+        string? type = null, string stage = "page")
+    {
+        var fields = new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["event"] = "browser",
+            ["host"] = source.Manifest.Homepage is { } homepage && Uri.TryCreate(homepage, UriKind.Absolute, out var uri)
+                ? uri.IdnHost : source.Key,
+            ["stage"] = stage,
+            ["outcome"] = outcome,
+            ["items"] = Math.Max(0, items),
+        };
+        if (type is not null) fields["type"] = type;
+        AppLog.Instance.Record(fields);
     }
 
     /// <summary>
@@ -1710,10 +1741,21 @@ public sealed partial class SourceManager
         }
         catch (Exception ex) when (ex is not OperationCanceledException && !ct.IsCancellationRequested)
         {
-            // 插件给出的线路打不开（地址失效/被拦）时，改用浏览器嗅探到的线路重试一次。
+            AppLog.Instance.Error(ex, site: source, action: "playback_open");
+            // 先让浏览器处理页面门禁并回灌 Cookie，再用插件原线路重试。
+            // 播放器可能要等用户点击才请求媒体，所以嗅探不到媒体地址不代表没有取得门禁 Cookie。
             var rec = RequireSource(source);
             var sniffed = await SniffVideoLinesAsync(rec, work, ct).ConfigureAwait(false);
-            if (sniffed is null || sniffed.Count == 0) throw;
+            try
+            {
+                return await Park.Native.VideoPlayback.OpenAsync(source, result.Manifest, result.Entries,
+                    AppPaths.CacheDir, AppSettings.Instance.Proxy, ct).ConfigureAwait(false);
+            }
+            catch (Exception retryError) when (!ct.IsCancellationRequested)
+            {
+                AppLog.Instance.Error(retryError, site: source, action: "playback_retry");
+                if (sniffed is null || sniffed.Count == 0) throw;
+            }
             var retry = StoreVideoEntries(source + "\u001f" + work + "\u001f" + episode, rec.Manifest, sniffed);
             return await Park.Native.VideoPlayback.OpenAsync(source, retry.Manifest, retry.Entries,
                 AppPaths.CacheDir, AppSettings.Instance.Proxy, ct).ConfigureAwait(false);

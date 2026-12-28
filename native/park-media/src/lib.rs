@@ -24,7 +24,7 @@ pub enum Error {
     Network,
     HttpUnauthorized,
     HttpForbidden,
-    HttpStatus,
+    HttpStatus(u16),
     RangeUnsupported,
     EmptyMedia,
     Limit,

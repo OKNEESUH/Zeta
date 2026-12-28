@@ -1,6 +1,7 @@
 ## 中文
 
 ### 改进
+- CamWhoresBay 播放线路改用作品详情页 Referer；原生媒体请求错误保留 HTTP 状态码，便于定位仍失败的线路。
 - 站点、子分区、站内搜索和标签结果改为手动分页；滚动时不会自动请求下一页。
 - “加载更多/重试”按钮固定在顶部标签栏旁，并在结果列表末尾保留按钮。
 - 可分页站点在首屏后保留手动加载入口，即使首屏误报末页也能继续探测；确认空页后才隐藏按钮。
@@ -35,6 +36,7 @@
 ## English
 
 ### Improvements
+- CamWhoresBay playback now sends the work detail page as its Referer. Native media errors retain the HTTP status code for diagnosing any remaining failure.
 - Site feeds, subcategories, site search and tag results now use manual pagination; scrolling does not request another page.
 - The load-more/retry action stays beside the feed tabs and also appears at the end of the results.
 - Paginated sources keep a manual next-page probe after the first page even when it incorrectly reports the end; the action is hidden after an empty-page probe.

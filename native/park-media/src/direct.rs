@@ -264,7 +264,7 @@ impl PlaybackRoute {
             StatusCode::UNAUTHORIZED => return Err(Error::HttpUnauthorized),
             StatusCode::FORBIDDEN => return Err(Error::HttpForbidden),
             StatusCode::RANGE_NOT_SATISFIABLE => return Err(Error::RangeUnsupported),
-            _ => return Err(Error::HttpStatus),
+            _ => return Err(Error::HttpStatus(first.status.as_u16())),
         };
         if length == 0 {
             return Err(Error::EmptyMedia);

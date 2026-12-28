@@ -56,8 +56,8 @@ pub enum SourceFailure {
     MediaHttpUnauthorized,
     #[error("media_http_forbidden")]
     MediaHttpForbidden,
-    #[error("media_http_status")]
-    MediaHttpStatus,
+    #[error("media_http_status_{0}")]
+    MediaHttpStatus(u16),
     #[error("media_range_unsupported")]
     MediaRangeUnsupported,
     #[error("media_empty")]
@@ -115,7 +115,7 @@ impl From<park_media::Error> for SourceFailure {
             park_media::Error::Network => Self::MediaNetwork,
             park_media::Error::HttpUnauthorized => Self::MediaHttpUnauthorized,
             park_media::Error::HttpForbidden => Self::MediaHttpForbidden,
-            park_media::Error::HttpStatus => Self::MediaHttpStatus,
+            park_media::Error::HttpStatus(status) => Self::MediaHttpStatus(status),
             park_media::Error::RangeUnsupported => Self::MediaRangeUnsupported,
             park_media::Error::EmptyMedia => Self::MediaEmpty,
             _ => Self::Unavailable,
