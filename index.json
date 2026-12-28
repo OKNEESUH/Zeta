@@ -11,7 +11,7 @@
       "rankingOnly": false,
       "reverseSearchOnly": false,
       "metadataOnly": true,
-      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/7b6475f82162a359ff248f605a1168cf4e1979a9/assets/sources/catalog-dlsite.js",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/a797e730a41751f57649dbabf056caa7ac3e6e47/assets/sources/catalog-dlsite.js",
       "sha256": "64eab11c38c3ae1c938b2c73878c70313af82bbef1b4858671e35e87b1e0ae88",
       "apiVersion": 2,
       "minAppVersion": "0.11.0"
@@ -25,7 +25,7 @@
       "rankingOnly": false,
       "reverseSearchOnly": false,
       "metadataOnly": true,
-      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/7b6475f82162a359ff248f605a1168cf4e1979a9/assets/sources/catalog-toranoana.js",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/a797e730a41751f57649dbabf056caa7ac3e6e47/assets/sources/catalog-toranoana.js",
       "sha256": "ab0603a79b43c22d65bf47aa9eabe3d1575bea89039d8c0eafc702e49340a9bf",
       "apiVersion": 2,
       "minAppVersion": "0.10.8"
@@ -39,7 +39,7 @@
       "rankingOnly": false,
       "reverseSearchOnly": false,
       "metadataOnly": true,
-      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/7b6475f82162a359ff248f605a1168cf4e1979a9/assets/sources/catalog-mgs.js",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/a797e730a41751f57649dbabf056caa7ac3e6e47/assets/sources/catalog-mgs.js",
       "sha256": "ad4cae62c97fbb870861d374eeeb1e83fd3e71b4ea91a3d983deccb8c0626a8c",
       "apiVersion": 2,
       "minAppVersion": "0.11.0"
@@ -53,7 +53,7 @@
       "rankingOnly": false,
       "reverseSearchOnly": false,
       "metadataOnly": true,
-      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/7b6475f82162a359ff248f605a1168cf4e1979a9/assets/sources/catalog-fc2.js",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/a797e730a41751f57649dbabf056caa7ac3e6e47/assets/sources/catalog-fc2.js",
       "sha256": "264a3201d2713ac408e50173eaf15cf2e0aded4ec8b613383ce7700762659c80",
       "apiVersion": 2,
       "minAppVersion": "0.11.0"
@@ -67,7 +67,7 @@
       "rankingOnly": false,
       "reverseSearchOnly": false,
       "metadataOnly": true,
-      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/7b6475f82162a359ff248f605a1168cf4e1979a9/assets/sources/catalog-studios.js",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/a797e730a41751f57649dbabf056caa7ac3e6e47/assets/sources/catalog-studios.js",
       "sha256": "211af49054e98169464c97cb740d4faff8dc7ee0f31afb9508b12cbddfad365f",
       "apiVersion": 2,
       "minAppVersion": "0.13.6"
@@ -81,7 +81,7 @@
       "rankingOnly": false,
       "reverseSearchOnly": false,
       "metadataOnly": true,
-      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/7b6475f82162a359ff248f605a1168cf4e1979a9/assets/sources/catalog-javmenu.js",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/a797e730a41751f57649dbabf056caa7ac3e6e47/assets/sources/catalog-javmenu.js",
       "sha256": "866ddcb24cb6d56a61853607eff52667f808b527f415e719f9ff11dff82680c8",
       "apiVersion": 2,
       "minAppVersion": "0.10.8"
@@ -95,7 +95,7 @@
       "rankingOnly": false,
       "reverseSearchOnly": false,
       "metadataOnly": true,
-      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/7b6475f82162a359ff248f605a1168cf4e1979a9/assets/sources/metadata-javbus.js",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/a797e730a41751f57649dbabf056caa7ac3e6e47/assets/sources/metadata-javbus.js",
       "sha256": "50a326c16ed970ccfb50d32d94aede32e8f985bf2a5885bbfec19263ef3333b7",
       "apiVersion": 2,
       "minAppVersion": "0.11.0"
@@ -109,7 +109,7 @@
       "rankingOnly": false,
       "reverseSearchOnly": false,
       "metadataOnly": true,
-      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/7b6475f82162a359ff248f605a1168cf4e1979a9/assets/sources/metadata-javdb.js",
+      "url": "https://raw.githubusercontent.com/OKNEESUH/Zeta/a797e730a41751f57649dbabf056caa7ac3e6e47/assets/sources/metadata-javdb.js",
       "sha256": "fa28f86541585ef3173e6ea3b1190b557d68978ddf45fe29dfef4f9cf3c7a185",
       "apiVersion": 2,
       "minAppVersion": "0.11.0"
